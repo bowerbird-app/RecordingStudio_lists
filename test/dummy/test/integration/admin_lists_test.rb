@@ -167,6 +167,8 @@ class AdminListsTest < ActionDispatch::IntegrationTest
 
   def sign_in_as_site_admin
     sign_in @admin
+    return if RecordingStudioAccessible.authorized?(actor: @admin, recording: @admin_root, role: :view)
+
     result = RecordingStudioAccessible.bootstrap_owner_access!(recording: @admin_root, actor: @admin)
     raise result.error if result.failure?
   end

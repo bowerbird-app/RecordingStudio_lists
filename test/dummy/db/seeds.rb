@@ -90,11 +90,6 @@ begin
   notes_recording = find_or_record_child.call(notes, root_recording, folder_recording)
   seed_recent_lists.call(root_recording, page_recording, notes_recording)
 
-  if Rails.env.development? && !RecordingStudioAccessible.authorized?(actor: user, recording: root_recording, role: :view)
-    result = RecordingStudioAccessible.bootstrap_owner_access!(recording: root_recording, actor: user)
-    raise result.error if result.failure?
-  end
-
   ["Dezeen", "ArchDaily", "Design Milk"].each do |title|
     already_on_client = Page.where(title: title).any? do |page|
       RecordingStudio::Recording
