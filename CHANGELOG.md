@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-11-30
+
 ### Added
 
 * Optional Admin section `lists` when the host loads Recording Studio Admin and Recording Studio Metrics. Site admins see list totals, list item totals, compact lines for the last 4 weeks, and a List activity screen. Hosts that allowlist admin sections add `section :lists`.
@@ -14,6 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 * Development and dummy apps pin Admin `v2.23.0` and Metrics `v0.11.0`.
+
+### Upgrade notes
+
+- Pin `v0.15.0`. No database migration is required.
+- Hosts that allowlist admin sections add `section :lists`. The section stays off a root that does not list it.
+- Admin and Metrics stay optional. The section registers only when both are loaded.
+- See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0150).
 
 ## [0.14.0] - 2026-11-26
 
@@ -584,7 +593,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.12.0...v0.13.0
