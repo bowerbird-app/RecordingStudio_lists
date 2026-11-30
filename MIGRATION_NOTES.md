@@ -1,5 +1,19 @@
 # Migration Notes
 
+## Upgrading To 0.15.0
+
+No database migration is needed.
+
+### What Changed
+
+- When Recording Studio Admin and Recording Studio Metrics are loaded, this gem registers a site Admin section named `lists`.
+- The section shows list totals, list item totals, compact lines for the last 4 weeks, and a List activity screen.
+- Hosts that allowlist admin sections add `section :lists`.
+
+### Upgrade Steps
+
+Pin `v0.15.0`. Add `section :lists` on admin roots that use a section allowlist. No migration is required.
+
 ## Upgrading To 0.14.0
 
 No database migration is needed.
