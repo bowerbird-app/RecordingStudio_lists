@@ -98,6 +98,24 @@ List screens check Accessible on that list recording through `authorize_recordin
 
 `update` requires a list recording. A missing list, or any other recordable, raises `InvalidList`. A blank name raises `BlankName` and writes nothing. Surrounding spaces are removed from the name. A blank `description` is stored as `nil`. If you omit `description`, the description is cleared. The recording id stays the same. Recording Studio stores a new list snapshot and an `updated` event.
 
+## Admin
+
+When the host loads Recording Studio Admin and Recording Studio Metrics, this gem adds a site section named `lists`. The section shows how many lists exist, how many items are on them, a compact line for each over the last 4 weeks, and a link to List activity.
+
+List activity starts on the last 4 weeks. Change the dates, or group by day, week, or month. The screen shows how many lists were created in that range and how many items were added. Both series are lines on the activity chart. Axis dates come from `RecordingStudioAdmin::DateAxisLabels`.
+
+The section registers from the engine only when Admin is loaded, and only finishes registering when Metrics is loaded too. Hosts that allowlist admin sections on a root add `section :lists`, or the section stays off that root.
+
+```ruby
+class Workspace < ApplicationRecord
+  include RecordingStudioAdmin::AllowsAdminSections
+
+  recording_studio_admin_sections do
+    section :lists
+  end
+end
+```
+
 ## Screens
 
 The index lists names. A List button under the title opens the new-list form. Each row has an Actions menu. Edit list opens the edit form. Delete list deletes the list. New list and edit list ask for a name and an optional description. The list page removes a member. A member name is a link when the host can route that record, and plain text otherwise.
