@@ -21,13 +21,8 @@ module RecordingStudioLists
 
       def extensions_for(kind, names)
         hooks = RecordingStudioLists.configuration.hooks
-        Array(names).flat_map do |name|
-          if kind == :model
-            hooks.model_extensions_for(name)
-          else
-            hooks.controller_extensions_for(name)
-          end
-        end
+        method = kind == :model ? :model_extensions_for : :controller_extensions_for
+        Array(names).flat_map { |name| hooks.public_send(method, name) }
       end
 
       def apply_extensions(target, extensions)
@@ -46,8 +41,7 @@ module RecordingStudioLists
       end
 
       def extension_keys_for(target)
-        names = [target.name, target.name&.demodulize].compact.uniq
-        names.map(&:to_sym)
+        [target.name, target.name&.demodulize].compact.uniq.map(&:to_sym)
       end
 
       def identity_hash
@@ -133,6 +127,15 @@ module RecordingStudioLists
 
     initializer "recording_studio_lists.metrics", after: "recording_studio_lists.mcp" do
       config.to_prepare { Metrics.register! }
+    end
+
+    initializer "recording_studio_lists.admin", after: "recording_studio_lists.metrics" do
+      config.to_prepare do
+        next unless defined?(::RecordingStudioAdmin)
+
+        require "recording_studio_lists/admin"
+        RecordingStudioLists::Admin.register!
+      end
     end
   end
 end

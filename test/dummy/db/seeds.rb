@@ -25,6 +25,56 @@ private_workspace = Workspace.find_or_create_by!(name: "Private Workspace")
 folder = Folder.find_or_create_by!(name: "Product Docs")
 page = Page.find_or_create_by!(title: "Getting Started")
 
+seed_recent_lists = lambda do |root_recording, page_recording, notes_recording|
+  find_list = lambda do |name|
+    RecordingStudio::Recording
+      .kept
+      .where(
+        root_recording: root_recording,
+        parent_recording: root_recording,
+        recordable_type: "RecordingStudio::Lists::List"
+      )
+      .includes(:recordable)
+      .find { |recording| recording.recordable.name == name }
+  end
+
+  stamp = lambda do |recording, created_at|
+    recording.update_columns(created_at: created_at, updated_at: created_at)
+  end
+
+  add_item = lambda do |list, target, created_at|
+    existing = list.child_recordings.includes(:recordable).find do |child|
+      child.recordable_type == "RecordingStudio::Lists::ListItem" &&
+        child.recordable.item_recording_id == target.id
+    end
+    next existing if existing
+
+    RecordingStudio::Lists.add(list, target, actor: Current.actor)
+    child = list.child_recordings.reload.includes(:recordable).find do |candidate|
+      candidate.recordable.item_recording_id == target.id
+    end
+    stamp.call(child, created_at)
+    child
+  end
+
+  [
+    ["Reading list", 0, [page_recording, notes_recording]],
+    ["Launch notes", 6, [page_recording]],
+    ["Reference shelf", 13, []],
+    ["Archive picks", 20, [notes_recording]],
+    ["Old shelf", 40, [page_recording]]
+  ].each do |name, days_ago, targets|
+    created_at = days_ago.days.ago.change(hour: 12)
+    list = find_list.call(name)
+    unless list
+      list = RecordingStudio::Lists.create(parent: root_recording, name: name, actor: Current.actor)
+      stamp.call(list, created_at)
+    end
+
+    targets.each { |target| add_item.call(list, target, created_at) }
+  end
+end
+
 previous_actor = Current.actor
 Current.actor = user
 
@@ -35,7 +85,10 @@ begin
 
   folder_recording = find_or_record_child.call(folder, root_recording, root_recording)
 
-  find_or_record_child.call(page, root_recording, folder_recording)
+  page_recording = find_or_record_child.call(page, root_recording, folder_recording)
+  notes = Page.find_or_create_by!(title: "Field Notes")
+  notes_recording = find_or_record_child.call(notes, root_recording, folder_recording)
+  seed_recent_lists.call(root_recording, page_recording, notes_recording)
 
   ["Dezeen", "ArchDaily", "Design Milk"].each do |title|
     already_on_client = Page.where(title: title).any? do |page|

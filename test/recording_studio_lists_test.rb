@@ -46,6 +46,18 @@ class RecordingStudioListsTest < Minitest::Test
     assert_includes gemspec, 'spec.add_dependency "recording_studio_accessible", ">= 0.44.0", "< 1.0"'
     assert_includes gemspec, 'spec.add_dependency "recording_studio_orderable", ">= 0.10.0", "< 1.0"'
     assert_includes gemspec, 'spec.add_dependency "flat_pack", ">= 0.2.0"'
+    refute_includes gemspec, "recording_studio_admin"
+  end
+
+  def test_admin_section_registers_only_when_admin_is_loaded
+    entry = File.read(File.expand_path("../lib/recording_studio_lists.rb", __dir__))
+    engine = File.read(File.expand_path("../lib/recording_studio_lists/engine.rb", __dir__))
+
+    refute_includes entry, 'require "recording_studio_admin"'
+    refute_includes entry, 'require "recording_studio_lists/admin"'
+    assert_includes engine, "next unless defined?(::RecordingStudioAdmin)"
+    assert_includes engine, 'require "recording_studio_lists/admin"'
+    assert_includes engine, "RecordingStudioLists::Admin.register!"
   end
 
   def test_sources_do_not_keep_the_removed_icon_controller
@@ -99,15 +111,15 @@ class RecordingStudioListsTest < Minitest::Test
       [gemfile, "recording_studio_accessible", "~> 0.58", "RecordingStudio_accessible", "v0.58.0"],
       [root_gemfile, "recording_studio_accessible", "~> 0.58", "RecordingStudio_accessible", "v0.58.0"],
       [root_gemfile, "recording_studio_trashable", "~> 1.3", "RecordingStudio_trashable", "v1.3.0"],
-      [root_gemfile, "recording_studio_metrics", "~> 0.10", "RecordingStudio_metrics", "v0.10.0"],
+      [root_gemfile, "recording_studio_metrics", "~> 0.11", "RecordingStudio_metrics", "v0.11.0"],
       [gemfile, "recording_studio_trashable", "~> 1.3", "RecordingStudio_trashable", "v1.3.0"],
       [gemfile, "recording_studio_root_switchable", "~> 0.17", "RecordingStudio_root_switchable", "v0.17.0"],
-      [gemfile, "recording_studio_metrics", "~> 0.10", "RecordingStudio_metrics", "v0.10.0"],
+      [gemfile, "recording_studio_metrics", "~> 0.11", "RecordingStudio_metrics", "v0.11.0"],
       [gemfile, "recording_studio_cache", "~> 0.8", "RecordingStudio_cache", "v0.8.0"],
       [gemfile, "recording_studio_api", "~> 1.20", "RecordingStudio_api", "v1.20.0"],
       [root_gemfile, "recording_studio_api", "~> 1.20", "RecordingStudio_api", "v1.20.0"],
-      [gemfile, "recording_studio_admin", "~> 2.19", "RecordingStudio_admin", "v2.19.1"],
-      [root_gemfile, "recording_studio_admin", "~> 2.19", "RecordingStudio_admin", "v2.19.1"],
+      [gemfile, "recording_studio_admin", "~> 2.23", "RecordingStudio_admin", "v2.23.0"],
+      [root_gemfile, "recording_studio_admin", "~> 2.23", "RecordingStudio_admin", "v2.23.0"],
       [gemfile, "recording_studio_logs", "~> 0.9", "RecordingStudio_logs", "v0.9.0"],
       [root_gemfile, "recording_studio_logs", "~> 0.9", "RecordingStudio_logs", "v0.9.0"],
       [gemfile, "recording_studio_moveable", "~> 6.1", "RecordingStudio_moveable", "v6.1.0"],

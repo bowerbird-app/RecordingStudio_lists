@@ -7,6 +7,7 @@ Rails.application.routes.draw do
   mount RecordingStudio::Engine, at: "/recording_studio"
   mount RecordingStudioRootSwitchable::Engine, at: "/recording_studio_root_switchable"
   mount RecordingStudioApi::Engine, at: "/recording_studio_api" if defined?(RecordingStudioApi)
+  recording_studio_admin_for :admin, at: "/admin" if defined?(RecordingStudioAdmin)
 
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 

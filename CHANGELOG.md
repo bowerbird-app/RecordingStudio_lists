@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+* Optional Admin section `lists` when the host loads Recording Studio Admin and Recording Studio Metrics. Site admins see list totals, list item totals, compact lines for the last 4 weeks, and a List activity screen. Hosts that allowlist admin sections add `section :lists`.
+
+### Changed
+
+* Development and dummy apps pin Admin `v2.23.0` and Metrics `v0.11.0`.
+
 ## [0.14.0] - 2026-11-26
 
 ### Removed

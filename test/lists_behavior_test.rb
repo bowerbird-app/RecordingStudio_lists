@@ -139,6 +139,7 @@ class ListsBehaviorTest < ActiveSupport::TestCase
 
   test "add appends list item children in position order and keeps a repeated add still" do
     root = workspace_root
+    items_before = RecordingStudio::Recording.where(recordable_type: "RecordingStudio::Lists::ListItem").count
     first = page_under(root, "First")
     second = page_under(root, "Second")
     list = RecordingStudio::Lists.create(parent: root, name: "Order")
@@ -165,7 +166,7 @@ class ListsBehaviorTest < ActiveSupport::TestCase
     RecordingStudio::Lists.add(other, first)
     assert_equal [first], RecordingStudio::Lists.items(other)
     assert_equal [first, second], RecordingStudio::Lists.items(list)
-    assert_equal 3, RecordingStudio::Recording.where(recordable_type: "RecordingStudio::Lists::ListItem").count
+    assert_equal items_before + 3, RecordingStudio::Recording.where(recordable_type: "RecordingStudio::Lists::ListItem").count
   end
 
   test "add writes max+1 without renumbering siblings or logging reordered" do
