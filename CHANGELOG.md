@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-04
+
+### Fixed
+
+* `list_lists` (index) no longer requires `parent_id`. When it is omitted, the parent is the connected workspace from `context.root_recording`, still resolved through `context.scoped_recordings`. Passing `parent_id` is unchanged. `create_list` still requires `parent_id`.
+
+### Upgrade notes
+
+- Pin `v0.15.1`. No database migration is required.
+- Public callers of `list_lists` / `GET /recording_studio_api/api/v1/lists` can omit `parent_id` to list under the connected workspace.
+- See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0151).
+
 ## [0.15.0] - 2026-11-30
 
 ### Added
@@ -593,7 +605,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.15.1...HEAD
+[0.15.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.13.0...v0.13.1

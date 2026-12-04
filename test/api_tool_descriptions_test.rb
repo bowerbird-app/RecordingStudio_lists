@@ -48,7 +48,12 @@ class ApiToolDescriptionsTest < Minitest::Test
     index_names = openapi.dig(:index, :parameters).map { |parameter| parameter.fetch(:name) }
     assert_includes index_names, "parent_id"
     %w[q filter[name] filter[description]].each { |name| refute_includes index_names, name }
-    assert_includes openapi.dig(:index, :parameters, 0, :description), "holds the lists"
+    parent_id = openapi.dig(:index, :parameters).find { |parameter| parameter.fetch(:name) == "parent_id" }
+    refute parent_id.fetch(:required)
+    assert_includes parent_id.fetch(:description), "Optional"
+    assert_includes parent_id.fetch(:description), "connected workspace"
+    assert_includes openapi.dig(:index, :description), "optional"
+    assert_includes openapi.dig(:index, :description), "connected workspace"
     %i[show update destroy].each do |name|
       assert_includes openapi.dig(name, :parameters, 0, :description), "index"
     end

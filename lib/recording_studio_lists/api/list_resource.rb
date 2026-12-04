@@ -19,8 +19,9 @@ module RecordingStudioLists
         ::RecordingStudioApi::RequestPayload.call(context)
       end
 
-      def parent_recording(context)
+      def parent_recording(context, default_id: nil)
         parent_id = context.parent_id.presence || payload(context)[:parent_id] || payload(context)["parent_id"]
+        parent_id = default_id.presence if parent_id.blank?
         if parent_id.blank?
           raise ::RecordingStudioApi::InvalidActionInputError, "parent_id is required for #{Api::TYPE}"
         end
@@ -52,7 +53,7 @@ module RecordingStudioLists
         end
 
         def payload
-          parent = ListResource.parent_recording(@context)
+          parent = ListResource.parent_recording(@context, default_id: @context.root_recording&.id)
           @context.access_grant.authorize!(recording: parent, role: :view)
           pagination = ::RecordingStudioApi::Services::PaginateResourceCollection.call(**pagination_args(parent))
           raise ::RecordingStudioApi::InvalidPaginationTokenError, pagination.error if pagination.failure?
