@@ -37,6 +37,10 @@ class ListsNamedMcpToolsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.parsed_body.fetch("records").map { |record| record.fetch("id") }, @list.id
 
+    get "/recording_studio_api/api/v1/lists", headers: json_headers(@edit_token)
+    assert_response :success
+    assert_includes response.parsed_body.fetch("records").map { |record| record.fetch("id") }, @list.id
+
     get "/recording_studio_api/api/v1/lists/#{@list.id}", headers: json_headers(@edit_token)
     assert_response :success
 

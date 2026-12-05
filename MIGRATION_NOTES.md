@@ -1,5 +1,20 @@
 # Migration Notes
 
+## Upgrading To 0.15.1
+
+No database migration is needed.
+
+### What Changed
+
+- `list_lists` (the List index operation) treats `parent_id` as optional.
+- A blank `parent_id` uses the connected workspace (`context.root_recording`) and still looks that id up in `context.scoped_recordings`.
+- Passing `parent_id` still looks up that parent in scope and returns not found when it is outside scope.
+- `create_list` still requires `parent_id`.
+
+### Upgrade Steps
+
+Pin `v0.15.1`. Callers of `list_lists` can omit `parent_id`. No migration is required.
+
 ## Upgrading To 0.15.0
 
 No database migration is needed.

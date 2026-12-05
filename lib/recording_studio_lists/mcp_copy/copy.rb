@@ -14,9 +14,10 @@ module RecordingStudioLists
       TEXT
 
       LIST = <<~TEXT.tr("\n", " ").squeeze(" ").strip.freeze
-        #{PURPOSE} Lists the lists under one parent. Pass parent_id, the id of the record that holds
-        the lists. A list cannot be that parent. Use this to pick a list before show_list, update_list,
-        delete_list, add_to_list, or list_list_members.
+        #{PURPOSE} Lists the lists under one parent. parent_id is optional. Leave it blank to use the
+        connected workspace. Pass parent_id, the id of the record that holds the lists, to list under
+        a different parent. A list cannot be that parent. Use this to pick a list before show_list,
+        update_list, delete_list, add_to_list, or list_list_members.
       TEXT
 
       SHOW = <<~TEXT.tr("\n", " ").squeeze(" ").strip.freeze
@@ -101,7 +102,7 @@ module RecordingStudioLists
       }.freeze
 
       OUTPUTS = {
-        "list_lists" => "The lists under that parent.",
+        "list_lists" => "The lists under that parent, or under the connected workspace when parent_id is blank.",
         "show_list" => "The list for that id.",
         "create_list" => "The created list.",
         "update_list" => "The updated list.",

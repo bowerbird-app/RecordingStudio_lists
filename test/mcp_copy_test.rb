@@ -62,6 +62,8 @@ class McpCopyTest < Minitest::Test
     list = fake.tools.fetch("list_lists")
     assert_equal :index, list[:operation]
     refute list.key?(:action)
+    assert_includes list[:description], "optional"
+    assert_includes list[:description], "connected workspace"
     create = fake.tools.fetch("create_list")
     assert_equal :create, create[:operation]
     assert create[:input].key?("name")

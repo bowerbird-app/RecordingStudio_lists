@@ -179,6 +179,52 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     assert_includes response.body, RecordingStudio::Lists::ParentNotAllowed.new.message
   end
 
+  test "index without parent_id lists lists under the connected workspace" do
+    get "/recording_studio_api/api/v1/lists", headers: json_headers(@edit_token)
+    assert_response :success
+    ids = response.parsed_body.fetch("records").map { |record| record.fetch("id") }
+    assert_includes ids, @list.id
+  end
+
+  test "index with an explicit parent_id still lists that parent" do
+    get "/recording_studio_api/api/v1/lists",
+        headers: json_headers(@edit_token),
+        params: { parent_id: @root.id }
+    assert_response :success
+    ids = response.parsed_body.fetch("records").map { |record| record.fetch("id") }
+    assert_includes ids, @list.id
+
+    get "/recording_studio_api/api/v1/lists",
+        headers: json_headers(@edit_token),
+        params: { parent_id: SecureRandom.uuid }
+    assert_response :not_found
+    assert_includes response.body, "Parent resource was not found"
+  end
+
+  test "index without parent_id still requires parent_id when the connected workspace is missing" do
+    context = Object.new
+    def context.parent_id
+      nil
+    end
+
+    def context.request_params
+      {}
+    end
+
+    def context.params
+      {}
+    end
+
+    def context.scoped_recordings
+      RecordingStudio::Recording.none
+    end
+
+    error = assert_raises(RecordingStudioApi::InvalidActionInputError) do
+      RecordingStudioLists::Api::ListResource.parent_recording(context, default_id: nil)
+    end
+    assert_includes error.message, "parent_id is required"
+  end
+
   test "index excludes a list the actor cannot view" do
     other_root = RecordingStudio.create_root_recording!(
       Workspace.create!(name: "Hidden #{SecureRandom.hex(4)}"),
@@ -230,10 +276,6 @@ class ListsApiTest < ActionDispatch::IntegrationTest
          headers: json_headers(@edit_token),
          params: { name: "Shelf" },
          as: :json
-    assert_response :unprocessable_entity
-    assert_includes response.body, "parent_id is required"
-
-    get "/recording_studio_api/api/v1/lists", headers: json_headers(@edit_token)
     assert_response :unprocessable_entity
     assert_includes response.body, "parent_id is required"
 

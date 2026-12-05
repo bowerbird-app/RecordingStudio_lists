@@ -12,8 +12,9 @@ module RecordingStudioLists
 
       INDEX = <<~TEXT.tr("\n", " ").squeeze(" ").strip.freeze
         Lists the lists under one parent that you can view. Use this to pick a list before show, update,
-        delete, or a membership action. Pass parent_id, the id of the record that holds the lists.
-        A list cannot be that parent. You need view access on the parent. Lists you cannot view are left out.
+        delete, or a membership action. parent_id is optional. Leave it blank to use the connected
+        workspace. Pass parent_id, the id of the record that holds the lists, to list under a different
+        parent. A list cannot be that parent. You need view access on the parent. Lists you cannot view are left out.
         Each row includes #{LIST_ROW}. Results are paged, 50 per page by default and at most 100, unless
         the host changed the API page limits. Leave pagination_token blank on the first page, then pass
         meta.next_pagination_token to get the next page. Rows are sorted by created_at, oldest first.
@@ -88,7 +89,8 @@ module RecordingStudioLists
       LIST_ID = "The id of the list, from index or from create."
       ADD_RECORDING_ID = "The id of the record to add. Use a record id you already have in this workspace."
       REMOVE_RECORDING_ID = "The id of the record to remove, from List items."
-      INDEX_PARENT_ID = "The id of the record that holds the lists. A list cannot be that parent."
+      INDEX_PARENT_ID = "Optional. The id of the record that holds the lists. Leave it blank to use " \
+                        "the connected workspace. A list cannot be that parent."
       LIMIT = "How many lists to return. The default is 50 and the maximum is 100, unless the host " \
               "changed the API page limits."
       PAGE_TOKEN = "Leave this blank on the first page. Then pass meta.next_pagination_token from the " \
@@ -104,7 +106,7 @@ module RecordingStudioLists
 
       def parameters
         [
-          query("parent_id", ToolCopy::INDEX_PARENT_ID, required: true),
+          query("parent_id", ToolCopy::INDEX_PARENT_ID, required: false),
           query("limit", ToolCopy::LIMIT, schema: { type: "integer", minimum: 1 }),
           query("pagination_token", ToolCopy::PAGE_TOKEN),
           query("sort", ToolCopy::SORT, schema: { type: "string", enum: ["created_at"], default: "created_at" }),
