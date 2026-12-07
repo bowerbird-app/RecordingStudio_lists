@@ -246,6 +246,7 @@ module RecordingStudio
           return list if list.is_a?(RESULT)
 
           targets = list_item_recordings(list).map { |child| child.recordable.item_recording }
+          ActiveRecord::Associations::Preloader.new(records: targets.compact, associations: :recordable).call
           success(targets)
         end
       end

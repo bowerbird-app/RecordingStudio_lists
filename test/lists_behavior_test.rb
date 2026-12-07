@@ -137,6 +137,33 @@ class ListsBehaviorTest < ActiveSupport::TestCase
     end
   end
 
+  test "items preloads each target recordable in one query" do
+    root = workspace_root
+    pages = Array.new(4) { |index| page_under(root, "Member #{index}") }
+    list = RecordingStudio::Lists.create(parent: root, name: "Preload")
+    pages.each { |page| RecordingStudio::Lists.add(list, page) }
+
+    items = nil
+    load_queries = ActiveRecord::Base.uncached do
+      sql_during { items = RecordingStudio::Lists.items(list) }
+    end
+
+    assert_equal pages, items
+    assert(items.all? { |item| item.association(:recordable).loaded? })
+    page_loads = load_queries.select { |sql| sql.include?("FROM \"pages\"") }
+    assert_equal 1, page_loads.size, page_loads.inspect
+    assert_match(/\bIN\s*\(/, page_loads.first)
+
+    read_queries = ActiveRecord::Base.uncached do
+      sql_during { items.each(&:recordable) }
+    end
+    page_reads = read_queries.count { |sql| sql.include?("FROM \"pages\"") }
+    assert_equal 0, page_reads
+
+    empty = RecordingStudio::Lists.create(parent: root, name: "Empty preload")
+    assert_equal [], RecordingStudio::Lists.items(empty)
+  end
+
   test "add appends list item children in position order and keeps a repeated add still" do
     root = workspace_root
     items_before = RecordingStudio::Recording.where(recordable_type: "RecordingStudio::Lists::ListItem").count
@@ -472,5 +499,18 @@ class ListsBehaviorTest < ActiveSupport::TestCase
 
   def created_event(recording)
     RecordingStudio::Event.where(recording_id: recording.id, action: "created").sole
+  end
+
+  def sql_during
+    queries = []
+    subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+      next if payload[:name] == "SCHEMA"
+
+      queries << payload[:sql].to_s
+    end
+    yield
+    queries
+  ensure
+    ActiveSupport::Notifications.unsubscribe(subscriber) if subscriber
   end
 end
