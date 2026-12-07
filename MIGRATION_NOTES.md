@@ -1,5 +1,19 @@
 # Migration Notes
 
+## Upgrading To 0.15.2
+
+No database migration is needed.
+
+### What Changed
+
+- `RecordingStudio::Lists.items` preloads `:recordable` on the target recordings it returns.
+- The list page reads that recordable for each item. The preload is one query per recordable type instead of one query per item.
+- The method still returns the same recordings, in the same order.
+
+### Upgrade Steps
+
+Pin `v0.15.2`. No migration is required. Callers of `Lists.items` stay the same.
+
 ## Upgrading To 0.15.1
 
 No database migration is needed.
