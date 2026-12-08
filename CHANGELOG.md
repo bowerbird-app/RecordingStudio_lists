@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.3] - 2026-12-08
+
+### Added
+
+* OpenAPI response schemas for the membership actions `list_add`, `list_remove`, `list_items`, and `list_addable`. `list_add` and `list_remove` document the list they return. `list_items` and `list_addable` document `records` of `id` and `type`. Each schema includes an example. Response bodies are unchanged. `list_addable` stays on the operations API.
+
+### Security
+
+* Development and dummy lockfiles pin `websocket-driver` 0.9.2. That covers CVE-2026-144293 and CVE-2026-144294 in 0.9.1. The gemspec does not depend on `websocket-driver`. Hosts that bundle Rails resolve it themselves.
+
+### Upgrade notes
+
+- Pin `v0.15.3`. No upgrade steps are required. No database migration is required.
+- See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0153).
+
 ## [0.15.2] - 2026-12-07
 
 ### Fixed
@@ -617,7 +632,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.15.2...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.15.3...HEAD
+[0.15.3]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.15.2...v0.15.3
 [0.15.2]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.14.0...v0.15.0

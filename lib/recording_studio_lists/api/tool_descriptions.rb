@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "membership_action_openapi"
+
 module RecordingStudioLists
   module Api
     module ToolCopy
@@ -128,19 +130,35 @@ module RecordingStudioLists
       end
 
       def add
-        action("Add to list", ToolCopy::ADD, ToolCopy::LIST_ID)
+        MembershipActionOpenapi.documented(
+          action("Add to list", ToolCopy::ADD, ToolCopy::LIST_ID),
+          "The list after the record is added.",
+          MembershipActionOpenapi::LIST_SCHEMA
+        )
       end
 
       def remove
-        action("Remove from list", ToolCopy::REMOVE, ToolCopy::LIST_ID)
+        MembershipActionOpenapi.documented(
+          action("Remove from list", ToolCopy::REMOVE, ToolCopy::LIST_ID),
+          "The list after the record is removed.",
+          MembershipActionOpenapi::LIST_SCHEMA
+        )
       end
 
       def items
-        action("List items", ToolCopy::ITEMS, ToolCopy::LIST_ID)
+        MembershipActionOpenapi.documented(
+          action("List items", ToolCopy::ITEMS, ToolCopy::LIST_ID),
+          "The records on this list.",
+          MembershipActionOpenapi::RECORDS_SCHEMA
+        )
       end
 
       def addable
-        action("List addable records", ToolCopy::ADDABLE, ToolCopy::LIST_ID)
+        MembershipActionOpenapi.documented(
+          action("List addable records", ToolCopy::ADDABLE, ToolCopy::LIST_ID),
+          "Records you can still add to this list.",
+          MembershipActionOpenapi::RECORDS_SCHEMA
+        )
       end
 
       def list_id(text)

@@ -436,7 +436,105 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+  test "membership actions publish response schemas that match their bodies" do
+    post "/recording_studio_api/api/v1/lists/#{@list.id}/actions/list_add",
+         headers: json_headers(@edit_token),
+         params: { recording_id: @page.id },
+         as: :json
+    assert_response :success
+    assert_membership_schema(:list_add, response.parsed_body)
+
+    get "/recording_studio_api/api/v1/lists/#{@list.id}/actions/list_items", headers: json_headers(@edit_token)
+    assert_response :success
+    assert_membership_schema(:list_items, response.parsed_body)
+
+    post "/recording_studio_api/api/v1/lists/#{@list.id}/actions/list_remove",
+         headers: json_headers(@edit_token),
+         params: { recording_id: @page.id },
+         as: :json
+    assert_response :success
+    assert_membership_schema(:list_remove, response.parsed_body)
+
+    register_operations_lists!
+    get "/recording_studio_api/apis/operations/v1/lists/#{@list.id}/actions/list_addable",
+        headers: json_headers(issue_token(role: :view, api: :operations))
+    assert_response :success
+    assert_membership_schema(:list_addable, response.parsed_body, api: :operations)
+  end
+
   private
+
+  def assert_membership_schema(action_name, body, api: :public)
+    schema = membership_response_schema(action_name, api: api)
+    properties = schema_properties(schema)
+
+    assert_equal "object", schema_value(schema, "type")
+    refute_empty properties
+    assert_equal body.keys.sort, properties.keys.map(&:to_s).sort
+    required = Array(schema_value(schema, "required")).map(&:to_s)
+    assert_empty required - body.keys
+
+    example = stringify_keys(schema_value(schema, "example"))
+    refute_empty example
+    assert_equal body.keys.sort, example.keys.sort
+    assert_equal example, stringify_keys(membership_response_example(action_name, api: api))
+    assert_equal body.fetch("type"), example.fetch("type") if body.key?("type")
+
+    lookup = RecordingStudioApi.lookup(
+      api: api,
+      recordable_type: "RecordingStudio::Lists::List",
+      action: action_name
+    )
+    assert_equal body.keys.sort, schema_properties(lookup.output_schema).keys.map(&:to_s).sort
+
+    return unless body.key?("records")
+
+    row = body.fetch("records").first
+    refute_nil row, "#{action_name} returned no rows"
+    item_schema = schema_value(properties.fetch("records"), "items")
+    assert_equal row.keys.sort, schema_properties(item_schema).keys.map(&:to_s).sort
+    example_row = example.fetch("records").first
+    assert_equal row.keys.sort, example_row.keys.sort
+    assert_includes body.fetch("records").map { |record| record.fetch("type") }, example_row.fetch("type")
+  end
+
+  def membership_response_schema(action_name, api:)
+    json = membership_json_content(action_name, api: api)
+    schema_value(json, "schema")
+  end
+
+  def membership_response_example(action_name, api:)
+    json = membership_json_content(action_name, api: api)
+    schema_value(json, "example")
+  end
+
+  def membership_json_content(action_name, api:)
+    action = RecordingStudioApi.capability_action(action_name, api: api)
+    responses = schema_value(action.openapi, "responses")
+    response = schema_value(responses, "200")
+    content = schema_value(response, "content")
+    schema_value(content, "application/json")
+  end
+
+  def schema_properties(schema)
+    properties = schema_value(schema, "properties")
+    properties.transform_keys(&:to_s)
+  end
+
+  def schema_value(hash, key)
+    hash[key] || hash[key.to_sym]
+  end
+
+  def stringify_keys(value)
+    case value
+    when Hash
+      value.to_h { |key, child| [key.to_s, stringify_keys(child)] }
+    when Array
+      value.map { |child| stringify_keys(child) }
+    else
+      value
+    end
+  end
 
   def register_operations_lists!
     RecordingStudioApi.configuration.api(:operations)
