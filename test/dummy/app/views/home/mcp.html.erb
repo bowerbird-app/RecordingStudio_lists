@@ -1,0 +1,54 @@
+<% dummy_page_nav(
+  title: "Add to list",
+  subtitle: "Save this to a list.",
+  back_url: root_path
+) %>
+
+<div class="flex w-full flex-col gap-6">
+  <section id="add-to-list-out" class="flex flex-col gap-(--stack-gap-md)">
+    <%= render FlatPack::Text::Component.new(text: "Not in a list", size: :lg) %>
+    <%= recording_studio_add_to_list(
+          mode: :mcp,
+          icon: "heart",
+          icon_only: true,
+          round: true,
+          rows: [{ name: "Launch coverage", contains: false }]
+        ) %>
+  </section>
+
+  <section id="add-to-list-in" class="flex flex-col gap-(--stack-gap-md)">
+    <%= render FlatPack::Text::Component.new(text: "In a list", size: :lg) %>
+    <%= recording_studio_add_to_list(
+          mode: :mcp,
+          icon: "heart",
+          icon_only: true,
+          round: true,
+          rows: [{ name: "Launch coverage", contains: true }]
+        ) %>
+  </section>
+
+  <section id="add-to-list-menu" class="flex flex-col gap-(--stack-gap-md)">
+    <%= render FlatPack::Text::Component.new(text: "Your lists", size: :lg) %>
+    <%= recording_studio_add_to_list(
+          mode: :mcp,
+          icon: "heart",
+          icon_only: true,
+          round: true,
+          rows: [
+            { name: "Launch coverage", contains: true },
+            { name: "Quiet shelf", contains: false },
+            { name: "View only", contains: nil }
+          ]
+        ) %>
+  </section>
+
+  <section id="add-to-list-empty" class="flex flex-col gap-(--stack-gap-md)">
+    <%= render FlatPack::Text::Component.new(text: "No lists yet", size: :lg) %>
+    <%= recording_studio_add_to_list(
+          mode: :mcp,
+          icon: "heart",
+          icon_only: true,
+          round: true
+        ) %>
+  </section>
+</div>

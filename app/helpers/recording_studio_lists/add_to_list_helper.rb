@@ -4,15 +4,13 @@ module RecordingStudioLists
   module AddToListHelper
     include AddToListAccess
 
-    def add_to_list_choice(row)
-      AddToListChoice.html(self, row)
+    def add_to_list_choice(row, **)
+      AddToListChoice.html(self, row, **)
     end
 
-    def recording_studio_add_to_list(recording, **)
-      options = add_to_list_options(**)
-      if options[:icon_only] && options[:show_chevron] == true
-        raise ArgumentError, "Icon-only dropdowns hide the chevron. Omit show_chevron or pass false."
-      end
+    def recording_studio_add_to_list(recording = nil, **)
+      options = checked_add_to_list_options(**)
+      return render_mcp_add_to_list(options) if AddToListMcp.mode(options[:mode]) == :mcp
 
       target = add_to_list_recording(recording)
       place = add_to_list_parent(options[:parent])
@@ -75,6 +73,19 @@ module RecordingStudioLists
       render("recording_studio_lists/add_to_list", **add_to_list_locals(target, place, options))
     end
 
+    def checked_add_to_list_options(**)
+      options = add_to_list_options(**)
+      if options[:icon_only] && options[:show_chevron] == true
+        raise ArgumentError, "Icon-only dropdowns hide the chevron. Omit show_chevron or pass false."
+      end
+
+      options
+    end
+
+    def render_mcp_add_to_list(options)
+      render("recording_studio_lists/add_to_list", **AddToListMcp.locals(options))
+    end
+
     def add_to_list_locals(target, place, options)
       return_path = add_to_list_return_path(options[:return_to])
       {
@@ -95,17 +106,14 @@ module RecordingStudioLists
       show_chevron: nil, icon_only: false, round: false,
       placement: :bottom_left,
       parent: nil,
-      return_to: nil
+      return_to: nil,
+      icon_variant: nil,
+      mode: :web,
+      rows: nil
     )
       {
-        text: text,
-        icon: icon,
-        style: style,
-        size: size,
-        show_chevron: show_chevron, icon_only: icon_only, round: round,
-        placement: placement,
-        parent: parent,
-        return_to: return_to
+        text:, icon:, icon_variant:, style:, size:, show_chevron:, icon_only:, round:,
+        placement:, parent:, return_to:, mode:, rows:
       }
     end
 

@@ -1,5 +1,27 @@
 # Migration Notes
 
+## Upgrading To 0.17.0
+
+No database migration is needed.
+
+### What Changed
+
+- `recording_studio_add_to_list` accepts `mode:`. The default is `:web`.
+- Web mode still requires a recording and renders the same menu.
+- `mode: :mcp` renders with no recording. A recording passed in that mode is ignored.
+- The heart calls `list_lists` with `recording_id` taken from the open record's `id`.
+- A row calls `add_to_list` or `remove_from_list` with that list's `id` and the same `recording_id`.
+- The name field calls `create_list` with `parent_id` from the open record's `root_id` and the typed name.
+- Pressed state follows `contains`. True or false marks an editable list. Null marks a view-only list, and that row does not call a tool.
+- `rows:` previews those values. Omit it in the widget. The widget fills the menu from `list_lists`.
+- Tool names come from `RecordingStudioLists::McpCopy::PUBLIC_TOOL_NAMES`.
+- Adds still go through `RecordingStudio::Lists.add`. Cross-root, self, and list-item rejections stay in that service. This release adds no access checks and no position column.
+- Attribute names are in `RecordingStudioLists::AddToListMcp::Attributes`. Hosts need mcp_ui `0.12.0` before the buttons call tools. This gem does not depend on mcp_ui.
+
+### Upgrade Steps
+
+Pin `v0.17.0`. No migration is required. Web callers stay the same.
+
 ## Upgrading To 0.16.0
 
 No database migration is needed.
