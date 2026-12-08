@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * OpenAPI response schemas for the membership actions `list_add`, `list_remove`, `list_items`, and `list_addable`. `list_add` and `list_remove` document the list they return. `list_items` and `list_addable` document `records` of `id` and `type`. Each schema includes an example. Response bodies are unchanged. `list_addable` stays on the operations API.
 
+### Security
+
+* Development and dummy lockfiles pin `websocket-driver` 0.9.2. That covers CVE-2026-144293 and CVE-2026-144294 in 0.9.1. The gemspec does not depend on `websocket-driver`. Hosts that bundle Rails resolve it themselves.
+
 ### Upgrade notes
 
 - Pin `v0.15.3`. No upgrade steps are required. No database migration is required.

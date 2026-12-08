@@ -9,6 +9,7 @@ No database migration is needed.
 - `list_add` and `list_remove` document the list they return. Fields are `id`, `type`, `parent_id`, `root_id`, `created_at`, `updated_at`, `name`, and `description`.
 - `list_items` and `list_addable` document `records`. Each row has `id` and `type`.
 - `list_addable` stays on the operations API. Response bodies are unchanged.
+- The repo lockfiles pin `websocket-driver` 0.9.2. The gemspec does not depend on it. Hosts that bundle Rails resolve that gem themselves.
 
 ### Upgrade Steps
 
