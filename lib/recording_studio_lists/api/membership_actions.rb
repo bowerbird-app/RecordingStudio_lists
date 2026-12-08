@@ -86,12 +86,19 @@ module RecordingStudioLists
 
       def serializer_for(handler)
         return method(:serialize_recordings) if [Items, Addable].include?(handler)
+        return method(:serialize_list) if [Add, Remove].include?(handler)
 
         nil
       end
 
       def serialize_recordings(recordings, **)
         { records: Array(recordings).map { |recording| { id: recording.id, type: recording.recordable_type } } }
+      end
+
+      # The record schema documents contains. This serializer leaves it off.
+      # Index adds the key only when recording_id was sent.
+      def serialize_list(recording, **)
+        ::RecordingStudioApi::Serializers::ResourceRecordingSerializer.call(recording)
       end
 
       def recording_id_contract(description)

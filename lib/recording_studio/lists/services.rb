@@ -141,26 +141,23 @@ module RecordingStudio
 
           target = require_target(@target)
           return target if target.is_a?(RESULT)
-          return reject_target(list, target) if rejected_target?(list, target)
+
+          error = self.class.rejection_error(list, target)
+          return halt(error) if error
 
           append_membership(list, target)
           success(target)
         end
 
+        def self.rejection_error(list, target)
+          return SelfTarget.new if target.id == list.id
+          return ListItemTarget.new if target.recordable_type == ITEM_TYPE
+          return DifferentRoot.new if target.root_recording_id != list.root_recording_id
+
+          nil
+        end
+
         private
-
-        def rejected_target?(list, target)
-          target.id == list.id ||
-            target.recordable_type == ITEM_TYPE ||
-            target.root_recording_id != list.root_recording_id
-        end
-
-        def reject_target(list, target)
-          return halt(SelfTarget.new) if target.id == list.id
-          return halt(ListItemTarget.new) if target.recordable_type == ITEM_TYPE
-
-          halt(DifferentRoot.new)
-        end
 
         def append_membership(list, target)
           RecordingStudio::Recording.transaction do
@@ -348,6 +345,34 @@ module RecordingStudio
 
           scope.where.not(id: taken_ids)
         end
+      end
+
+      class Membership
+        JOIN = "INNER JOIN recording_studio_list_items " \
+               "ON recording_studio_list_items.id = recording_studio_recordings.recordable_id"
+
+        def self.list_ids(lists:, recording:)
+          ids = parent_ids(lists)
+          recording_id = recording.respond_to?(:id) ? recording.id : recording
+          return Set.new if ids.empty? || recording_id.blank?
+
+          member_parent_ids(ids, recording_id)
+        end
+
+        def self.parent_ids(lists)
+          Array(lists).filter_map { |list| list.respond_to?(:id) ? list.id : list }
+        end
+
+        def self.member_parent_ids(ids, recording_id)
+          RecordingStudio::Recording
+            .joins(JOIN)
+            .where(parent_recording_id: ids, recordable_type: ITEM_TYPE)
+            .where(recording_studio_list_items: { item_recording_id: recording_id })
+            .distinct
+            .pluck(:parent_recording_id)
+            .to_set(&:to_s)
+        end
+        private_class_method :parent_ids, :member_parent_ids
       end
 
       class Delete < RecordingStudio::Services::BaseService

@@ -47,6 +47,7 @@ class ApiToolDescriptionsTest < Minitest::Test
     assert_equal ["Lists"], openapi.fetch(:tags)
     index_names = openapi.dig(:index, :parameters).map { |parameter| parameter.fetch(:name) }
     assert_includes index_names, "parent_id"
+    assert_includes index_names, "recording_id"
     %w[q filter[name] filter[description]].each { |name| refute_includes index_names, name }
     parent_id = openapi.dig(:index, :parameters).find { |parameter| parameter.fetch(:name) == "parent_id" }
     refute parent_id.fetch(:required)

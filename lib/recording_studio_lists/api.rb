@@ -3,6 +3,7 @@
 require_relative "api/list_resource"
 require_relative "api/membership_actions"
 require_relative "api/tool_descriptions"
+require_relative "api/index_input_contract"
 
 module RecordingStudioLists
   module Api
@@ -18,6 +19,7 @@ module RecordingStudioLists
     def register!
       return unless defined?(::RecordingStudioApi)
 
+      install_index_input_contract!
       ::RecordingStudioApi.configuration.each_api do |api|
         next if operations_api?(api.name)
 
@@ -38,7 +40,25 @@ module RecordingStudioLists
     end
 
     def type_options(api)
-      type_behavior(api).merge(api:, serializer: method(:serialize_fields), openapi: type_openapi)
+      type_behavior(api).merge(
+        api:, serializer: method(:serialize_fields), openapi: type_openapi, fields: membership_fields
+      )
+    end
+
+    def membership_fields
+      {
+        contains: {
+          resolver: ->(*) {},
+          include: true,
+          openapi: { type: "boolean", nullable: true, description: ToolCopy::CONTAINS }
+        }
+      }
+    end
+
+    def install_index_input_contract!
+      return if ::RecordingStudioApi::Lookup.ancestors.include?(IndexInputContract)
+
+      ::RecordingStudioApi::Lookup.prepend(IndexInputContract)
     end
 
     def type_behavior(api)

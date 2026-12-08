@@ -4,9 +4,6 @@ module RecordingStudioLists
   module AddToListHelper
     include AddToListAccess
 
-    MEMBERSHIP_JOIN = "INNER JOIN recording_studio_list_items " \
-                      "ON recording_studio_list_items.id = recording_studio_recordings.recordable_id"
-
     def add_to_list_choice(row)
       AddToListChoice.html(self, row)
     end
@@ -65,16 +62,7 @@ module RecordingStudioLists
 
     # One lookup for every list under this parent that already holds the recording.
     def add_to_list_member_ids(lists, recording)
-      ids = lists.map(&:id)
-      return Set.new if ids.empty?
-
-      RecordingStudio::Recording
-        .joins(MEMBERSHIP_JOIN)
-        .where(parent_recording_id: ids, recordable_type: RecordingStudio::Lists::ITEM_TYPE)
-        .where(recording_studio_list_items: { item_recording_id: recording.id })
-        .distinct
-        .pluck(:parent_recording_id)
-        .to_set(&:to_s)
+      RecordingStudio::Lists.member_list_ids(lists:, recording:)
     end
 
     def add_to_list_new_href(recording, return_path)

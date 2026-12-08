@@ -1,5 +1,26 @@
 # Migration Notes
 
+## Upgrading To 0.16.0
+
+No database migration is needed.
+
+### What Changed
+
+- `GET /lists` (`list_lists`) accepts an optional `recording_id`.
+- When `recording_id` is present, each list row includes `contains`.
+- `contains` is true when the list already has that record, false when it does not, and null when the caller can view the list but cannot change it.
+- The record must be in this API scope and in the same workspace as the parent. A list, a list item, or a record from another workspace is rejected. An unknown id is not found.
+- Without `recording_id`, `contains` is omitted.
+- `RecordingStudio::Lists.member_list_ids` is the same lookup the add-to-list menu uses.
+- Development and dummy Gemfiles pin `recording_studio_api` `v1.27.0` (`~> 1.27`). The gemspec does not depend on it.
+- The dummy public API `root_type` is `Workspace`. That binding is required from `recording_studio_api` 1.26.0. A workspace key is a public key. It cannot call the operations API.
+
+### Upgrade Steps
+
+Pin `v0.16.0`. No migration is required. Callers that omit `recording_id` stay the same.
+
+Hosts that publish list OpenAPI need `recording_studio_api` `>= 1.27.0` and `< 2`. From that release, a declared 200 schema replaces the record schema. `list_items` and `list_addable` then document `records` only. `contains` stays on the `list_lists` record schema.
+
 ## Upgrading To 0.15.3
 
 No database migration is needed.

@@ -27,7 +27,7 @@ gem "sprockets-rails"
 group :development, :test do
   gem "debug"
   gem "recording_studio_admin", "~> 2.23", github: "bowerbird-app/RecordingStudio_admin", tag: "v2.23.0"
-  gem "recording_studio_api", "~> 1.20", github: "bowerbird-app/RecordingStudio_api", tag: "v1.20.0"
+  gem "recording_studio_api", "~> 1.27", github: "bowerbird-app/RecordingStudio_api", tag: "v1.27.0"
   gem "recording_studio_icons", "~> 0.5", github: "bowerbird-app/RecordingStudio_icons", tag: "v0.5.0"
   gem "recording_studio_logs", "~> 0.9", github: "bowerbird-app/RecordingStudio_logs", tag: "v0.9.0"
   gem "recording_studio_moveable", "~> 6.1", github: "bowerbird-app/RecordingStudio_moveable", tag: "v6.1.0"

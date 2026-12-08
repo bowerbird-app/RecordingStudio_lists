@@ -141,9 +141,8 @@ class ListsNamedMcpToolsTest < ActionDispatch::IntegrationTest
     { "Authorization" => "Bearer #{token}", "Accept" => "application/json" }
   end
 
-  def issue_token(role:, api: :public)
+  def issue_token(role:)
     result = RecordingStudioApi::Services::IssueTestCredential.call(
-      api: api,
       actor: @user,
       access_point_recording: @root,
       role: role,

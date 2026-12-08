@@ -16,8 +16,10 @@ module RecordingStudioLists
       LIST = <<~TEXT.tr("\n", " ").squeeze(" ").strip.freeze
         #{PURPOSE} Lists the lists under one parent. parent_id is optional. Leave it blank to use the
         connected workspace. Pass parent_id, the id of the record that holds the lists, to list under
-        a different parent. A list cannot be that parent. Use this to pick a list before show_list,
-        update_list, delete_list, add_to_list, or list_list_members.
+        a different parent. A list cannot be that parent. Pass recording_id to see which lists already
+        contain that record. contains is true when the record is on that list, false when it is not,
+        and null when you cannot change that list. Use that before add_to_list or remove_from_list.
+        Use this to pick a list before show_list, update_list, delete_list, add_to_list, or list_list_members.
       TEXT
 
       SHOW = <<~TEXT.tr("\n", " ").squeeze(" ").strip.freeze
@@ -45,14 +47,16 @@ module RecordingStudioLists
 
       ADD = <<~TEXT.tr("\n", " ").squeeze(" ").strip.freeze
         #{PURPOSE} Adds one record to this list. Create the list with create_list first. Pass a record
-        id you already have in this workspace. The record has to be in the same workspace. The call is
+        id you already have in this workspace. Call list_lists with recording_id first when you need
+        contains for that record. The record has to be in the same workspace. The call is
         rejected when the record is this list, a list item, or in another workspace. Adding a record
         that is already on the list changes nothing and still succeeds.
       TEXT
 
       REMOVE = <<~TEXT.tr("\n", " ").squeeze(" ").strip.freeze
         #{PURPOSE} Removes one record from this list. The record stays in the workspace. Use this
-        instead of delete_list when the list should remain. Take recording_id from list_list_members.
+        instead of delete_list when the list should remain. Call list_lists with recording_id to see
+        contains before you remove. Take recording_id from list_list_members.
         If that record is not on the list, the call still succeeds. The list must already exist.
       TEXT
 
@@ -91,7 +95,7 @@ module RecordingStudioLists
       }.freeze
 
       INPUTS = {
-        "list_lists" => {},
+        "list_lists" => { "recording_id" => { description: Api::ToolCopy::INDEX_RECORDING_ID } },
         "show_list" => {},
         "create_list" => WRITABLE_INPUTS,
         "update_list" => WRITABLE_INPUTS,
@@ -102,7 +106,8 @@ module RecordingStudioLists
       }.freeze
 
       OUTPUTS = {
-        "list_lists" => "The lists under that parent, or under the connected workspace when parent_id is blank.",
+        "list_lists" => "The lists under that parent, or under the connected workspace when parent_id is blank. " \
+                        "When recording_id is set, each list includes contains.",
         "show_list" => "The list for that id.",
         "create_list" => "The created list.",
         "update_list" => "The updated list.",

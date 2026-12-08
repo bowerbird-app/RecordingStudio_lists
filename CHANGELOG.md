@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-08
+
+### Added
+
+* `list_lists` accepts an optional `recording_id`. Each list row then includes `contains`: true when that list already has the record, false when it does not, and null when the caller can view the list but cannot change it. Leave `recording_id` out and the response stays the same.
+* `RecordingStudio::Lists.member_list_ids` is the membership lookup shared by the add-to-list menu and `list_lists`.
+
+### Changed
+
+* Development and dummy Gemfiles pin `recording_studio_api` `v1.27.0` (`~> 1.27`). The gemspec does not depend on it. The dummy public API `root_type` is `Workspace`. Operations is a separate API, so a workspace key cannot call it.
+
+### Upgrade notes
+
+- Pin `v0.16.0`. No database migration is required.
+- Hosts that publish list OpenAPI need `recording_studio_api` `>= 1.27.0` and `< 2`. That release keeps a declared 200 schema, so `list_items` and `list_addable` document `records` only. `contains` is on the `list_lists` record schema.
+- See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0160).
+
 ## [0.15.3] - 2026-12-08
 
 ### Added
@@ -632,7 +649,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.15.3...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.15.3...v0.16.0
 [0.15.3]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.15.2...v0.15.3
 [0.15.2]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.15.0...v0.15.1
