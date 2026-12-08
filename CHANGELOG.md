@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.2] - 2026-12-08
+
+### Fixed
+
+* MCP add-to-list puts `data-mcp-load`, `data-mcp-args`, and `data-mcp-region` on the FlatPack menu panel. The records template, rows, and create form stay inside that panel when it moves to `document.body`, so `list_lists` refresh can redraw the open menu. The heart still uses `data-mcp-pressed-any` for that region. Web mode is unchanged.
+* MCP row checks use `data-mcp-pressed-show="on"` and no longer set `hidden`. mcp_ui 0.13.0 shows the check when the row is pressed. Web mode still hides the check until the record is on that list.
+
+### Upgrade notes
+
+- Pin `v0.18.2`. No database migration is required.
+- MCP mode still needs mcp_ui `0.13.0`. Hosts that wrap this menu do not need to change callers.
+- See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0182).
+
 ## [0.18.1] - 2026-12-08
 
 ### Fixed
@@ -692,7 +705,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.18.1...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.18.2...HEAD
+[0.18.2]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.18.1...v0.18.2
 [0.18.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.16.0...v0.17.0

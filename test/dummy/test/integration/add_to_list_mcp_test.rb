@@ -41,11 +41,14 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
     regions = loaded.map { |node| node["data-mcp-region"] }
     assert_equal regions.uniq, regions
     loaded.each do |node|
+      assert_includes node["class"].to_s, "fp-button-dropdown__menu"
       assert_equal tool("list_lists"), node["data-mcp-load"]
       assert_nil node["data-mcp-result"]
       assert_nil node["data-mcp-call-when"]
       assert_match(/\A[A-Za-z][A-Za-z0-9_-]*\z/, node["data-mcp-region"])
       assert_equal({ "recording_id" => "$record.id" }, JSON.parse(node["data-mcp-args"]))
+      assert node.at_css("template[data-mcp-list-field='records']")
+      assert node.at_css("form[data-mcp-form]")
     end
     refute_includes response.body, "data-mcp-then"
     refute_includes response.body, "data-mcp-args-field"
@@ -89,6 +92,9 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
     assert_equal "records", template["data-mcp-list-field"]
     assert_member_call(template.at_css("[data-mcp-call]"), menu)
     assert_includes template.at_css("span").to_html, 'data-mcp-text="name"'
+    assert_row_check(saved, pressed: true)
+    assert_row_check(quiet, pressed: false)
+    assert_row_check(template.at_css("[data-mcp-call]"), pressed: false)
 
     assert_create_form(empty)
     assert_create_form(menu)
@@ -169,6 +175,7 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
     member = kept_html.css("button[data-mcp-call]").find { |button| button.text.include?("Launch coverage") }
     assert_equal "true", member["aria-pressed"]
     assert_equal tool("remove_from_list"), member["data-mcp-call-pressed"]
+    assert_row_check(member, pressed: true)
 
     solid = view.recording_studio_add_to_list(
       mode: :mcp,
@@ -183,7 +190,43 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
 
     plain = Nokogiri::HTML(view.recording_studio_add_to_list(mode: :mcp))
     assert plain.at_css("[data-mcp-pressed-any]")
-    assert_nil plain.at_css("[data-mcp-pressed-show]")
+    assert_nil plain.at_css("button.fp-hit-target [data-mcp-pressed-show]")
+    assert_row_check(plain.at_css("template [data-mcp-call]"), pressed: false)
+  end
+
+  test "open mcp menu keeps load region template and form together after a body move" do
+    get "/mcp-add-to-list"
+
+    assert_response :success
+    doc = Nokogiri::HTML(response.body)
+    menu = doc.at_css("#add-to-list-menu [data-mcp-load]")
+    template = menu.at_css("template[data-mcp-list-field='records']")
+    form = menu.at_css("form[data-mcp-form]")
+    region = menu["data-mcp-region"]
+    heart = doc.at_css("#add-to-list-menu button.fp-hit-target")
+
+    doc.at_css("body").add_child(menu)
+
+    assert_equal "body", menu.parent.name
+    assert_equal menu, template.parent
+    assert menu.at_css("form[data-mcp-form]")
+    assert_equal form["data-mcp-refresh"], region
+    assert_equal region, heart["data-mcp-pressed-any"]
+    assert_equal region, doc.at_css("body > [data-mcp-region]")["data-mcp-region"]
+
+    clone = template.at_css("[data-mcp-call]").dup
+    clone.at_css("[data-mcp-text]").content = "After refresh"
+    clone["data-mcp-list-item"] = ""
+    clone["data-mcp-pressed"] = "true"
+    clone["aria-pressed"] = "true"
+    template.add_next_sibling(clone)
+
+    refreshed = menu.css("button[data-mcp-call]").find { |button| button.text.include?("After refresh") }
+    assert refreshed
+    assert_includes refreshed.ancestors.map(&:name), "body"
+    assert_equal region, refreshed["data-mcp-refresh"]
+    assert_equal "true", refreshed["data-mcp-pressed"]
+    assert_row_check(refreshed, pressed: true)
   end
 
   private
@@ -208,6 +251,19 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
     assert_equal %w[off on], icons.map { |icon| icon["data-mcp-pressed-show"] }
     assert_includes icons[0].to_html, 'fill="none"'
     refute_includes icons[1].to_html, 'fill="none"'
+  end
+
+  def assert_row_check(button, pressed:)
+    check = button.at_css("svg")
+    assert_equal RecordingStudioLists::AddToListMcp::PRESSED_ON, check["data-mcp-pressed-show"]
+    assert_nil check["hidden"]
+    refute_match(/(?:^|\s)hidden(?:\s|$)/, check["class"].to_s)
+    refute_includes check.to_html, 'data-recording-studio-lists--add-to-list-target="check"'
+    if pressed
+      assert_equal "true", button["data-mcp-pressed"]
+    else
+      assert_not_equal "true", button["data-mcp-pressed"].to_s
+    end
   end
 
   def assert_member_call(button, section)

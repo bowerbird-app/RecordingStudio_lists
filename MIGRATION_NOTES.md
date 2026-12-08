@@ -1,5 +1,21 @@
 # Migration Notes
 
+## Upgrading To 0.18.2
+
+No database migration is needed.
+
+### What Changed
+
+- MCP `recording_studio_add_to_list` puts `data-mcp-load`, `data-mcp-args`, and `data-mcp-region` on the menu panel, next to the records template and create form.
+- FlatPack still moves that panel to `document.body` when the menu opens. The load node, region, and template stay together, so a `list_lists` refresh can redraw the open menu.
+- `data-mcp-refresh` and the heart's `data-mcp-pressed-any` still name that region.
+- MCP row checks use `data-mcp-pressed-show="on"` and do not set `hidden`. The check shows when the row is pressed.
+- Web mode is unchanged.
+
+### Upgrade Steps
+
+Pin `v0.18.2`. No migration is required. Web callers stay the same.
+
 ## Upgrading To 0.18.1
 
 No database migration is needed.

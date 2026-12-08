@@ -1,15 +1,16 @@
 <% if local_assigns[:mcp] %>
-<div <%= tag.attributes(picker.root_attributes) %>>
   <%= render FlatPack::Button::Dropdown::Component.new(
         **trigger,
-        menu_class: "min-w-[18rem]"
+        menu_class: "min-w-[18rem]",
+        menu_attributes: picker.load_attributes
       ) do |menu| %>
     <% menu.menu_html capture { %>
       <template <%= tag.attributes(picker.template_attributes) %>>
         <%= add_to_list_choice(
               picker.template_choice,
               attributes: picker.template_button_attributes,
-              name_field: picker.name_attribute
+              name_field: picker.name_attribute,
+              check: picker.check_markup
             ) %>
       </template>
     <% } %>
@@ -17,7 +18,8 @@
       <% menu.menu_html add_to_list_choice(
            row.choice,
            attributes: picker.row_button_attributes(row),
-           name_field: picker.name_attribute
+           name_field: picker.name_attribute,
+           check: picker.check_markup
          ) %>
     <% end %>
     <% menu.menu_html capture { %>
@@ -47,7 +49,6 @@
       <% end %>
     <% end %>
   <% end %>
-</div>
 <% else %>
 <div data-controller="recording-studio-lists--add-to-list">
   <% rows.each do |row| %>

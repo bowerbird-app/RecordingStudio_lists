@@ -92,7 +92,7 @@ module RecordingStudioLists
 
       attr_reader :rows
 
-      def root_attributes
+      def load_attributes
         tag_attributes(
           Attributes::LOAD => tool("list_lists"),
           Attributes::ARGS => json(RECORDING_ARGS),
@@ -137,6 +137,10 @@ module RecordingStudioLists
 
       def name_attribute
         Attributes::TEXT
+      end
+
+      def check_markup
+        %(#{Attributes::PRESSED_SHOW}="#{PRESSED_ON}")
       end
 
       def name_field_attribute
