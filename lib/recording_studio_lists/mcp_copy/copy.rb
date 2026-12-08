@@ -28,9 +28,10 @@ module RecordingStudioLists
       TEXT
 
       CREATE = <<~TEXT.tr("\n", " ").squeeze(" ").strip.freeze
-        #{PURPOSE} Creates a list. Do this before add_to_list. Pass parent_id, the id of a record
-        allowed to hold lists. A list cannot be the parent. name is required. description is optional.
-        Send writable fields at the root, not nested under attributes.
+        #{PURPOSE} Creates a list. Do this before add_to_list. parent_id is optional. Leave it blank
+        to use the connected workspace. Pass parent_id, the id of a record allowed to hold lists. A
+        list cannot be the parent. name is required. description is optional. Send writable fields at
+        the root, not nested under attributes.
       TEXT
 
       UPDATE = <<~TEXT.tr("\n", " ").squeeze(" ").strip.freeze

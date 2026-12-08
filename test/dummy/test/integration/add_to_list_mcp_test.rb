@@ -50,6 +50,7 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "data-mcp-then"
     refute_includes response.body, "data-mcp-args-field"
     refute_includes response.body, "data-mcp-pressed-field"
+    refute_includes response.body, "$record.root_id"
   end
 
   test "pressed follows contains and tool names come from the public list" do
@@ -232,8 +233,7 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
     assert_nil form["data-mcp-args"]
     assert_nil form["data-mcp-then"]
     assert_equal "name", form.at_css("input[name='name']")["data-mcp-field"]
-    assert_equal "parent_id", parent["data-mcp-field"]
-    assert_equal "$record.root_id", parent["value"]
+    assert_nil parent
   end
 
   def section(id)

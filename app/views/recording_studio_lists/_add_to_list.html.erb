@@ -32,7 +32,6 @@
     <% menu.menu_divider %>
     <% menu.menu_form do %>
       <%= form_with url: "#", method: :post, local: true, authenticity_token: false, html: picker.create_form_attributes do %>
-        <%= hidden_field_tag :parent_id, picker.parent_field_value, picker.parent_field_attribute %>
         <%= render FlatPack::TextInput::Component.new(
               name: "name",
               label: RecordingStudio.t("recording_studio.lists.add_to_list.name"),

@@ -46,10 +46,11 @@ class ListsNamedMcpToolsTest < ActionDispatch::IntegrationTest
 
     post "/recording_studio_api/api/v1/lists",
          headers: json_headers(@edit_token),
-         params: { parent_id: @root.id, name: "Shelf" },
+         params: { name: "Shelf" },
          as: :json
     assert_response :created
     created_id = response.parsed_body.fetch("id")
+    assert_equal @root.id, response.parsed_body.fetch("parent_id")
 
     patch "/recording_studio_api/api/v1/lists/#{created_id}",
           headers: json_headers(@edit_token),

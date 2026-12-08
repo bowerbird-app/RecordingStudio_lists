@@ -32,6 +32,10 @@ module RecordingStudioLists
         parent
       end
 
+      def connected_parent_recording(context)
+        parent_recording(context, default_id: context.root_recording&.id)
+      end
+
       def recording(context)
         recording = context.scoped_recordings.find_by(id: context.id, recordable_type: Api::TYPE)
         raise ::RecordingStudioApi::NotFoundError, "Resource was not found in this API scope" if recording.nil?
@@ -53,7 +57,7 @@ module RecordingStudioLists
         end
 
         def payload
-          parent = ListResource.parent_recording(@context, default_id: @context.root_recording&.id)
+          parent = ListResource.connected_parent_recording(@context)
           @context.access_grant.authorize!(recording: parent, role: :view)
           recording = membership_recording(parent)
           pagination = ::RecordingStudioApi::Services::PaginateResourceCollection.call(**pagination_args(parent))
@@ -184,7 +188,7 @@ module RecordingStudioLists
         end
 
         def create
-          parent = ListResource.parent_recording(@context)
+          parent = ListResource.connected_parent_recording(@context)
           @context.access_grant.authorize!(recording: parent, role: :edit)
           list = RecordingStudio::Lists.create(**create_args(parent))
           { json: ListResource.serialize(list, @context), status: :created }
