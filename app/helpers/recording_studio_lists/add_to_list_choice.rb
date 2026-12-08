@@ -2,15 +2,16 @@
 
 module RecordingStudioLists
   class AddToListChoice
-    def self.html(view, row, attributes: nil, name_field: nil)
-      new(view, row, attributes: attributes, name_field: name_field).html
+    def self.html(view, row, attributes: nil, name_field: nil, check: nil)
+      new(view, row, attributes: attributes, name_field: name_field, check: check).html
     end
 
-    def initialize(view, row, attributes: nil, name_field: nil)
+    def initialize(view, row, attributes: nil, name_field: nil, check: nil)
       @view = view
       @row = row
       @attributes = attributes
       @name_field = name_field
+      @check = check
     end
 
     def html
@@ -47,9 +48,15 @@ module RecordingStudioLists
     end
 
     def mark(html)
+      html.sub("<svg", "<svg #{check_marker}").html_safe
+    end
+
+    def check_marker
+      return @check if @check.present?
+
       marker = "data-recording-studio-lists--add-to-list-target=\"check\""
       marker = "hidden #{marker}" unless @row[:member]
-      html.sub("<svg", "<svg #{marker}").html_safe
+      marker
     end
   end
 end
