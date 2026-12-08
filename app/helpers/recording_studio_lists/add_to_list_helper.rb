@@ -83,7 +83,9 @@ module RecordingStudioLists
     end
 
     def render_mcp_add_to_list(options)
-      render("recording_studio_lists/add_to_list", **AddToListMcp.locals(options))
+      locals = AddToListMcp.locals(options, region: "lists-#{next_add_to_list_sequence}")
+      locals[:trigger] = AddToListMcp::Icons.new(self).apply(locals[:trigger])
+      render("recording_studio_lists/add_to_list", **locals)
     end
 
     def add_to_list_locals(target, place, options)

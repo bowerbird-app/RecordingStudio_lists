@@ -1,5 +1,24 @@
 # Migration Notes
 
+## Upgrading To 0.18.0
+
+No database migration is needed.
+
+### What Changed
+
+- MCP mode for `recording_studio_add_to_list` follows mcp_ui 0.13.0.
+- An editable row calls `add_to_list`. The same row calls `remove_from_list` when it is already pressed. Both calls send `id` from `$item.id` and `recording_id` from `$record.id`.
+- `create_list` sends `parent_id` from `$record.root_id`. The form sets `data-mcp-result="local"`, so the open record stays in place.
+- Add, remove, and create refresh the list that `list_lists` loaded.
+- The heart sets `data-mcp-pressed-any` on that list region. It is pressed when any row is pressed. The outline icon and the solid icon use `data-mcp-pressed-show`. `icon_variant:` does not replace that pair. Web mode still uses `icon_variant:`.
+- A view-only row (`contains` null) still has no add or remove call.
+- Web mode is unchanged. This release adds no access checks and no position column.
+- Development and dummy Gemfiles pin `recording_studio_mcp_ui` `v0.13.0`. The gemspec does not depend on it. The apps do not load the engine.
+
+### Upgrade Steps
+
+Pin `v0.18.0` and mcp_ui `0.13.0` for MCP mode. No migration is required. Web callers stay the same. Register `remove_from_list` on the host widget.
+
 ## Upgrading To 0.17.0
 
 No database migration is needed.

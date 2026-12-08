@@ -7,7 +7,7 @@ class RecordingStudioListsTest < Minitest::Test
     RecordingStudioLists.send(:remove_const, :VERSION)
     load File.expand_path("../lib/recording_studio_lists/version.rb", __dir__)
 
-    assert_equal "0.17.0", ::RecordingStudioLists::VERSION
+    assert_equal "0.18.0", ::RecordingStudioLists::VERSION
   end
 
   def test_engine_exists
@@ -47,6 +47,7 @@ class RecordingStudioListsTest < Minitest::Test
     assert_includes gemspec, 'spec.add_dependency "recording_studio_orderable", ">= 0.10.0", "< 1.0"'
     assert_includes gemspec, 'spec.add_dependency "flat_pack", ">= 0.2.0"'
     refute_includes gemspec, "recording_studio_admin"
+    refute_includes gemspec, "recording_studio_mcp_ui"
   end
 
   def test_admin_section_registers_only_when_admin_is_loaded
@@ -127,7 +128,9 @@ class RecordingStudioListsTest < Minitest::Test
       [gemfile, "recording_studio_icons", "~> 0.5", "RecordingStudio_icons", "v0.5.0"],
       [root_gemfile, "recording_studio_icons", "~> 0.5", "RecordingStudio_icons", "v0.5.0"],
       [gemfile, "flat_pack", "~> 0.2", "flatpack", "v0.2.0"],
-      [root_gemfile, "flat_pack", "~> 0.2", "flatpack", "v0.2.0"]
+      [root_gemfile, "flat_pack", "~> 0.2", "flatpack", "v0.2.0"],
+      [gemfile, "recording_studio_mcp_ui", "~> 0.13", "RecordingStudio_MCP_UI", "v0.13.0"],
+      [root_gemfile, "recording_studio_mcp_ui", "~> 0.13", "RecordingStudio_MCP_UI", "v0.13.0"]
     ].each do |source, name, requirement, repo, tag|
       line = %(gem "#{name}", "#{requirement}", github: "bowerbird-app/#{repo}", tag: "#{tag}")
       assert_includes source, line

@@ -38,15 +38,17 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
 
     loaded = css_select("[data-mcp-load]")
     assert_equal 4, loaded.size
+    regions = loaded.map { |node| node["data-mcp-region"] }
+    assert_equal regions.uniq, regions
     loaded.each do |node|
       assert_equal tool("list_lists"), node["data-mcp-load"]
       assert_nil node["data-mcp-result"]
       assert_nil node["data-mcp-call-when"]
+      assert_match(/\A[A-Za-z][A-Za-z0-9_-]*\z/, node["data-mcp-region"])
       assert_equal({ "recording_id" => "$record.id" }, JSON.parse(node["data-mcp-args"]))
     end
     refute_includes response.body, "data-mcp-then"
     refute_includes response.body, "data-mcp-args-field"
-    refute_includes response.body, "data-mcp-call-pressed"
     refute_includes response.body, "data-mcp-pressed-field"
   end
 
@@ -59,12 +61,10 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
     menu = section("add-to-list-menu")
     empty = section("add-to-list-empty")
 
-    assert_nil heart(out)["aria-pressed"]
-    assert_nil heart(out)["data-mcp-pressed"]
-    assert_nil heart(inside)["aria-pressed"]
-    assert_nil heart(inside)["data-mcp-pressed-path"]
-    assert_includes heart(out).at_css("svg").to_html, 'fill="none"'
-    assert_includes heart(inside).at_css("svg").to_html, 'fill="none"'
+    assert_heart(out, pressed: false)
+    assert_heart(inside, pressed: true)
+    assert_heart(menu, pressed: true)
+    assert_heart(empty, pressed: false)
     assert_equal "false", list_button(out, "Launch coverage")["data-mcp-pressed"]
     assert_equal "false", list_button(out, "Launch coverage")["aria-pressed"]
     assert_equal "contains", list_button(out, "Launch coverage")["data-mcp-pressed-path"]
@@ -74,39 +74,41 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
     quiet = list_button(menu, "Quiet shelf")
     locked = list_button(menu, "View only")
 
-    [saved, quiet].each do |button|
-      assert_equal tool("add_to_list"), button["data-mcp-call"]
-      assert_nil button["data-mcp-call-pressed"]
-      assert_equal "contains", button["data-mcp-pressed-path"]
-      assert_equal "local", button["data-mcp-result"]
-      assert_nil button["data-mcp-then"]
-      assert_equal({ "id" => "$item.id", "recording_id" => "$record.id" }, JSON.parse(button["data-mcp-args"]))
-    end
+    [saved, quiet].each { |button| assert_member_call(button, menu) }
     assert_equal "true", saved["data-mcp-pressed"]
     assert_equal "false", quiet["data-mcp-pressed"]
     assert_nil locked["data-mcp-call"]
     assert_nil locked["data-mcp-call-pressed"]
+    assert_nil locked["data-mcp-args"]
+    assert_nil locked["data-mcp-args-pressed"]
+    assert_nil locked["data-mcp-refresh"]
     assert locked["disabled"]
 
     template = menu.at_css("template")
     assert_equal "records", template["data-mcp-list-field"]
-    template_button = template.at_css("[data-mcp-call]")
-    assert_equal tool("add_to_list"), template_button["data-mcp-call"]
-    assert_nil template_button["data-mcp-call-pressed"]
-    assert_equal "contains", template_button["data-mcp-pressed-path"]
-    assert_equal "local", template_button["data-mcp-result"]
+    assert_member_call(template.at_css("[data-mcp-call]"), menu)
     assert_includes template.at_css("span").to_html, 'data-mcp-text="name"'
 
-    form = empty.at_css("form")
-    assert_equal tool("create_list"), form["data-mcp-form"]
-    assert_nil form["data-mcp-result"]
-    assert_nil form["data-mcp-args"]
-    assert_nil form["data-mcp-then"]
-    assert_equal "name", form.at_css("input[name='name']")["data-mcp-field"]
+    assert_create_form(empty)
+    assert_create_form(menu)
     assert empty.at_css("[data-mcp-list-empty]")
     assert_includes empty.text, "No lists yet."
     assert_nil empty.at_css("[data-mcp-list-empty]")["hidden"]
     assert section("add-to-list-in").at_css("[data-mcp-list-empty]")["hidden"]
+  end
+
+  test "pressed icons stay svg markup when view annotations are on" do
+    previous = ActionView::Base.annotate_rendered_view_with_filenames
+    ActionView::Base.annotate_rendered_view_with_filenames = true
+
+    get "/mcp-add-to-list"
+
+    assert_response :success
+    refute_includes response.body, "Unknown heroicon"
+    assert_pressed_icons(heart(section("add-to-list-out")))
+    assert_pressed_icons(heart(section("add-to-list-in")))
+  ensure
+    ActionView::Base.annotate_rendered_view_with_filenames = previous
   end
 
   test "web mode output has no mcp attributes" do
@@ -119,7 +121,12 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "data-mcp-load"
     refute_includes response.body, "data-mcp-call"
     refute_includes response.body, "data-mcp-pressed"
+    refute_includes response.body, "data-mcp-call-pressed"
+    refute_includes response.body, "data-mcp-refresh"
+    refute_includes response.body, "data-mcp-pressed-any"
+    refute_includes response.body, "data-mcp-pressed-show"
     refute_includes response.body, "$record.id"
+    refute_includes response.body, "$record.root_id"
   end
 
   test "mcp mode rejects a bad contains value and an unknown mode" do
@@ -154,10 +161,13 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
       rows: [{ name: "Launch coverage", contains: true }]
     )
     kept_html = Nokogiri::HTML(kept)
-    assert_nil kept_html.at_css("button.fp-hit-target")["aria-pressed"]
-    assert_includes kept_html.at_css("button.fp-hit-target svg").to_html, 'fill="none"'
+    kept_heart = kept_html.at_css("button.fp-hit-target")
+    assert_equal "true", kept_heart["aria-pressed"]
+    assert_equal "true", kept_heart["data-mcp-pressed"]
+    assert_pressed_icons(kept_heart)
     member = kept_html.css("button[data-mcp-call]").find { |button| button.text.include?("Launch coverage") }
     assert_equal "true", member["aria-pressed"]
+    assert_equal tool("remove_from_list"), member["data-mcp-call-pressed"]
 
     solid = view.recording_studio_add_to_list(
       mode: :mcp,
@@ -166,10 +176,65 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
       icon_variant: :solid,
       rows: [{ name: "Launch coverage", contains: false }]
     )
-    refute_includes Nokogiri::HTML(solid).at_css("button.fp-hit-target svg").to_html, 'fill="none"'
+    solid_heart = Nokogiri::HTML(solid).at_css("button.fp-hit-target")
+    assert_nil solid_heart["aria-pressed"]
+    assert_pressed_icons(solid_heart)
+
+    plain = Nokogiri::HTML(view.recording_studio_add_to_list(mode: :mcp))
+    assert plain.at_css("[data-mcp-pressed-any]")
+    assert_nil plain.at_css("[data-mcp-pressed-show]")
   end
 
   private
+
+  def assert_heart(section, pressed:)
+    button = heart(section)
+    region = section.at_css("[data-mcp-load]")["data-mcp-region"]
+    assert_equal region, button["data-mcp-pressed-any"]
+    assert_nil button["data-mcp-pressed-path"]
+    assert_pressed_icons(button)
+    if pressed
+      assert_equal "true", button["data-mcp-pressed"]
+      assert_equal "true", button["aria-pressed"]
+    else
+      assert_nil button["data-mcp-pressed"]
+      assert_nil button["aria-pressed"]
+    end
+  end
+
+  def assert_pressed_icons(button)
+    icons = button.css("[data-mcp-pressed-show]")
+    assert_equal %w[off on], icons.map { |icon| icon["data-mcp-pressed-show"] }
+    assert_includes icons[0].to_html, 'fill="none"'
+    refute_includes icons[1].to_html, 'fill="none"'
+  end
+
+  def assert_member_call(button, section)
+    region = section.at_css("[data-mcp-load]")["data-mcp-region"]
+    member_args = { "id" => "$item.id", "recording_id" => "$record.id" }
+    assert_equal tool("add_to_list"), button["data-mcp-call"]
+    assert_equal tool("remove_from_list"), button["data-mcp-call-pressed"]
+    assert_equal "contains", button["data-mcp-pressed-path"]
+    assert_equal "local", button["data-mcp-result"]
+    assert_equal region, button["data-mcp-refresh"]
+    assert_nil button["data-mcp-then"]
+    assert_equal member_args, JSON.parse(button["data-mcp-args"])
+    assert_equal member_args, JSON.parse(button["data-mcp-args-pressed"])
+  end
+
+  def assert_create_form(section)
+    region = section.at_css("[data-mcp-load]")["data-mcp-region"]
+    form = section.at_css("form")
+    parent = form.at_css("input[name='parent_id']")
+    assert_equal tool("create_list"), form["data-mcp-form"]
+    assert_equal "local", form["data-mcp-result"]
+    assert_equal region, form["data-mcp-refresh"]
+    assert_nil form["data-mcp-args"]
+    assert_nil form["data-mcp-then"]
+    assert_equal "name", form.at_css("input[name='name']")["data-mcp-field"]
+    assert_equal "parent_id", parent["data-mcp-field"]
+    assert_equal "$record.root_id", parent["value"]
+  end
 
   def section(id)
     css_select("##{id}").first
