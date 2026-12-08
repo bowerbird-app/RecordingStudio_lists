@@ -19,8 +19,8 @@ gem "recording_studio_metrics", "~> 0.11", github: "bowerbird-app/RecordingStudi
 gem "flat_pack", "~> 0.2", github: "bowerbird-app/flatpack", tag: "v0.2.0"
 gem "minitest", ">= 5.26", "< 6"
 # Widget contract for the MCP add-to-list menu. Not a gemspec dependency.
-# Lists does not load the engine. The filled heart ships in mcp_ui 0.13.0.
-gem "recording_studio_mcp_ui", "~> 0.12", github: "bowerbird-app/RecordingStudio_MCP_UI", tag: "v0.12.0",
+# Lists does not load the engine.
+gem "recording_studio_mcp_ui", "~> 0.13", github: "bowerbird-app/RecordingStudio_MCP_UI", tag: "v0.13.0",
                                           require: false
 gem "view_component", "~> 4.19"
 

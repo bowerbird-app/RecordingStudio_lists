@@ -3,21 +3,22 @@
 require "json"
 
 module RecordingStudioLists
-  # Markup for mcp_ui 0.12.0. Attribute names live only in Attributes.
-  #
-  # A row calls add_to_list. That release gives a control one data-mcp-call,
-  # so remove_from_list is not bound. create_list sends the name field only:
-  # form submit does not resolve data-mcp-args or data-mcp-result.
-  # The filled heart ships in mcp_ui 0.13.0. This menu does not swap the icon.
+  # Markup for mcp_ui 0.13.0. Attribute names live only in Attributes.
   module AddToListMcp
     module Attributes
       LOAD = "data-mcp-load"
       CALL = "data-mcp-call"
+      CALL_PRESSED = "data-mcp-call-pressed"
       ARGS = "data-mcp-args"
+      ARGS_PRESSED = "data-mcp-args-pressed"
       RESULT = "data-mcp-result"
       LOCAL = "local"
+      REFRESH = "data-mcp-refresh"
       PRESSED = "data-mcp-pressed"
       PRESSED_PATH = "data-mcp-pressed-path"
+      PRESSED_ANY = "data-mcp-pressed-any"
+      PRESSED_SHOW = "data-mcp-pressed-show"
+      REGION = "data-mcp-region"
       LIST_FIELD = "data-mcp-list-field"
       LIST_EMPTY = "data-mcp-list-empty"
       FIELD = "data-mcp-field"
@@ -26,9 +27,12 @@ module RecordingStudioLists
     end
 
     RECORDING_ID = "$record.id"
+    ROOT_ID = "$record.root_id"
     ROW_ID = "$item.id"
     ROW_PRESSED = "contains"
     LIST_KEY = "records"
+    PRESSED_OFF = "off"
+    PRESSED_ON = "on"
 
     RECORDING_ARGS = { "recording_id" => RECORDING_ID }.freeze
     MEMBER_ARGS = { "id" => ROW_ID, "recording_id" => RECORDING_ID }.freeze
@@ -47,9 +51,44 @@ module RecordingStudioLists
       end
     end
 
+    class Icons
+      def initialize(view)
+        @view = view
+      end
+
+      def apply(trigger)
+        icon = trigger[:icon]
+        return trigger if icon.blank? || icon.to_s.include?("<svg")
+
+        trigger.merge(icon: pair(icon))
+      end
+
+      private
+
+      def pair(name)
+        markup = @view.safe_join([
+                                   icon(name, :outline, PRESSED_OFF),
+                                   icon(name, :solid, PRESSED_ON)
+                                 ])
+        # Development annotates the render with comments. Flatpack only treats a
+        # string as an icon when it starts with <svg.
+        markup.to_s.gsub(/<!--.*?-->/m, "").strip.html_safe
+      end
+
+      def icon(name, variant, show)
+        @view.render(FlatPack::Shared::IconComponent.new(
+                       name: name.to_s,
+                       variant: variant,
+                       class: "fp-button-icon",
+                       **{ Attributes::PRESSED_SHOW.to_sym => show }
+                     ))
+      end
+    end
+
     class Picker
-      def initialize(rows)
+      def initialize(rows, region:)
         @rows = rows
+        @region = region
       end
 
       attr_reader :rows
@@ -57,7 +96,8 @@ module RecordingStudioLists
       def root_attributes
         tag_attributes(
           Attributes::LOAD => tool("list_lists"),
-          Attributes::ARGS => json(RECORDING_ARGS)
+          Attributes::ARGS => json(RECORDING_ARGS),
+          Attributes::REGION => @region
         )
       end
 
@@ -76,7 +116,7 @@ module RecordingStudioLists
       def row_button_attributes(row)
         return {} unless row.editable?
 
-        call_attributes.merge(pressed_attributes(row))
+        call_attributes.merge(pressed_attributes(row.member?))
       end
 
       def empty_attributes
@@ -86,7 +126,11 @@ module RecordingStudioLists
       end
 
       def create_form_attributes
-        tag_attributes(Attributes::FORM => tool("create_list")).merge(
+        tag_attributes(
+          Attributes::FORM => tool("create_list"),
+          Attributes::RESULT => Attributes::LOCAL,
+          Attributes::REFRESH => @region
+        ).merge(
           class: "flex flex-col items-start gap-2",
           data: { turbo: false }
         )
@@ -100,19 +144,37 @@ module RecordingStudioLists
         tag_attributes(Attributes::FIELD => "name")
       end
 
+      def parent_field_value
+        ROOT_ID
+      end
+
+      def parent_field_attribute
+        tag_attributes(Attributes::FIELD => "parent_id")
+      end
+
+      def heart_attributes
+        attributes = tag_attributes(Attributes::PRESSED_ANY => @region)
+        return attributes unless rows.any?(&:member?)
+
+        attributes.merge(pressed_attributes(true))
+      end
+
       private
 
       def call_attributes
         tag_attributes(
           Attributes::CALL => tool("add_to_list"),
+          Attributes::CALL_PRESSED => tool("remove_from_list"),
           Attributes::ARGS => json(MEMBER_ARGS),
+          Attributes::ARGS_PRESSED => json(MEMBER_ARGS),
           Attributes::RESULT => Attributes::LOCAL,
+          Attributes::REFRESH => @region,
           Attributes::PRESSED_PATH => ROW_PRESSED
         )
       end
 
-      def pressed_attributes(row)
-        state = row.member? ? "true" : "false"
+      def pressed_attributes(member)
+        state = member ? "true" : "false"
         tag_attributes(Attributes::PRESSED => state).merge(aria: { pressed: state })
       end
 
@@ -138,8 +200,8 @@ module RecordingStudioLists
       found
     end
 
-    def picker(rows:)
-      Picker.new(normalize_rows(rows))
+    def picker(rows:, region:)
+      Picker.new(normalize_rows(rows), region: region)
     end
 
     def mode(value)
@@ -149,12 +211,23 @@ module RecordingStudioLists
       raise ArgumentError, "mode must be :web or :mcp"
     end
 
-    def locals(options)
+    def locals(options, region:)
+      menu = picker(rows: options[:rows], region: region)
       {
         mcp: true,
-        picker: picker(rows: options[:rows]),
-        trigger: AddToListTrigger.new(options).to_h
+        picker: menu,
+        trigger: heart_trigger(options, menu)
       }
+    end
+
+    def heart_trigger(options, menu)
+      trigger = AddToListTrigger.new(options).to_h
+      attributes = trigger.fetch(:trigger_attributes).dup
+      heart = menu.heart_attributes
+      aria = [attributes[:aria], heart.delete(:aria)].compact.reduce { |left, right| left.merge(right) }
+      attributes = attributes.merge(heart)
+      attributes[:aria] = aria if aria.present?
+      trigger.merge(trigger_attributes: attributes)
     end
 
     def normalize_rows(rows)

@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-08
+
+### Changed
+
+* MCP mode for `recording_studio_add_to_list` matches the web menu on mcp_ui 0.13.0. An editable row calls `add_to_list`, and calls `remove_from_list` when that row is already pressed. `create_list` sends `parent_id` from `$record.root_id` and keeps the open record. The menu reloads after add, remove, and create. The heart is pressed when any row is pressed, and shows the solid icon instead of the outline. A view-only row still has no call. Web mode is unchanged.
+* Development and dummy Gemfiles pin `recording_studio_mcp_ui` `v0.13.0`. The gemspec does not depend on it, and the apps do not load the engine.
+
+### Upgrade notes
+
+- Pin `v0.18.0`. No database migration is required.
+- MCP mode needs mcp_ui `0.13.0`. Web callers of `recording_studio_add_to_list` stay the same.
+- The host widget must register `remove_from_list` along with `list_lists`, `add_to_list`, and `create_list`.
+- In MCP mode the heart uses the outline and solid forms of `icon:`. `icon_variant:` no longer picks a single heart. Web mode still uses `icon_variant:`.
+- See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0180).
+
 ## [0.17.0] - 2026-12-08
 
 ### Added
@@ -664,7 +679,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.15.3...v0.16.0
 [0.15.3]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.15.2...v0.15.3

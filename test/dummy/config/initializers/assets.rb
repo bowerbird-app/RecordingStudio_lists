@@ -5,3 +5,8 @@ Rails.application.config.assets.version = "1.0"
 
 # Add additional assets to the asset load path.
 Rails.application.config.assets.paths << Rails.root.join("app/assets/builds")
+
+mcp_ui = Gem.loaded_specs["recording_studio_mcp_ui"]
+if mcp_ui
+  Rails.application.config.assets.paths << File.join(mcp_ui.full_gem_path, "app/assets/stylesheets")
+end
