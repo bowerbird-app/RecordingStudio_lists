@@ -9,14 +9,16 @@ No database migration is needed.
 - `recording_studio_add_to_list` accepts `mode:`. The default is `:web`.
 - Web mode still requires a recording and renders the same menu.
 - `mode: :mcp` renders with no recording. A recording passed in that mode is ignored.
-- The heart calls `list_lists` with `recording_id` taken from the open record's `id`.
-- A row calls `add_to_list` or `remove_from_list` with that list's `id` and the same `recording_id`.
-- The name field calls `create_list` with `parent_id` from the open record's `root_id` and the typed name.
-- Pressed state follows `contains`. True or false marks an editable list. Null marks a view-only list, and that row does not call a tool.
-- `rows:` previews those values. Omit it in the widget. The widget fills the menu from `list_lists`.
-- Tool names come from `RecordingStudioLists::McpCopy::PUBLIC_TOOL_NAMES`.
+- On open the menu calls `list_lists` with `recording_id` set to `$record.id`.
+- A row calls `add_to_list` with `$item.id` and `$record.id`. `data-mcp-result="local"` leaves the open record in place.
+- `data-mcp-pressed-path="contains"` sets pressed only from a real boolean. A preview row also sets `data-mcp-pressed` and `aria-pressed`.
+- The name field calls `create_list` with the typed name. Form submit in mcp_ui 0.12.0 does not resolve `$record` arguments and does not read `data-mcp-result`, so `parent_id` is not sent and the result can replace the open record. The menu does not reload after create.
+- A control has one `data-mcp-call`. `remove_from_list` is not bound.
+- The heart is not pressed from membership. The filled heart ships in mcp_ui 0.13.0. This release does not swap outline and solid. Re-pin mcp_ui when 0.13.0 ships.
+- `rows:` previews membership. Omit it in the widget. The widget fills the menu from `list_lists` `records`.
+- Tool names come from `RecordingStudioLists::McpCopy::PUBLIC_TOOL_NAMES`. The host widget registers them.
 - Adds still go through `RecordingStudio::Lists.add`. Cross-root, self, and list-item rejections stay in that service. This release adds no access checks and no position column.
-- Attribute names are in `RecordingStudioLists::AddToListMcp::Attributes`. Hosts need mcp_ui `0.12.0` before the buttons call tools. This gem does not depend on mcp_ui.
+- Attribute names are in `RecordingStudioLists::AddToListMcp::Attributes`. Development Gemfiles pin `recording_studio_mcp_ui` `v0.12.0` and do not load it. The gemspec does not depend on it.
 
 ### Upgrade Steps
 

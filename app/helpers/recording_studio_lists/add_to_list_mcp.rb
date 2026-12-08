@@ -3,46 +3,35 @@
 require "json"
 
 module RecordingStudioLists
-  # MCP UI markup for the add-to-list picker.
-  # Attribute names live only in Attributes. A 0.12.0 re-pin edits this file.
+  # Markup for mcp_ui 0.12.0. Attribute names live only in Attributes.
   #
-  # Assumed. recording_studio_mcp_ui main is 0.11.0 and has no open pull request
-  # for these names. 0.11.0 already ships data-mcp-call, data-mcp-args,
-  # data-mcp-pressed, data-mcp-list-field, data-mcp-list-empty, data-mcp-form,
-  # and data-mcp-field. The names below are the 0.12.0 pieces this picker needs:
-  # arguments taken from the open record, a result that does not replace that
-  # record, and pressed read from a path.
+  # A row calls add_to_list. That release gives a control one data-mcp-call,
+  # so remove_from_list is not bound. create_list sends the name field only:
+  # form submit does not resolve data-mcp-args or data-mcp-result.
+  # The filled heart ships in mcp_ui 0.13.0. This menu does not swap the icon.
   module AddToListMcp
     module Attributes
       LOAD = "data-mcp-load"
       CALL = "data-mcp-call"
-      CALL_PRESSED = "data-mcp-call-pressed"
-      ARGS_FIELD = "data-mcp-args-field"
+      ARGS = "data-mcp-args"
       RESULT = "data-mcp-result"
-      KEEP = "keep"
+      LOCAL = "local"
       PRESSED = "data-mcp-pressed"
-      PRESSED_FIELD = "data-mcp-pressed-field"
+      PRESSED_PATH = "data-mcp-pressed-path"
       LIST_FIELD = "data-mcp-list-field"
       LIST_EMPTY = "data-mcp-list-empty"
-      CALL_WHEN = "data-mcp-call-when"
-      READY = "ready"
       FIELD = "data-mcp-field"
       FORM = "data-mcp-form"
-      THEN = "data-mcp-then"
       TEXT = "data-mcp-text"
     end
 
-    # "$." is the open record. A bare path is the current list row.
-    OPEN_RECORD = "$."
-    RECORDING_ID = "#{OPEN_RECORD}id".freeze
-    ROOT_ID = "#{OPEN_RECORD}root_id".freeze
+    RECORDING_ID = "$record.id"
+    ROW_ID = "$item.id"
     ROW_PRESSED = "contains"
-    HEART_PRESSED = "records.contains"
     LIST_KEY = "records"
 
     RECORDING_ARGS = { "recording_id" => RECORDING_ID }.freeze
-    MEMBER_ARGS = { "id" => "id", "recording_id" => RECORDING_ID }.freeze
-    CREATE_ARGS = { "parent_id" => ROOT_ID }.freeze
+    MEMBER_ARGS = { "id" => ROW_ID, "recording_id" => RECORDING_ID }.freeze
 
     Row = Struct.new(:name, :contains, keyword_init: true) do
       def member?
@@ -65,31 +54,11 @@ module RecordingStudioLists
 
       attr_reader :rows
 
-      def pressed?
-        rows.any?(&:member?)
-      end
-
-      def heart_icon_variant(icon)
-        return unless icon.to_s == "heart"
-
-        pressed? ? :solid : :outline
-      end
-
       def root_attributes
         tag_attributes(
           Attributes::LOAD => tool("list_lists"),
-          Attributes::ARGS_FIELD => json(RECORDING_ARGS),
-          Attributes::RESULT => Attributes::KEEP,
-          Attributes::CALL_WHEN => Attributes::READY
+          Attributes::ARGS => json(RECORDING_ARGS)
         )
-      end
-
-      def heart_attributes
-        state = pressed? ? "true" : "false"
-        tag_attributes(
-          Attributes::PRESSED_FIELD => HEART_PRESSED,
-          Attributes::PRESSED => state
-        ).merge(aria: { pressed: state })
       end
 
       def template_attributes
@@ -101,16 +70,13 @@ module RecordingStudioLists
       end
 
       def template_button_attributes
-        toggle_attributes
+        call_attributes
       end
 
       def row_button_attributes(row)
         return {} unless row.editable?
 
-        toggle_attributes.merge(
-          Attributes::PRESSED => (row.member? ? "true" : "false"),
-          aria: { pressed: (row.member? ? "true" : "false") }
-        )
+        call_attributes.merge(pressed_attributes(row))
       end
 
       def empty_attributes
@@ -120,12 +86,7 @@ module RecordingStudioLists
       end
 
       def create_form_attributes
-        tag_attributes(
-          Attributes::FORM => tool("create_list"),
-          Attributes::ARGS_FIELD => json(CREATE_ARGS),
-          Attributes::RESULT => Attributes::KEEP,
-          Attributes::THEN => tool("list_lists")
-        ).merge(
+        tag_attributes(Attributes::FORM => tool("create_list")).merge(
           class: "flex flex-col items-start gap-2",
           data: { turbo: false }
         )
@@ -135,34 +96,24 @@ module RecordingStudioLists
         Attributes::TEXT
       end
 
-      def pressed_field_name
-        Attributes::PRESSED_FIELD
-      end
-
       def name_field_attribute
         tag_attributes(Attributes::FIELD => "name")
       end
 
-      def merge_trigger(trigger)
-        extra = heart_attributes
-        aria = extra.delete(:aria) || {}
-        attributes = trigger[:trigger_attributes]
-        attributes[:aria] = (attributes[:aria] || {}).merge(aria)
-        attributes.merge!(extra)
-        trigger
-      end
-
       private
 
-      def toggle_attributes
+      def call_attributes
         tag_attributes(
           Attributes::CALL => tool("add_to_list"),
-          Attributes::CALL_PRESSED => tool("remove_from_list"),
-          Attributes::ARGS_FIELD => json(MEMBER_ARGS),
-          Attributes::RESULT => Attributes::KEEP,
-          Attributes::THEN => tool("list_lists"),
-          Attributes::PRESSED_FIELD => ROW_PRESSED
+          Attributes::ARGS => json(MEMBER_ARGS),
+          Attributes::RESULT => Attributes::LOCAL,
+          Attributes::PRESSED_PATH => ROW_PRESSED
         )
+      end
+
+      def pressed_attributes(row)
+        state = row.member? ? "true" : "false"
+        tag_attributes(Attributes::PRESSED => state).merge(aria: { pressed: state })
       end
 
       def tag_attributes(pairs)
@@ -199,21 +150,11 @@ module RecordingStudioLists
     end
 
     def locals(options)
-      picker = picker(rows: options[:rows])
       {
         mcp: true,
-        picker: picker,
-        trigger: picker.merge_trigger(AddToListTrigger.new(trigger_options(options, picker)).to_h)
+        picker: picker(rows: options[:rows]),
+        trigger: AddToListTrigger.new(options).to_h
       }
-    end
-
-    def trigger_options(options, picker)
-      return options unless options[:icon_variant].nil?
-
-      variant = picker.heart_icon_variant(options[:icon])
-      return options if variant.nil?
-
-      options.merge(icon_variant: variant)
     end
 
     def normalize_rows(rows)

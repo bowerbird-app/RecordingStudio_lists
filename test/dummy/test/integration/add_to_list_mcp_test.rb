@@ -40,10 +40,14 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
     assert_equal 4, loaded.size
     loaded.each do |node|
       assert_equal tool("list_lists"), node["data-mcp-load"]
-      assert_equal "keep", node["data-mcp-result"]
-      assert_equal "ready", node["data-mcp-call-when"]
-      assert_equal({ "recording_id" => "$.id" }, JSON.parse(node["data-mcp-args-field"]))
+      assert_nil node["data-mcp-result"]
+      assert_nil node["data-mcp-call-when"]
+      assert_equal({ "recording_id" => "$record.id" }, JSON.parse(node["data-mcp-args"]))
     end
+    refute_includes response.body, "data-mcp-then"
+    refute_includes response.body, "data-mcp-args-field"
+    refute_includes response.body, "data-mcp-call-pressed"
+    refute_includes response.body, "data-mcp-pressed-field"
   end
 
   test "pressed follows contains and tool names come from the public list" do
@@ -55,14 +59,15 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
     menu = section("add-to-list-menu")
     empty = section("add-to-list-empty")
 
-    assert_equal "false", heart(out)["aria-pressed"]
-    assert_equal "false", heart(out)["data-mcp-pressed"]
-    assert_equal "records.contains", heart(out)["data-mcp-pressed-field"]
-    assert_equal "false", list_button(out, "Launch coverage")["data-mcp-pressed"]
-    assert_equal "true", heart(inside)["aria-pressed"]
-    assert_equal "true", heart(inside)["data-mcp-pressed"]
-    refute_includes heart(inside).at_css("svg").to_html, 'fill="none"'
+    assert_nil heart(out)["aria-pressed"]
+    assert_nil heart(out)["data-mcp-pressed"]
+    assert_nil heart(inside)["aria-pressed"]
+    assert_nil heart(inside)["data-mcp-pressed-path"]
     assert_includes heart(out).at_css("svg").to_html, 'fill="none"'
+    assert_includes heart(inside).at_css("svg").to_html, 'fill="none"'
+    assert_equal "false", list_button(out, "Launch coverage")["data-mcp-pressed"]
+    assert_equal "false", list_button(out, "Launch coverage")["aria-pressed"]
+    assert_equal "contains", list_button(out, "Launch coverage")["data-mcp-pressed-path"]
     assert_equal "true", list_button(inside, "Launch coverage")["aria-pressed"]
 
     saved = list_button(menu, "Launch coverage")
@@ -71,11 +76,11 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
 
     [saved, quiet].each do |button|
       assert_equal tool("add_to_list"), button["data-mcp-call"]
-      assert_equal tool("remove_from_list"), button["data-mcp-call-pressed"]
-      assert_equal "contains", button["data-mcp-pressed-field"]
-      assert_equal "keep", button["data-mcp-result"]
-      assert_equal tool("list_lists"), button["data-mcp-then"]
-      assert_equal({ "id" => "id", "recording_id" => "$.id" }, JSON.parse(button["data-mcp-args-field"]))
+      assert_nil button["data-mcp-call-pressed"]
+      assert_equal "contains", button["data-mcp-pressed-path"]
+      assert_equal "local", button["data-mcp-result"]
+      assert_nil button["data-mcp-then"]
+      assert_equal({ "id" => "$item.id", "recording_id" => "$record.id" }, JSON.parse(button["data-mcp-args"]))
     end
     assert_equal "true", saved["data-mcp-pressed"]
     assert_equal "false", quiet["data-mcp-pressed"]
@@ -87,15 +92,16 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
     assert_equal "records", template["data-mcp-list-field"]
     template_button = template.at_css("[data-mcp-call]")
     assert_equal tool("add_to_list"), template_button["data-mcp-call"]
-    assert_equal tool("remove_from_list"), template_button["data-mcp-call-pressed"]
-    assert_equal "contains", template_button["data-mcp-pressed-field"]
+    assert_nil template_button["data-mcp-call-pressed"]
+    assert_equal "contains", template_button["data-mcp-pressed-path"]
+    assert_equal "local", template_button["data-mcp-result"]
     assert_includes template.at_css("span").to_html, 'data-mcp-text="name"'
 
     form = empty.at_css("form")
     assert_equal tool("create_list"), form["data-mcp-form"]
-    assert_equal "keep", form["data-mcp-result"]
-    assert_equal tool("list_lists"), form["data-mcp-then"]
-    assert_equal({ "parent_id" => "$.root_id" }, JSON.parse(form["data-mcp-args-field"]))
+    assert_nil form["data-mcp-result"]
+    assert_nil form["data-mcp-args"]
+    assert_nil form["data-mcp-then"]
     assert_equal "name", form.at_css("input[name='name']")["data-mcp-field"]
     assert empty.at_css("[data-mcp-list-empty]")
     assert_includes empty.text, "No lists yet."
@@ -113,7 +119,7 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "data-mcp-load"
     refute_includes response.body, "data-mcp-call"
     refute_includes response.body, "data-mcp-pressed"
-    refute_includes response.body, "$.id"
+    refute_includes response.body, "$record.id"
   end
 
   test "mcp mode rejects a bad contains value and an unknown mode" do
@@ -143,19 +149,24 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
     kept = view.recording_studio_add_to_list(
       mode: :mcp,
       icon: "heart",
-      icon_variant: :outline,
+      icon_only: true,
+      round: true,
       rows: [{ name: "Launch coverage", contains: true }]
     )
-    assert_includes kept, 'aria-pressed="true"'
-    assert_includes Nokogiri::HTML(kept).at_css("svg").to_html, 'fill="none"'
+    kept_html = Nokogiri::HTML(kept)
+    assert_nil kept_html.at_css("button.fp-hit-target")["aria-pressed"]
+    assert_includes kept_html.at_css("button.fp-hit-target svg").to_html, 'fill="none"'
+    member = kept_html.css("button[data-mcp-call]").find { |button| button.text.include?("Launch coverage") }
+    assert_equal "true", member["aria-pressed"]
 
-    star = view.recording_studio_add_to_list(
+    solid = view.recording_studio_add_to_list(
       mode: :mcp,
-      icon: "star",
-      rows: [{ name: "Launch coverage", contains: true }]
+      icon: "heart",
+      icon_only: true,
+      icon_variant: :solid,
+      rows: [{ name: "Launch coverage", contains: false }]
     )
-    assert_includes star, 'aria-pressed="true"'
-    assert_includes Nokogiri::HTML(star).at_css("svg").to_html, 'fill="none"'
+    refute_includes Nokogiri::HTML(solid).at_css("button.fp-hit-target svg").to_html, 'fill="none"'
   end
 
   private

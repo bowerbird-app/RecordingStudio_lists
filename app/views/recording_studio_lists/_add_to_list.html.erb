@@ -9,8 +9,7 @@
         <%= add_to_list_choice(
               picker.template_choice,
               attributes: picker.template_button_attributes,
-              name_field: picker.name_attribute,
-              pressed_field: picker.pressed_field_name
+              name_field: picker.name_attribute
             ) %>
       </template>
     <% } %>
@@ -18,8 +17,7 @@
       <% menu.menu_html add_to_list_choice(
            row.choice,
            attributes: picker.row_button_attributes(row),
-           name_field: picker.name_attribute,
-           pressed_field: (picker.pressed_field_name if row.editable?)
+           name_field: picker.name_attribute
          ) %>
     <% end %>
     <% menu.menu_html capture { %>

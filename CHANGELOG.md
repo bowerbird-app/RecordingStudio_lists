@@ -11,13 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-* `recording_studio_add_to_list(mode: :mcp)` renders the same add-to-list menu with no recording. The heart loads `list_lists` with `recording_id` from the open record. Each editable row's `contains` is true or false; a view-only row is null. The heart is pressed when any `contains` is true. Choosing a row calls `add_to_list` or `remove_from_list`. The name field calls `create_list` with `parent_id` from the open record's `root_id`. Tool results stay off the open record. Pass `rows:` to preview membership before the tools run. Web mode is unchanged.
+* `recording_studio_add_to_list(mode: :mcp)` renders the same add-to-list menu with no recording. On open it calls `list_lists` with `recording_id` from `$record.id`. A row calls `add_to_list` and sets pressed from `contains`. The name field calls `create_list`. Web mode is unchanged. Pass `rows:` to preview membership.
+* Development and dummy Gemfiles pin `recording_studio_mcp_ui` `v0.12.0`. The gemspec does not depend on it, and the apps do not load the engine.
 
 ### Upgrade notes
 
 - Pin `v0.17.0`. No database migration is required.
 - Web callers of `recording_studio_add_to_list` stay the same. `mode:` defaults to `:web`.
-- MCP mode needs mcp_ui `0.12.0` for runtime arguments, non-replacing results, and pressed state from a result path. This gem does not depend on mcp_ui. The attribute names live in `RecordingStudioLists::AddToListMcp::Attributes`.
+- MCP mode needs mcp_ui `0.12.0`. Attribute names live in `RecordingStudioLists::AddToListMcp::Attributes`. The host widget must register `list_lists`, `add_to_list`, and `create_list`.
+- A row does not call `remove_from_list`. `create_list` sends the name only, and that result can replace the open record. The menu does not reload after create. The filled heart ships in mcp_ui 0.13.0. Re-pin then. This release does not swap the heart icon.
 - See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0170).
 
 ## [0.16.0] - 2026-12-08
