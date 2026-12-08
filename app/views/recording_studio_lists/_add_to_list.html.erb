@@ -1,3 +1,54 @@
+<% if local_assigns[:mcp] %>
+<div <%= tag.attributes(picker.root_attributes) %>>
+  <%= render FlatPack::Button::Dropdown::Component.new(
+        **trigger,
+        menu_class: "min-w-[18rem]"
+      ) do |menu| %>
+    <% menu.menu_html capture { %>
+      <template <%= tag.attributes(picker.template_attributes) %>>
+        <%= add_to_list_choice(
+              picker.template_choice,
+              attributes: picker.template_button_attributes,
+              name_field: picker.name_attribute
+            ) %>
+      </template>
+    <% } %>
+    <% picker.rows.each do |row| %>
+      <% menu.menu_html add_to_list_choice(
+           row.choice,
+           attributes: picker.row_button_attributes(row),
+           name_field: picker.name_attribute
+         ) %>
+    <% end %>
+    <% menu.menu_html capture { %>
+      <div <%= tag.attributes(picker.empty_attributes) %>>
+        <%= render FlatPack::Text::Component.new(
+              text: RecordingStudio.t("recording_studio.lists.index.empty"),
+              size: :sm,
+              style: :muted
+            ) %>
+      </div>
+    <% } %>
+    <% menu.menu_divider %>
+    <% menu.menu_form do %>
+      <%= form_with url: "#", method: :post, local: true, authenticity_token: false, html: picker.create_form_attributes do %>
+        <%= render FlatPack::TextInput::Component.new(
+              name: "name",
+              label: RecordingStudio.t("recording_studio.lists.add_to_list.name"),
+              autocomplete: "off",
+              **picker.name_field_attribute
+            ) %>
+        <%= render FlatPack::Button::Component.new(
+              text: RecordingStudio.t("recording_studio.lists.add_to_list.save"),
+              type: "submit",
+              style: :primary,
+              size: :sm
+            ) %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>
+<% else %>
 <div data-controller="recording-studio-lists--add-to-list">
   <% rows.each do |row| %>
     <%= form_with url: (row[:member] ? row[:remove_url] : row[:add_url]), method: (row[:member] ? :delete : :post), html: { id: row[:form_id], class: "hidden", data: { add_url: row[:add_url], remove_url: row[:remove_url] } } do %>
@@ -65,3 +116,4 @@
     <%= add_to_list_choice({ name: "Name", form_id: "add-to-list-new-row", member: true }) %>
   </template>
 </div>
+<% end %>

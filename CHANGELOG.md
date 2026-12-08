@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-08
+
+### Added
+
+* `recording_studio_add_to_list(mode: :mcp)` renders the same add-to-list menu with no recording. On open it calls `list_lists` with `recording_id` from `$record.id`. A row calls `add_to_list` and sets pressed from `contains`. The name field calls `create_list`. Web mode is unchanged. Pass `rows:` to preview membership.
+* Development and dummy Gemfiles pin `recording_studio_mcp_ui` `v0.12.0`. The gemspec does not depend on it, and the apps do not load the engine.
+
+### Upgrade notes
+
+- Pin `v0.17.0`. No database migration is required.
+- Web callers of `recording_studio_add_to_list` stay the same. `mode:` defaults to `:web`.
+- MCP mode needs mcp_ui `0.12.0`. Attribute names live in `RecordingStudioLists::AddToListMcp::Attributes`. The host widget must register `list_lists`, `add_to_list`, and `create_list`.
+- A row does not call `remove_from_list`. `create_list` sends the name only, and that result can replace the open record. The menu does not reload after create. The filled heart ships in mcp_ui 0.13.0. Re-pin then. This release does not swap the heart icon.
+- See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0170).
+
 ## [0.16.0] - 2026-12-08
 
 ### Added
@@ -649,7 +664,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.15.3...v0.16.0
 [0.15.3]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.15.2...v0.15.3
 [0.15.2]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.15.1...v0.15.2

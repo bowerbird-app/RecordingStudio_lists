@@ -2,29 +2,49 @@
 
 module RecordingStudioLists
   class AddToListChoice
-    def self.html(view, row)
-      new(view, row).html
+    def self.html(view, row, attributes: nil, name_field: nil)
+      new(view, row, attributes: attributes, name_field: name_field).html
     end
 
-    def initialize(view, row)
+    def initialize(view, row, attributes: nil, name_field: nil)
       @view = view
       @row = row
+      @attributes = attributes
+      @name_field = name_field
     end
 
     def html
-      item = FlatPack::Button::DropdownItem::Component.new(
+      item = FlatPack::Button::DropdownItem::Component.new(**item_keywords)
+      item.plain_actions = true
+      mark(bind_name(@view.render(item)))
+    end
+
+    private
+
+    def item_keywords
+      keywords = {
         text: @row[:name],
         icon: "check",
         icon_position: :end,
         keep_open: true,
         form: @row[:form_id],
         type: "button"
-      )
-      item.plain_actions = true
-      mark(@view.render(item))
+      }
+      keywords[:disabled] = true if @row[:disabled]
+      keywords.merge(html_keywords)
     end
 
-    private
+    def html_keywords
+      return {} if @attributes.blank?
+
+      @attributes.transform_keys(&:to_sym)
+    end
+
+    def bind_name(html)
+      return html if @name_field.blank?
+
+      html.sub("<span", %(<span #{@name_field}="name"))
+    end
 
     def mark(html)
       marker = "data-recording-studio-lists--add-to-list-target=\"check\""

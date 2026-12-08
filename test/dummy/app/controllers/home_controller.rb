@@ -3,6 +3,9 @@ class HomeController < ApplicationController
     @featured_recording = featured_page_recording
   end
 
+  def mcp
+  end
+
   private
 
   def featured_page_recording

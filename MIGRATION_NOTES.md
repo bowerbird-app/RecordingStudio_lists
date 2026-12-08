@@ -1,5 +1,29 @@
 # Migration Notes
 
+## Upgrading To 0.17.0
+
+No database migration is needed.
+
+### What Changed
+
+- `recording_studio_add_to_list` accepts `mode:`. The default is `:web`.
+- Web mode still requires a recording and renders the same menu.
+- `mode: :mcp` renders with no recording. A recording passed in that mode is ignored.
+- On open the menu calls `list_lists` with `recording_id` set to `$record.id`.
+- A row calls `add_to_list` with `$item.id` and `$record.id`. `data-mcp-result="local"` leaves the open record in place.
+- `data-mcp-pressed-path="contains"` sets pressed only from a real boolean. A preview row also sets `data-mcp-pressed` and `aria-pressed`.
+- The name field calls `create_list` with the typed name. Form submit in mcp_ui 0.12.0 does not resolve `$record` arguments and does not read `data-mcp-result`, so `parent_id` is not sent and the result can replace the open record. The menu does not reload after create.
+- A control has one `data-mcp-call`. `remove_from_list` is not bound.
+- The heart is not pressed from membership. The filled heart ships in mcp_ui 0.13.0. This release does not swap outline and solid. Re-pin mcp_ui when 0.13.0 ships.
+- `rows:` previews membership. Omit it in the widget. The widget fills the menu from `list_lists` `records`.
+- Tool names come from `RecordingStudioLists::McpCopy::PUBLIC_TOOL_NAMES`. The host widget registers them.
+- Adds still go through `RecordingStudio::Lists.add`. Cross-root, self, and list-item rejections stay in that service. This release adds no access checks and no position column.
+- Attribute names are in `RecordingStudioLists::AddToListMcp::Attributes`. Development Gemfiles pin `recording_studio_mcp_ui` `v0.12.0` and do not load it. The gemspec does not depend on it.
+
+### Upgrade Steps
+
+Pin `v0.17.0`. No migration is required. Web callers stay the same.
+
 ## Upgrading To 0.16.0
 
 No database migration is needed.

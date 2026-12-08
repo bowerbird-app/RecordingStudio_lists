@@ -38,6 +38,7 @@ module RecordingStudioLists
       # false is the Dropdown default. Passing it raises unknown keyword before 0.1.276.
       trigger[:icon_only] = @options[:icon_only] unless @options[:icon_only] == false
       trigger[:round] = @options[:round] unless @options[:round] == false
+      trigger[:icon_variant] = @options[:icon_variant] unless @options[:icon_variant].nil?
     end
   end
 end

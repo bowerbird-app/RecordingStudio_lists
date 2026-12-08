@@ -28,6 +28,7 @@ Rails.application.routes.draw do
 
   # Defines the root path route ("/")
   root "home#index"
+  get "mcp-add-to-list", to: "home#mcp", as: :mcp_add_to_list
 
   # Mount last so host routes keep / and the engine serves /lists.
   mount RecordingStudioLists::Engine, at: "/"
