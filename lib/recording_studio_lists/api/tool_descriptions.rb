@@ -17,6 +17,9 @@ module RecordingStudioLists
         delete, or a membership action. parent_id is optional. Leave it blank to use the connected
         workspace. Pass parent_id, the id of the record that holds the lists, to list under a different
         parent. A list cannot be that parent. You need view access on the parent. Lists you cannot view are left out.
+        Pass recording_id to learn which lists already contain that record. contains is true when the record is on
+        that list, false when it is not, and null when you cannot change that list. Leave recording_id out and
+        contains is omitted. Use this before Add to list or Remove from list.
         Each row includes #{LIST_ROW}. Results are paged, 50 per page by default and at most 100, unless
         the host changed the API page limits. Leave pagination_token blank on the first page, then pass
         meta.next_pagination_token to get the next page. Rows are sorted by created_at, oldest first.
@@ -54,7 +57,8 @@ module RecordingStudioLists
 
       ADD = <<~TEXT.tr("\n", " ").squeeze(" ").strip.freeze
         Adds one record to this list. The list must already exist. Pass a record id you already have
-        in this workspace. You need edit access on the list.
+        in this workspace. List lists with recording_id first when you want contains for that record.
+        You need edit access on the list.
         The record has to be in the same workspace. The call is rejected when the record is this list,
         a list item, or in another workspace. Adding a record that is already on the list changes nothing
         and still succeeds. Returns the list, with #{LIST_ROW}. A caller without edit access is forbidden.
@@ -62,7 +66,8 @@ module RecordingStudioLists
 
       REMOVE = <<~TEXT.tr("\n", " ").squeeze(" ").strip.freeze
         Removes one record from this list. The record stays in the workspace. Use this instead of delete
-        when the list should remain. You need edit access on the list. Take recording_id from List items.
+        when the list should remain. You need edit access on the list. List lists with recording_id
+        reports contains before you remove a record. Take recording_id from List items.
         If that record is not on the list, the call still succeeds. Returns the list, with #{LIST_ROW}.
         A caller without edit access is forbidden.
       TEXT
@@ -93,6 +98,12 @@ module RecordingStudioLists
       REMOVE_RECORDING_ID = "The id of the record to remove, from List items."
       INDEX_PARENT_ID = "Optional. The id of the record that holds the lists. Leave it blank to use " \
                         "the connected workspace. A list cannot be that parent."
+      INDEX_RECORDING_ID = "Optional. The id of a record in this workspace. When set, each list includes " \
+                           "contains: true when the record is on that list, false when it is not, and null " \
+                           "when you cannot change that list. An unknown id is not found. A list, a list item, " \
+                           "or a record from another workspace is rejected."
+      CONTAINS = "True when this list contains the recording_id record. False when it does not. Null when " \
+                 "you cannot change this list. Omitted when recording_id was not sent."
       LIMIT = "How many lists to return. The default is 50 and the maximum is 100, unless the host " \
               "changed the API page limits."
       PAGE_TOKEN = "Leave this blank on the first page. Then pass meta.next_pagination_token from the " \
@@ -109,6 +120,7 @@ module RecordingStudioLists
       def parameters
         [
           query("parent_id", ToolCopy::INDEX_PARENT_ID, required: false),
+          query("recording_id", ToolCopy::INDEX_RECORDING_ID, required: false),
           query("limit", ToolCopy::LIMIT, schema: { type: "integer", minimum: 1 }),
           query("pagination_token", ToolCopy::PAGE_TOKEN),
           query("sort", ToolCopy::SORT, schema: { type: "string", enum: ["created_at"], default: "created_at" }),

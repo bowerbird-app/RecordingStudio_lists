@@ -55,10 +55,12 @@ module RecordingStudioLists
         def payload
           parent = ListResource.parent_recording(@context, default_id: @context.root_recording&.id)
           @context.access_grant.authorize!(recording: parent, role: :view)
+          recording = membership_recording(parent)
           pagination = ::RecordingStudioApi::Services::PaginateResourceCollection.call(**pagination_args(parent))
           raise ::RecordingStudioApi::InvalidPaginationTokenError, pagination.error if pagination.failure?
 
-          { json: pagination.value.response_body { |recordings, meta| collection(recordings, meta) } }
+          body = pagination.value.response_body { |recordings, meta| collection(recordings, meta, parent, recording) }
+          { json: body }
         end
 
         def pagination_args(parent)
@@ -84,15 +86,83 @@ module RecordingStudioLists
           }
         end
 
-        def collection(recordings, meta)
+        def collection(recordings, meta, parent = nil, recording = nil)
+          records = recordings.map { |row| ListResource.serialize(row, @context) }
+          records = membership_records(records, parent, recording) if recording
+
           {
             resource: @context.resource_name,
             type: @context.recordable_type.demodulize,
-            records: recordings.map { |recording| ListResource.serialize(recording, @context) },
+            records: records,
             meta: meta
           }
         end
+
+        def membership_recording(parent)
+          id = membership_recording_id
+          return if id.blank?
+
+          recording = @context.scoped_recordings.find_by(id: id)
+          return accepted_membership_recording(parent, recording) if recording
+
+          outside = RecordingStudio::Recording.find_by(id: id)
+          raise missing_recording if outside.nil?
+
+          reject_membership_target!(parent, outside)
+          raise missing_recording
+        end
+
+        def accepted_membership_recording(parent, recording)
+          reject_membership_target!(parent, recording)
+          recording
+        end
+
+        def missing_recording
+          ::RecordingStudioApi::NotFoundError.new("Resource was not found in this API scope")
+        end
+
+        def membership_recording_id
+          params = @context.params
+          params[:recording_id].presence || params["recording_id"].presence
+        end
+
+        def reject_membership_target!(parent, recording)
+          error = membership_target_error(parent, recording)
+          raise error if error
+        end
+
+        def membership_target_error(parent, recording)
+          AccessibleLists.for(actor: @context.actor, parent:, minimum_role: :view).each do |list|
+            error = RecordingStudio::Lists::Services::Add.rejection_error(list, recording)
+            return error if error
+          end
+          RecordingStudio::Lists::Services::Add.rejection_error(membership_anchor(parent), recording)
+        end
+
+        # A root leaves root_recording_id blank. Lists under it store that root's id.
+        def membership_anchor(parent)
+          MembershipAnchor.new(parent.id, RecordingStudio.root_recording_id_for(parent))
+        end
+
+        def membership_records(records, parent, recording)
+          editable = AccessibleLists.for(actor: @context.actor, parent:, minimum_role: :edit)
+          member_ids = RecordingStudio::Lists.member_list_ids(lists: editable, recording: recording)
+          editable_ids = editable.to_set { |list| list.id.to_s }
+          records.map { |record| with_contains(record, editable_ids, member_ids) }
+        end
+
+        def with_contains(record, editable_ids, member_ids)
+          id = (record[:id] || record["id"]).to_s
+          value = editable_ids.include?(id) ? member_ids.include?(id) : nil
+          record.merge(contains_key(record) => value)
+        end
+
+        def contains_key(record)
+          record.keys.any? { |key| key.is_a?(Symbol) } ? :contains : "contains"
+        end
       end
+
+      MembershipAnchor = Struct.new(:id, :root_recording_id)
 
       class Show
         def self.call(context)

@@ -3,6 +3,8 @@
 require "test_helper"
 
 class ListsApiTest < ActionDispatch::IntegrationTest
+  RECORDING_FIELDS = %w[id type root_id parent_id created_at updated_at name description contains].freeze
+
   setup do
     @user = User.create!(
       email: "lists-api-#{SecureRandom.hex(4)}@example.com",
@@ -225,6 +227,115 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     assert_includes error.message, "parent_id is required"
   end
 
+  test "index recording_id sets contains and rejects a target add would reject" do
+    shelf = RecordingStudio::Lists.create(parent: @root, name: "Shelf", actor: @user)
+    RecordingStudio::Lists.add(@list, @page, actor: @user)
+
+    get "/recording_studio_api/api/v1/lists",
+        headers: json_headers(@edit_token),
+        params: { parent_id: @root.id }
+    assert_response :success
+    assert(response.parsed_body.fetch("records").none? { |row| row.key?("contains") })
+
+    rows = list_rows(recording_id: @page.id)
+    assert_equal true, rows.fetch(@list.id).fetch("contains")
+    assert_equal false, rows.fetch(shelf.id).fetch("contains")
+
+    get "/recording_studio_api/api/v1/lists/#{@list.id}", headers: json_headers(@edit_token)
+    assert_response :success
+    refute response.parsed_body.key?("contains")
+
+    get "/recording_studio_api/api/v1/lists",
+        headers: json_headers(@edit_token),
+        params: { parent_id: @root.id, recording_id: @list.id }
+    assert_response :unprocessable_entity
+    assert_includes response.body, "A list can't contain itself."
+
+    child = @list.child_recordings.find { |recording| recording.recordable.item_recording_id == @page.id }
+    get "/recording_studio_api/api/v1/lists",
+        headers: json_headers(@edit_token),
+        params: { parent_id: @root.id, recording_id: child.id }
+    assert_response :unprocessable_entity
+    assert_includes response.body, "That can't go on a list."
+
+    shifted = record_page(@root, "Shifted")
+    elsewhere = RecordingStudio.create_root_recording!(
+      Workspace.create!(name: "Shifted #{SecureRandom.hex(4)}"),
+      actor: @user
+    )
+    shifted.update_columns(root_recording_id: elsewhere.id)
+    get "/recording_studio_api/api/v1/lists",
+        headers: json_headers(@edit_token),
+        params: { parent_id: @root.id, recording_id: shifted.id }
+    assert_response :unprocessable_entity
+    assert_includes response.body, "That lives somewhere else."
+
+    foreign = record_page(elsewhere, "Foreign")
+    get "/recording_studio_api/api/v1/lists",
+        headers: json_headers(@edit_token),
+        params: { parent_id: @root.id, recording_id: foreign.id }
+    assert_response :unprocessable_entity
+    assert_includes response.body, "That lives somewhere else."
+
+    get "/recording_studio_api/api/v1/lists",
+        headers: json_headers(@edit_token),
+        params: { parent_id: @root.id, recording_id: SecureRandom.uuid }
+    assert_response :not_found
+    assert_includes response.body, "Resource was not found"
+  end
+
+  test "index contains is null when the caller cannot change the lists" do
+    RecordingStudio::Lists.add(@list, @page, actor: @user)
+    rows = list_rows(recording_id: @page.id, token: @view_token)
+
+    assert rows.fetch(@list.id).key?("contains")
+    assert_nil rows.fetch(@list.id).fetch("contains")
+  end
+
+  test "generated openapi keeps list_items and list_addable as records and shows contains" do
+    document = RecordingStudioApi.openapi_document(version: "v1")
+    assert_records_only(document, "/recording_studio_api/api/v1/lists/{id}/actions/list_items")
+
+    index = document.dig(:paths, "/recording_studio_api/api/v1/lists", "get")
+    assert index_record_properties(index).key?("contains")
+
+    register_operations_lists!
+    operations = RecordingStudioApi.openapi_document(version: "v1", api: :operations)
+    assert_records_only(operations, "/recording_studio_api/apis/operations/v1/lists/{id}/actions/list_addable")
+  end
+
+  test "list index contract publishes recording_id and contains" do
+    lookup = RecordingStudioApi.lookup(
+      api: :public,
+      recordable_type: "RecordingStudio::Lists::List",
+      operation: :index
+    )
+    field = lookup.input_contract[:recording_id] || lookup.input_contract["recording_id"]
+    assert field
+    refute field[:required] || field["required"]
+    assert_includes field[:description] || field["description"], "contains"
+
+    show = RecordingStudioApi.lookup(
+      api: :public,
+      recordable_type: "RecordingStudio::Lists::List",
+      operation: :show
+    )
+    refute show.input_contract.key?(:recording_id)
+    refute show.input_contract.key?("recording_id")
+
+    properties = schema_properties(lookup.output_schema)
+    contains_field = properties.fetch("contains")
+    assert_includes schema_value(contains_field, "description"), "recording_id"
+
+    document = RecordingStudioApi.openapi_document(version: "v1")
+    index = document.dig(:paths, "/recording_studio_api/api/v1/lists", "get")
+    names = index.fetch(:parameters).map { |parameter| parameter["name"] || parameter[:name] }
+    assert_includes names, "recording_id"
+    contains = index_record_properties(index).fetch("contains")
+    assert_includes contains["description"] || contains[:description], "recording_id"
+    refute_equal true, contains["required"] || contains[:required]
+  end
+
   test "index excludes a list the actor cannot view" do
     other_root = RecordingStudio.create_root_recording!(
       Workspace.create!(name: "Hidden #{SecureRandom.hex(4)}"),
@@ -339,9 +450,11 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     assert_equal ["Lists"], registration.openapi.fetch(:tags)
     index_names = registration.openapi.dig(:index, :parameters).map { |parameter| parameter.fetch(:name) }
     assert_includes index_names, "parent_id"
+    assert_includes index_names, "recording_id"
     %w[q filter[name] filter[description]].each { |name| refute_includes index_names, name }
     parameters = index.fetch(:parameters)
     assert_includes parameters.map { |parameter| parameter.fetch("name") }, "parent_id"
+    assert_includes parameters.map { |parameter| parameter.fetch("name") }, "recording_id"
     count = parameters.find { |parameter| parameter.fetch("name") == "count" }
     refute_includes count.fetch("description"), "not loaded"
     add = document.dig(:paths, "/recording_studio_api/api/v1/lists/{id}/actions/list_add", "post")
@@ -426,11 +539,8 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     assert catalog_paths(catalog).any? { |path| path.include?("/actions/list_addable") }
 
     get "/recording_studio_api/apis/operations/v1/lists/#{@list.id}/actions/list_addable",
-        headers: json_headers(issue_token(role: :view, api: :operations))
-    assert_response :success
-    addable_ids = response.parsed_body.fetch("records").map { |record| record.fetch("id") }
-    assert_includes addable_ids, @page.id
-    refute_includes addable_ids, @list.id
+        headers: json_headers(@view_token)
+    assert_response :unauthorized
 
     get "/recording_studio_api/api/v1/lists/#{@list.id}/actions/list_addable", headers: json_headers(@edit_token)
     assert_response :unprocessable_entity
@@ -456,10 +566,8 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     assert_membership_schema(:list_remove, response.parsed_body)
 
     register_operations_lists!
-    get "/recording_studio_api/apis/operations/v1/lists/#{@list.id}/actions/list_addable",
-        headers: json_headers(issue_token(role: :view, api: :operations))
-    assert_response :success
-    assert_membership_schema(:list_addable, response.parsed_body, api: :operations)
+    document = RecordingStudioApi.openapi_document(version: "v1", api: :operations)
+    assert_records_only(document, "/recording_studio_api/apis/operations/v1/lists/{id}/actions/list_addable")
   end
 
   private
@@ -514,6 +622,27 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     response = schema_value(responses, "200")
     content = schema_value(response, "content")
     schema_value(content, "application/json")
+  end
+
+  def assert_records_only(document, path)
+    operation = document.dig(:paths, path, "get")
+    properties = schema_properties(action_json_schema(operation))
+
+    assert_equal [ "records" ], properties.keys
+    RECORDING_FIELDS.each { |field| refute properties.key?(field), "#{path} merged #{field}" }
+
+    items = schema_properties(schema_value(properties.fetch("records"), "items"))
+    assert_equal %w[id type], items.keys.sort
+    %w[name description contains parent_id root_id created_at updated_at].each do |field|
+      refute items.key?(field), "#{path} merged #{field} into a record row"
+    end
+  end
+
+  def action_json_schema(operation)
+    response = operation.dig(:responses, "200") || operation.dig("responses", "200")
+    content = response[:content] || response["content"]
+    json = content["application/json"] || content[:"application/json"]
+    json[:schema] || json["schema"]
   end
 
   def schema_properties(schema)
@@ -632,10 +761,9 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     { "Authorization" => "Bearer #{token}", "Accept" => "application/json" }
   end
 
-  def issue_token(role:, api: :public)
+  def issue_token(role:, actor: @user)
     result = RecordingStudioApi::Services::IssueTestCredential.call(
-      api: api,
-      actor: @user,
+      actor: actor,
       access_point_recording: @root,
       role: role,
       name: "lists-api-#{role}-#{SecureRandom.hex(4)}"
@@ -643,9 +771,37 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     raise result.error if result.failure?
 
     api_client = result.value.fetch(:api_client)
-    api_client.update!(owner: @user) if api_client.owner != @user
+    api_client.update!(owner: actor) if api_client.owner != actor
 
     result.value.fetch(:access_token)
+  end
+
+  def grant_access!(actor:, recording:, role:, manager:)
+    result = RecordingStudioAccessible.grant_access(
+      recording: recording,
+      actor: actor,
+      role: role,
+      manager_actor: manager
+    )
+    raise result.error if result.failure?
+  end
+
+  def list_rows(recording_id:, token: @edit_token)
+    get "/recording_studio_api/api/v1/lists",
+        headers: json_headers(token),
+        params: { parent_id: @root.id, recording_id: recording_id }
+    assert_response :success
+    response.parsed_body.fetch("records").index_by { |row| row.fetch("id") }
+  end
+
+  def index_record_properties(index)
+    response = index.dig(:responses, "200") || index.dig("responses", "200")
+    content = response[:content] || response["content"]
+    json = content["application/json"] || content[:"application/json"]
+    schema = json[:schema] || json["schema"]
+    list_schema = Array(schema[:oneOf] || schema["oneOf"]).find { |entry| schema_properties(entry).key?("records") }
+    records = schema_properties(list_schema).fetch("records")
+    schema_properties(records[:items] || records["items"])
   end
 
   def grant_owner_access!(actor:, recording:)

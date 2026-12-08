@@ -77,6 +77,10 @@ module RecordingStudio
       Services::Find.call(id:).value!
     end
 
+    def self.member_list_ids(lists:, recording:)
+      Services::Membership.list_ids(lists:, recording:)
+    end
+
     def self.addable(list)
       Services::Addable.call(list:).value!
     end

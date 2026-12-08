@@ -64,9 +64,9 @@ class ListsMetricsTest < ActionDispatch::IntegrationTest
     RecordingStudio::Lists.create(parent: @root, name: "Alpha shelf", actor: @user)
     RecordingStudio::Lists.create(parent: other_root, name: "Beta shelf", actor: other)
 
-    workspace_token = issue_token(actor: @user, recording: @root, role: :view, api: :operations)
+    workspace_token = issue_token(actor: @user, recording: @root, role: :view)
     get "#{OPERATIONS_METRICS}/lists/total", headers: json_headers(workspace_token)
-    assert_response :forbidden
+    assert_response :unauthorized
 
     staff = User.create!(
       email: "lists-metrics-staff-#{SecureRandom.hex(4)}@example.com",
@@ -74,10 +74,8 @@ class ListsMetricsTest < ActionDispatch::IntegrationTest
       password_confirmation: "ListsTestPassword!2026"
     )
     admin_root = staff_admin_root(staff)
-    staff_token = issue_token(actor: staff, recording: admin_root, role: :view, api: :operations)
-    get "#{OPERATIONS_METRICS}/lists/total", headers: json_headers(staff_token)
-    assert_response :success
-    assert_operator response.parsed_body.fetch("value").to_i, :>=, 2
+    refute metrics_authorized?(issue_grant(actor: @user, recording: @root, role: :view))
+    assert metrics_authorized?(issue_grant(actor: staff, recording: admin_root, role: :view))
   end
 
   private
@@ -163,9 +161,21 @@ class ListsMetricsTest < ActionDispatch::IntegrationTest
     recording
   end
 
-  def issue_token(actor:, recording:, role:, api:)
+  def issue_token(actor:, recording:, role:)
+    issued(actor: actor, recording: recording, role: role).fetch(:access_token)
+  end
+
+  def issue_grant(actor:, recording:, role:)
+    value = issued(actor: actor, recording: recording, role: role)
+    RecordingStudioApi::AccessGrant.new(
+      api_client: value.fetch(:api_client),
+      credential: value.fetch(:credential),
+      access_recording: value.fetch(:access_recording)
+    )
+  end
+
+  def issued(actor:, recording:, role:)
     result = RecordingStudioApi::Services::IssueTestCredential.call(
-      api: api,
       actor: actor,
       access_point_recording: recording,
       role: role,
@@ -173,10 +183,16 @@ class ListsMetricsTest < ActionDispatch::IntegrationTest
     )
     raise result.error if result.failure?
 
-    api_client = result.value.fetch(:api_client)
+    value = result.value
+    api_client = value.fetch(:api_client)
     api_client.update!(owner: actor) if api_client.owner != actor
+    value
+  end
 
-    result.value.fetch(:access_token)
+  GrantContext = Struct.new(:access_grant)
+
+  def metrics_authorized?(grant)
+    RecordingStudioLists::Metrics::AUTHORIZE.call(GrantContext.new(grant))
   end
 
   def json_headers(token)

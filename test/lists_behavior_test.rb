@@ -310,6 +310,32 @@ class ListsBehaviorTest < ActiveSupport::TestCase
     assert_equal [page], RecordingStudio::Lists.items(list)
   end
 
+  test "member list ids are the given lists that hold the recording" do
+    root = workspace_root
+    page = page_under(root, "Member")
+    holding = RecordingStudio::Lists.create(parent: root, name: "Holding")
+    empty = RecordingStudio::Lists.create(parent: root, name: "Empty")
+    outside = RecordingStudio::Lists.create(parent: root, name: "Outside")
+    RecordingStudio::Lists.add(holding, page)
+    RecordingStudio::Lists.add(outside, page)
+    second = holding.record(
+      RecordingStudio::Lists::ListItem,
+      parent_recording: holding,
+      actor: user_for("lists-writer")
+    ) do |item|
+      item.item_recording = page
+    end
+    second.update!(recording_studio_orderable_position: 2)
+
+    ids = RecordingStudio::Lists.member_list_ids(lists: [holding, empty, holding], recording: page)
+
+    assert_equal Set[holding.id.to_s], ids
+    assert_equal Set[holding.id.to_s], RecordingStudio::Lists.member_list_ids(lists: [holding.id], recording: page.id)
+    assert_equal Set.new, RecordingStudio::Lists.member_list_ids(lists: [], recording: page)
+    refute_includes ids, outside.id.to_s
+    refute_includes ids, empty.id.to_s
+  end
+
   test "lists are ordered by name and addable skips members and list records" do
     root = workspace_root
     kept = page_under(root, "Kept Page")

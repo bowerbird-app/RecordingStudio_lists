@@ -7,7 +7,7 @@ class RecordingStudioListsTest < Minitest::Test
     RecordingStudioLists.send(:remove_const, :VERSION)
     load File.expand_path("../lib/recording_studio_lists/version.rb", __dir__)
 
-    assert_equal "0.15.3", ::RecordingStudioLists::VERSION
+    assert_equal "0.16.0", ::RecordingStudioLists::VERSION
   end
 
   def test_engine_exists
@@ -116,8 +116,8 @@ class RecordingStudioListsTest < Minitest::Test
       [gemfile, "recording_studio_root_switchable", "~> 0.17", "RecordingStudio_root_switchable", "v0.17.0"],
       [gemfile, "recording_studio_metrics", "~> 0.11", "RecordingStudio_metrics", "v0.11.0"],
       [gemfile, "recording_studio_cache", "~> 0.8", "RecordingStudio_cache", "v0.8.0"],
-      [gemfile, "recording_studio_api", "~> 1.20", "RecordingStudio_api", "v1.20.0"],
-      [root_gemfile, "recording_studio_api", "~> 1.20", "RecordingStudio_api", "v1.20.0"],
+      [gemfile, "recording_studio_api", "~> 1.27", "RecordingStudio_api", "v1.27.0"],
+      [root_gemfile, "recording_studio_api", "~> 1.27", "RecordingStudio_api", "v1.27.0"],
       [gemfile, "recording_studio_admin", "~> 2.23", "RecordingStudio_admin", "v2.23.0"],
       [root_gemfile, "recording_studio_admin", "~> 2.23", "RecordingStudio_admin", "v2.23.0"],
       [gemfile, "recording_studio_logs", "~> 0.9", "RecordingStudio_logs", "v0.9.0"],

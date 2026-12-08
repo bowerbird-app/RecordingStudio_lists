@@ -84,6 +84,10 @@ class McpCopyTest < Minitest::Test
     assert_equal copy::NAME, inputs.fetch("create_list").fetch("name").fetch(:description)
     assert_equal copy::DESCRIPTION, inputs.fetch("update_list").fetch("description").fetch(:description)
     assert_equal copy::ADD_RECORDING_ID, inputs.fetch("add_to_list").fetch("recording_id").fetch(:description)
+    assert_equal copy::INDEX_RECORDING_ID, inputs.fetch("list_lists").fetch("recording_id").fetch(:description)
+    assert_includes inputs.fetch("list_lists").fetch("recording_id").fetch(:description), "contains"
+    assert_includes copy::INDEX, "Add to list"
+    assert_includes copy::INDEX, "Remove from list"
   end
 
   def test_tool_names_split_public_and_operations
