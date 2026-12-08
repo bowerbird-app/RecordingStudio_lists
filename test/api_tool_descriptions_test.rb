@@ -55,6 +55,10 @@ class ApiToolDescriptionsTest < Minitest::Test
     assert_includes parent_id.fetch(:description), "connected workspace"
     assert_includes openapi.dig(:index, :description), "optional"
     assert_includes openapi.dig(:index, :description), "connected workspace"
+    assert_includes openapi.dig(:create, :description), "optional"
+    assert_includes openapi.dig(:create, :description), "connected workspace"
+    assert_includes parent_description(openapi), "Optional"
+    assert_includes parent_description(openapi), "connected workspace"
     %i[show update destroy].each do |name|
       assert_includes openapi.dig(name, :parameters, 0, :description), "index"
     end

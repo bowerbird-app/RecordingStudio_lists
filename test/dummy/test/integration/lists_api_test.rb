@@ -203,6 +203,41 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Parent resource was not found"
   end
 
+  test "create without parent_id puts the list under the connected workspace" do
+    post "/recording_studio_api/api/v1/lists",
+         headers: json_headers(@edit_token),
+         params: { name: "From workspace" },
+         as: :json
+    assert_response :created
+    assert_equal @root.id, response.parsed_body.fetch("parent_id")
+    assert_equal @root.id, response.parsed_body.fetch("root_id")
+
+    post "/recording_studio_api/api/v1/lists",
+         headers: json_headers(@edit_token),
+         params: { parent_id: "", name: "Blank parent" },
+         as: :json
+    assert_response :created
+    assert_equal @root.id, response.parsed_body.fetch("parent_id")
+
+    post "/recording_studio_api/api/v1/lists",
+         headers: json_headers(@edit_token),
+         params: { parent_id: @root.id, name: "Explicit parent" },
+         as: :json
+    assert_response :created
+    assert_equal @root.id, response.parsed_body.fetch("parent_id")
+
+    elsewhere = RecordingStudio.create_root_recording!(
+      Workspace.create!(name: "Other lists #{SecureRandom.hex(4)}"),
+      actor: @user
+    )
+    post "/recording_studio_api/api/v1/lists",
+         headers: json_headers(@edit_token),
+         params: { parent_id: elsewhere.id, name: "Cross root" },
+         as: :json
+    assert_response :not_found
+    assert_includes response.body, "Parent resource was not found"
+  end
+
   test "index without parent_id still requires parent_id when the connected workspace is missing" do
     context = Object.new
     def context.parent_id
@@ -221,8 +256,17 @@ class ListsApiTest < ActionDispatch::IntegrationTest
       RecordingStudio::Recording.none
     end
 
+    def context.root_recording
+      nil
+    end
+
     error = assert_raises(RecordingStudioApi::InvalidActionInputError) do
       RecordingStudioLists::Api::ListResource.parent_recording(context, default_id: nil)
+    end
+    assert_includes error.message, "parent_id is required"
+
+    error = assert_raises(RecordingStudioApi::InvalidActionInputError) do
+      RecordingStudioLists::Api::ListResource.connected_parent_recording(context)
     end
     assert_includes error.message, "parent_id is required"
   end
@@ -383,13 +427,6 @@ class ListsApiTest < ActionDispatch::IntegrationTest
   end
 
   test "writes reject a missing parent, a blank name, and a missing member" do
-    post "/recording_studio_api/api/v1/lists",
-         headers: json_headers(@edit_token),
-         params: { name: "Shelf" },
-         as: :json
-    assert_response :unprocessable_entity
-    assert_includes response.body, "parent_id is required"
-
     post "/recording_studio_api/api/v1/lists",
          headers: json_headers(@edit_token),
          params: { parent_id: @root.id, name: "   " },

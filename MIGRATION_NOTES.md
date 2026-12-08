@@ -1,5 +1,21 @@
 # Migration Notes
 
+## Upgrading To 0.18.1
+
+No database migration is needed.
+
+### What Changed
+
+- `create_list` treats `parent_id` as optional, the same way `list_lists` already does.
+- A blank `parent_id` uses the connected workspace (`context.root_recording`) and still looks that id up in `context.scoped_recordings`.
+- Passing `parent_id` still looks up that parent in scope and returns not found when it is outside scope.
+- Index and create share `ListResource.connected_parent_recording`.
+- MCP mode no longer sends a hidden `$record.root_id` `parent_id` on the create form. Web mode is unchanged.
+
+### Upgrade Steps
+
+Pin `v0.18.1`. Callers of `create_list` can omit `parent_id`. No migration is required.
+
 ## Upgrading To 0.18.0
 
 No database migration is needed.

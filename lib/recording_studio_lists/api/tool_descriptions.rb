@@ -35,11 +35,13 @@ module RecordingStudioLists
 
       CREATE = <<~TEXT.tr("\n", " ").squeeze(" ").strip.freeze
         Creates a list. Do this before Add to list. You need edit access on the parent.
-        Pass parent_id, the id of a record allowed to hold lists. A list cannot be the parent.
-        name is required. Spaces around the name are removed. description is optional, and a blank
-        description is stored empty. Pass an Idempotency-Key header to reuse the list already created
-        with that key. Returns the new list, including #{LIST_ROW}. A parent that cannot hold a list
-        is rejected. A caller without edit access is forbidden.
+        parent_id is optional. Leave it blank to use the connected workspace. Pass parent_id, the id
+        of a record allowed to hold lists. A list cannot be the parent. An unknown parent, or a parent
+        outside this API scope, is not found. name is required. Spaces around the name are removed.
+        description is optional, and a blank description is stored empty. Pass an Idempotency-Key
+        header to reuse the list already created with that key. Returns the new list, including
+        #{LIST_ROW}. A parent that cannot hold a list is rejected. A caller without edit access is
+        forbidden.
       TEXT
 
       UPDATE = <<~TEXT.tr("\n", " ").squeeze(" ").strip.freeze
@@ -90,8 +92,8 @@ module RecordingStudioLists
         "current description."
 
       PARENT_ID =
-        "The id of the record that will hold the list. A list cannot be the parent. The API returns not " \
-        "found when that id is outside this scope."
+        "Optional. The id of the record that will hold the list. Leave it blank to use the connected " \
+        "workspace. A list cannot be the parent. The API returns not found when that id is outside this scope."
 
       LIST_ID = "The id of the list, from index or from create."
       ADD_RECORDING_ID = "The id of the record to add. Use a record id you already have in this workspace."

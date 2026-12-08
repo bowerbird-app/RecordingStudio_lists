@@ -27,7 +27,6 @@ module RecordingStudioLists
     end
 
     RECORDING_ID = "$record.id"
-    ROOT_ID = "$record.root_id"
     ROW_ID = "$item.id"
     ROW_PRESSED = "contains"
     LIST_KEY = "records"
@@ -142,14 +141,6 @@ module RecordingStudioLists
 
       def name_field_attribute
         tag_attributes(Attributes::FIELD => "name")
-      end
-
-      def parent_field_value
-        ROOT_ID
-      end
-
-      def parent_field_attribute
-        tag_attributes(Attributes::FIELD => "parent_id")
       end
 
       def heart_attributes
