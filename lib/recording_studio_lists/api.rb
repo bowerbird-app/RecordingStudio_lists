@@ -50,7 +50,7 @@ module RecordingStudioLists
         contains: {
           resolver: ->(*) {},
           include: true,
-          openapi: { type: "boolean", nullable: true, description: ToolCopy::CONTAINS }
+          openapi: { type: "boolean", description: ToolCopy::CONTAINS }
         }
       }
     end

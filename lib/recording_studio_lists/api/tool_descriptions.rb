@@ -18,8 +18,8 @@ module RecordingStudioLists
         workspace. Pass parent_id, the id of the record that holds the lists, to list under a different
         parent. A list cannot be that parent. You need view access on the parent. Lists you cannot view are left out.
         Pass recording_id to learn which lists already contain that record. contains is true when the record is on
-        that list, false when it is not, and null when you cannot change that list. Leave recording_id out and
-        contains is omitted. Use this before Add to list or Remove from list.
+        that list and false when it is not. Leave recording_id out and contains is omitted. Use this before Add to
+        list or Remove from list.
         Each row includes #{LIST_ROW}. Results are paged, 50 per page by default and at most 100, unless
         the host changed the API page limits. Leave pagination_token blank on the first page, then pass
         meta.next_pagination_token to get the next page. Rows are sorted by created_at, oldest first.
@@ -102,11 +102,10 @@ module RecordingStudioLists
       INDEX_PARENT_ID = "Optional. The id of the record that holds the lists. Leave it blank to use " \
                         "the connected workspace. A list cannot be that parent."
       INDEX_RECORDING_ID = "Optional. The id of a record in this workspace. When set, each list includes " \
-                           "contains: true when the record is on that list, false when it is not, and null " \
-                           "when you cannot change that list. An unknown id is not found. A list, a list item, " \
-                           "or a record from another workspace is rejected."
-      CONTAINS = "True when this list contains the recording_id record. False when it does not. Null when " \
-                 "you cannot change this list. Omitted when recording_id was not sent."
+                           "contains: true when the record is on that list, false when it is not. An unknown id " \
+                           "is not found. A list, a list item, or a record from another workspace is rejected."
+      CONTAINS = "True when this list contains the recording_id record. False when it does not. Omitted when " \
+                 "recording_id was not sent."
       MEMBERSHIP_CONTAINS = "True when this list contains the record. False when it does not. Add returns " \
                             "true. Remove returns false."
       LIMIT = "How many lists to return. The default is 50 and the maximum is 100, unless the host " \

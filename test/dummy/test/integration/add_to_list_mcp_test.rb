@@ -138,6 +138,7 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "data-mcp-refresh"
     refute_includes response.body, "data-mcp-pressed-any"
     refute_includes response.body, "data-mcp-pressed-show"
+    refute_includes response.body, "data-mcp-reset-on-success"
     refute_includes response.body, "$record.id"
     refute_includes response.body, "$record.root_id"
     refute_includes response.body, "<details"
@@ -298,6 +299,7 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
     refute summary["data-mcp-form"]
     assert_equal details, form.parent
     assert_equal tool("create_list"), form["data-mcp-form"]
+    assert details.at_css("form[data-mcp-reset-on-success]")
     assert_equal "local", form["data-mcp-result"]
     assert_equal region, form["data-mcp-refresh"]
     assert_nil form["data-mcp-args"]

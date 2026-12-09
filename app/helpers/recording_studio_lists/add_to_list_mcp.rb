@@ -23,6 +23,7 @@ module RecordingStudioLists
       LIST_EMPTY = "data-mcp-list-empty"
       FIELD = "data-mcp-field"
       FORM = "data-mcp-form"
+      RESET_ON_SUCCESS = "data-mcp-reset-on-success"
       TEXT = "data-mcp-text"
     end
 
@@ -154,7 +155,8 @@ module RecordingStudioLists
         tag_attributes(
           Attributes::FORM => tool("create_list"),
           Attributes::RESULT => Attributes::LOCAL,
-          Attributes::REFRESH => @region
+          Attributes::REFRESH => @region,
+          Attributes::RESET_ON_SUCCESS => ""
         ).merge(
           class: CREATE_FORM_CLASSES,
           data: { turbo: false }
