@@ -51,7 +51,7 @@ module RecordingStudioLists
         id you already have in this workspace. Call list_lists with recording_id first when you need
         contains for that record. The record has to be in the same workspace. The call is
         rejected when the record is this list, a list item, or in another workspace. Adding a record
-        that is already on the list changes nothing and still succeeds.
+        that is already on the list changes nothing and still succeeds. The list includes contains true.
       TEXT
 
       REMOVE = <<~TEXT.tr("\n", " ").squeeze(" ").strip.freeze
@@ -59,6 +59,7 @@ module RecordingStudioLists
         instead of delete_list when the list should remain. Call list_lists with recording_id to see
         contains before you remove. Take recording_id from list_list_members.
         If that record is not on the list, the call still succeeds. The list must already exist.
+        The list includes contains false.
       TEXT
 
       MEMBERS = <<~TEXT.tr("\n", " ").squeeze(" ").strip.freeze
@@ -113,8 +114,8 @@ module RecordingStudioLists
         "create_list" => "The created list.",
         "update_list" => "The updated list.",
         "delete_list" => "The list as it was, with deleted true.",
-        "add_to_list" => "The list after the record is added.",
-        "remove_from_list" => "The list after the record is removed.",
+        "add_to_list" => "The list after the record is added, with contains true.",
+        "remove_from_list" => "The list after the record is removed, with contains false.",
         "list_list_members" => "The records on the list."
       }.freeze
     end

@@ -48,7 +48,13 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
       assert_match(/\A[A-Za-z][A-Za-z0-9_-]*\z/, node["data-mcp-region"])
       assert_equal({ "recording_id" => "$record.id" }, JSON.parse(node["data-mcp-args"]))
       assert node.at_css("template[data-mcp-list-field='records']")
-      assert node.at_css("form[data-mcp-form]")
+      details = node.at_css("details")
+      refute details["open"]
+      summary = details.at_css("summary")
+      assert_includes summary.text, "List"
+      assert summary.at_css("svg")
+      assert details.at_css("form[data-mcp-form]")
+      assert_equal details, details.at_css("form[data-mcp-form]").parent
     end
     refute_includes response.body, "data-mcp-then"
     refute_includes response.body, "data-mcp-args-field"
@@ -134,6 +140,7 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "data-mcp-pressed-show"
     refute_includes response.body, "$record.id"
     refute_includes response.body, "$record.root_id"
+    refute_includes response.body, "<details"
   end
 
   test "mcp mode rejects a bad contains value and an unknown mode" do
@@ -281,8 +288,15 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
 
   def assert_create_form(section)
     region = section.at_css("[data-mcp-load]")["data-mcp-region"]
-    form = section.at_css("form")
+    details = section.at_css("details")
+    summary = details.at_css("summary")
+    form = details.at_css("form")
     parent = form.at_css("input[name='parent_id']")
+    refute details["open"]
+    assert_includes summary.text, "List"
+    assert summary.at_css("svg")
+    refute summary["data-mcp-form"]
+    assert_equal details, form.parent
     assert_equal tool("create_list"), form["data-mcp-form"]
     assert_equal "local", form["data-mcp-result"]
     assert_equal region, form["data-mcp-refresh"]

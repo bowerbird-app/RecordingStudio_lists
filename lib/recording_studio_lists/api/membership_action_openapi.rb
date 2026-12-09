@@ -42,6 +42,21 @@ module RecordingStudioLists
         example: LIST_EXAMPLE
       }.freeze
 
+      module_function
+
+      def list_schema(contains:)
+        LIST_SCHEMA.merge(
+          properties: LIST_SCHEMA[:properties].merge(
+            contains: {
+              type: "boolean",
+              description: ToolCopy::MEMBERSHIP_CONTAINS
+            }
+          ),
+          required: LIST_SCHEMA[:required] + %w[contains],
+          example: LIST_EXAMPLE.merge(contains: contains)
+        )
+      end
+
       RECORDS_SCHEMA = {
         type: "object",
         description: "Recordings as id and type.",
@@ -64,8 +79,6 @@ module RecordingStudioLists
         additionalProperties: true,
         example: RECORDS_EXAMPLE
       }.freeze
-
-      module_function
 
       def documented(openapi, description, schema)
         media = { schema: schema, example: schema.fetch(:example) }
