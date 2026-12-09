@@ -47,17 +47,13 @@ module RecordingStudioLists
 
     def membership_fields
       {
-        contains: {
-          resolver: ->(*) {},
-          include: true,
-          openapi: { type: "boolean", description: ToolCopy::CONTAINS }
-        },
-        editable: {
-          resolver: ->(*) {},
-          include: true,
-          openapi: { type: "boolean", description: ToolCopy::EDITABLE }
-        }
+        contains: membership_field(ToolCopy::CONTAINS),
+        editable: membership_field(ToolCopy::EDITABLE)
       }
+    end
+
+    def membership_field(description)
+      { resolver: ->(*) {}, include: true, openapi: { type: "boolean", description: description } }
     end
 
     def install_index_input_contract!

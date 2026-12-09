@@ -20,9 +20,7 @@ gem "flat_pack", "~> 0.2", github: "bowerbird-app/flatpack", tag: "v0.2.0"
 gem "minitest", ">= 5.26", "< 6"
 # Widget contract for the MCP add-to-list menu. Not a gemspec dependency.
 # Lists does not load the engine.
-# Development pin is mcp_ui PR #43 head until v0.14.0 is tagged.
-gem "recording_studio_mcp_ui", "~> 0.14", github: "bowerbird-app/RecordingStudio_MCP_UI",
-                                          ref: "bd903f4d3bacb1b1fec957acb984a8bcf9b7527b",
+gem "recording_studio_mcp_ui", "~> 0.14", github: "bowerbird-app/RecordingStudio_MCP_UI", tag: "v0.14.0",
                                           require: false
 gem "view_component", "~> 4.19"
 

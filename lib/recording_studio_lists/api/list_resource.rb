@@ -63,9 +63,9 @@ module RecordingStudioLists
           pagination = ::RecordingStudioApi::Services::PaginateResourceCollection.call(**pagination_args(parent))
           raise ::RecordingStudioApi::InvalidPaginationTokenError, pagination.error if pagination.failure?
 
-          body = pagination.value.response_body { |recordings, meta|
+          body = pagination.value.response_body do |recordings, meta|
             collection(recordings, meta, recording, parent)
-          }
+          end
           { json: body }
         end
 
@@ -128,8 +128,7 @@ module RecordingStudioLists
         end
 
         def membership_recording_id
-          params = @context.params
-          params[:recording_id].presence || params["recording_id"].presence
+          @context.params[:recording_id].presence || @context.params["recording_id"].presence
         end
 
         def reject_membership_target!(parent, recording)

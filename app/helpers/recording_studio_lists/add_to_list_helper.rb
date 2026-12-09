@@ -38,8 +38,7 @@ module RecordingStudioLists
     end
 
     def add_to_list_return_path(return_to)
-      candidate = return_to.presence || request&.fullpath
-      RecordingStudio::Lists::InternalPath.sanitize(candidate)
+      RecordingStudio::Lists::InternalPath.sanitize(return_to.presence || request&.fullpath)
     end
 
     def add_to_list_rows(lists, recording)
@@ -90,51 +89,7 @@ module RecordingStudioLists
     end
 
     def render_mcp_add_to_list(options)
-      render("recording_studio_lists/add_to_list", **mcp_add_to_list_locals(options))
-    end
-
-    def mcp_add_to_list_locals(options)
-      rows = mcp_preview_rows(options[:rows])
-      {
-        trigger: AddToListTrigger.new(
-          options,
-          view: self,
-          mcp: true,
-          pressed: rows.any? { |row| row[:member] }
-        ).to_h,
-        rows: rows,
-        new_list_href: "#",
-        recording_id: nil,
-        return_to: nil,
-        mcp: true
-      }
-    end
-
-    def mcp_preview_rows(rows)
-      return [] if rows.nil?
-      raise ArgumentError, "rows must be a list" unless rows.is_a?(Array)
-
-      sequence = next_add_to_list_sequence
-      rows.map.with_index { |row, index| mcp_preview_row(row, sequence, index) }
-    end
-
-    def mcp_preview_row(row, sequence, index)
-      fields = row.to_h.symbolize_keys
-      contains = mcp_preview_contains(fields[:contains])
-      {
-        name: fields.fetch(:name).to_s,
-        add_url: "#",
-        remove_url: "#",
-        form_id: "add-to-list-#{sequence}-#{index}",
-        member: contains == true,
-        disabled: contains.nil?
-      }
-    end
-
-    def mcp_preview_contains(value)
-      return value if value == true || value == false || value.nil?
-
-      raise ArgumentError, "contains must be true, false, or nil"
+      render("recording_studio_lists/add_to_list", **AddToListMcpLocals.build(self, options, next_add_to_list_sequence))
     end
 
     def add_to_list_locals(target, place, options)

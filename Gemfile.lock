@@ -9,8 +9,8 @@ GIT
 
 GIT
   remote: https://github.com/bowerbird-app/RecordingStudio_MCP_UI.git
-  revision: bd903f4d3bacb1b1fec957acb984a8bcf9b7527b
-  ref: bd903f4d3bacb1b1fec957acb984a8bcf9b7527b
+  revision: aeed244953eafc384b179a0126a9150560c2f880
+  tag: v0.14.0
   specs:
     recording_studio_mcp_ui (0.14.0)
       rails (~> 8.1.0)

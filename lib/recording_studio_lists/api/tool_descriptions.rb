@@ -115,8 +115,6 @@ module RecordingStudioLists
                             "true. Remove returns false."
       LIMIT = "How many lists to return. The default is 50 and the maximum is 100, unless the host " \
               "changed the API page limits."
-      PAGE_TOKEN = "Leave this blank on the first page. Then pass meta.next_pagination_token from the " \
-                   "previous response."
       SORT = "Sort field. Only created_at is accepted. Any other sort is rejected."
       ORDER = "Sort direction for created_at. asc is oldest first. desc is newest first."
       COUNT = "Pass true to get only total_count for lists under that parent. limit, sort, order, " \
@@ -124,6 +122,9 @@ module RecordingStudioLists
     end
 
     module IndexQuery
+      PAGE_TOKEN = "Leave this blank on the first page. Then pass meta.next_pagination_token from the " \
+                   "previous response."
+
       module_function
 
       def parameters
@@ -131,7 +132,7 @@ module RecordingStudioLists
           query("parent_id", ToolCopy::INDEX_PARENT_ID, required: false),
           query("recording_id", ToolCopy::INDEX_RECORDING_ID, required: false),
           query("limit", ToolCopy::LIMIT, schema: { type: "integer", minimum: 1 }),
-          query("pagination_token", ToolCopy::PAGE_TOKEN),
+          query("pagination_token", PAGE_TOKEN),
           query("sort", ToolCopy::SORT, schema: { type: "string", enum: ["created_at"], default: "created_at" }),
           query("order", ToolCopy::ORDER, schema: { type: "string", enum: %w[asc desc], default: "asc" }),
           query("count", ToolCopy::COUNT, schema: { type: "boolean", default: false })

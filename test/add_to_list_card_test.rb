@@ -526,4 +526,6 @@ class AddToListCardTest < Minitest::Test
       throw new Error(scenario)
     }
   JS
+
+  private_constant :HARNESS
 end
