@@ -12,7 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 * MCP add-to-list uses the same markup and `recording-studio-lists--add-to-list` Stimulus controller as web. Card mode is a server-rendered `mcp` Stimulus value. The controller calls `window.mcpUI.callTool` for `list_lists`, `add_to_list`, `remove_from_list`, and `create_list`, then redraws from `list_lists`. `data-mcp-skip` sits on the component root and the menu panel. Declarative `data-mcp-*` picker markup and `RecordingStudioLists::AddToListMcp` are gone. Web mode is unchanged.
-* `list_lists` with `recording_id` adds `editable` on each list. It is true when AccessibleLists `:edit` includes that list, the same lookup add and remove already use. False means view only. The card paints those rows disabled and does not call add or remove. Leave `recording_id` out and `editable` is omitted.
+* `list_lists` with `recording_id` adds `editable` on each list. It is true when AccessibleLists `:edit` includes that list, the same lookup add and remove already use. False means view only. The card paints those rows from the FlatPack disabled item template and does not call add or remove. Leave `recording_id` out and `editable` is omitted.
+* The card trigger heart is solid when any `list_lists` row has `contains: true`, and outline when none do. Add, remove, and create refresh that from `list_lists`.
 
 ### Upgrade notes
 

@@ -38,6 +38,10 @@ class AddToListCardTest < Minitest::Test
     assert_script("viewonly")
   end
 
+  def test_card_trigger_fills_after_add_and_clears_after_remove
+    assert_script("heart")
+  end
+
   private
 
   def assert_script(scenario)
@@ -72,8 +76,10 @@ class AddToListCardTest < Minitest::Test
         this.disabled = false
         this.dataset = {}
         this.listeners = {}
-        this.classList = {
+        this.        classList = {
           tokens: new Set(),
+          contains: (name) => this.classList.tokens.has(name),
+          add: (name) => this.classList.tokens.add(name),
           remove: (name) => this.classList.tokens.delete(name),
           toggle: (name, force) => {
             if (force === false) this.classList.tokens.delete(name)
@@ -120,6 +126,7 @@ class AddToListCardTest < Minitest::Test
       setAttribute(name, value) {
         this.attrs[name] = String(value)
         if (name === "hidden") this._hidden = true
+        if (name === "class") this.classList.tokens = new Set(String(value).split(/\s+/).filter(Boolean))
         if (name.startsWith("data-")) {
           const key = name.slice(5).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())
           this.dataset[key] = String(value)
@@ -293,6 +300,18 @@ class AddToListCardTest < Minitest::Test
       const template = el("template", { "data-recording-studio-lists--add-to-list-target": "row" }, [form, button])
       template.content = el("fragment", {}, [form.cloneNode(true), button.cloneNode(true)])
       template.content.nodeType = 11
+      const lockedButton = el("button", {
+        "data-flat-pack-dropdown-item": "",
+        disabled: "",
+        class: "opacity-50 cursor-not-allowed"
+      }, [check.cloneNode(true), el("span", {}, ["Name"])])
+      lockedButton.disabled = true
+      const locked = el("template", { "data-recording-studio-lists--add-to-list-target": "locked" }, [lockedButton])
+      locked.content = el("fragment", {}, [lockedButton.cloneNode(true)])
+      locked.content.nodeType = 11
+      const outline = el("svg", { "data-recording-studio-lists-trigger": "outline", fill: "none" })
+      const solid = el("svg", { "data-recording-studio-lists-trigger": "solid", fill: "currentColor", hidden: "" })
+      const trigger = el("button", { "aria-pressed": "false" }, [outline, solid])
 
       const empty = el("div", { "data-recording-studio-lists--add-to-list-target": "empty", hidden: "" })
       const divider = el("div", { "data-recording-studio-lists--add-to-list-target": "divider" })
@@ -310,7 +329,7 @@ class AddToListCardTest < Minitest::Test
         "data-controller": "recording-studio-lists--add-to-list",
         "data-mcp-skip": "",
         "data-recording-studio-lists--add-to-list-mcp-value": "true"
-      }, [menu, template])
+      }, [trigger, menu, template, locked])
 
       const document = {
         body: el("body", {}, [root]),
@@ -343,7 +362,7 @@ class AddToListCardTest < Minitest::Test
 
       globalThis.document = document
       globalThis.window = globalThis
-      return { root, menu, template, name, error, panel, create, empty, divider, reveal }
+      return { root, menu, template, locked, trigger, outline, solid, name, error, panel, create, empty, divider, reveal }
     }
 
     function controllerFor(tree, mcp = true) {
@@ -351,6 +370,7 @@ class AddToListCardTest < Minitest::Test
       controller.element = tree.root
       controller.mcpValue = mcp
       controller.rowTarget = tree.template
+      controller.lockedTarget = tree.locked
       return controller
     }
 
@@ -385,6 +405,14 @@ class AddToListCardTest < Minitest::Test
 
     function aliases(calls) {
       return calls.map((call) => call.alias)
+    }
+
+    function assertHeart(tree, on) {
+      if (tree.trigger.getAttribute("aria-pressed") !== String(on)) {
+        throw new Error(`aria-pressed ${tree.trigger.getAttribute("aria-pressed")}`)
+      }
+      if (tree.outline.hasAttribute("hidden") !== on) throw new Error("outline heart")
+      if (tree.solid.hasAttribute("hidden") === on) throw new Error("solid heart")
     }
 
     async function run(scenario) {
@@ -431,6 +459,7 @@ class AddToListCardTest < Minitest::Test
           return item.textContent.includes("View only")
         })
         if (!locked || locked.disabled !== true) throw new Error("view-only row should be disabled")
+        if (!locked.classList.contains("opacity-50")) throw new Error("view-only row should use FlatPack disabled classes")
         if (locked.getAttribute("form")) throw new Error("view-only row should have no form")
         const before = calls.length
         const click = eventStub()
@@ -451,6 +480,18 @@ class AddToListCardTest < Minitest::Test
         if (label.textContent !== "<b>x</b>") throw new Error("textContent name")
         if (label.children.length) throw new Error("name must not build HTML children")
         if (tree.menu.querySelector("b")) throw new Error("innerHTML would create a b")
+        console.log("ok")
+        return
+      }
+
+      if (scenario === "heart") {
+        assertHeart(tree, false)
+        const item = tree.menu.querySelector("[data-flat-pack-dropdown-item][form]")
+        await controller.toggle(eventStub(), item)
+        assertHeart(tree, true)
+        const pressed = tree.menu.querySelector("[data-flat-pack-dropdown-item][form]")
+        await controller.toggle(eventStub(), pressed)
+        assertHeart(tree, false)
         console.log("ok")
         return
       }

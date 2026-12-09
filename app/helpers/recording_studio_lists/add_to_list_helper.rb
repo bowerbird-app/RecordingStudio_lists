@@ -94,9 +94,15 @@ module RecordingStudioLists
     end
 
     def mcp_add_to_list_locals(options)
+      rows = mcp_preview_rows(options[:rows])
       {
-        trigger: AddToListTrigger.new(options).to_h,
-        rows: mcp_preview_rows(options[:rows]),
+        trigger: AddToListTrigger.new(
+          options,
+          view: self,
+          mcp: true,
+          pressed: rows.any? { |row| row[:member] }
+        ).to_h,
+        rows: rows,
         new_list_href: "#",
         recording_id: nil,
         return_to: nil,

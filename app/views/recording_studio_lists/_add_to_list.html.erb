@@ -82,4 +82,7 @@
     <% end %>
     <%= add_to_list_choice({ name: "Name", form_id: "add-to-list-new-row", member: true }) %>
   </template>
+  <template data-recording-studio-lists--add-to-list-target="locked">
+    <%= add_to_list_choice({ name: "Name", member: true, disabled: true }) %>
+  </template>
 </div>

@@ -8,7 +8,7 @@ const TOOLS = {
 }
 
 export default class extends Controller {
-  static targets = ["row"]
+  static targets = ["row", "locked"]
   static values = { mcp: { type: Boolean, default: false } }
 
   connect() {
@@ -250,31 +250,50 @@ export default class extends Controller {
     const empty = records.length === 0
     if (this.emptyMessage) this.emptyMessage.hidden = !empty
     this.divider?.classList.toggle("hidden", empty)
+    this.syncTrigger(records.some((record) => record.contains === true))
   }
 
   paintList(record) {
-    const fragment = this.rowTarget.content.cloneNode(true)
+    const editable = record.editable === true
+    const fragment = (editable ? this.rowTarget : this.lockedTarget).content.cloneNode(true)
     const form = fragment.querySelector("form")
     const button = fragment.querySelector("[data-flat-pack-dropdown-item]")
     const label = button.querySelector("span")
     const mark = button.querySelector("[data-recording-studio-lists--add-to-list-target='check']")
     const formId = `add-to-list-card-${record.id}`
-    const editable = record.editable === true
     if (label) label.textContent = record.name == null ? "" : String(record.name)
     if (record.contains) mark?.removeAttribute("hidden")
     else mark?.setAttribute("hidden", "")
     button.dataset.listId = record.id
-    if (editable) {
+    if (editable && form) {
       form.id = formId
       button.setAttribute("form", formId)
       this.element.append(form)
     } else {
-      form.remove()
+      form?.remove()
       button.removeAttribute("form")
       button.disabled = true
     }
     const anchor = this.emptyMessage || this.divider || this.revealButton
     anchor.parentElement.insertBefore(button, this.emptyMessage || this.divider || this.revealButton)
+  }
+
+  syncTrigger(on) {
+    if (!this.mcpValue) return
+
+    const outline = this.element.querySelector("[data-recording-studio-lists-trigger='outline']")
+    const solid = this.element.querySelector("[data-recording-studio-lists-trigger='solid']")
+    const trigger = outline?.closest("button") || solid?.closest("button")
+    if (trigger) trigger.setAttribute("aria-pressed", on ? "true" : "false")
+    if (!outline || !solid) return
+
+    if (on) {
+      outline.setAttribute("hidden", "")
+      solid.removeAttribute("hidden")
+    } else {
+      outline.removeAttribute("hidden")
+      solid.setAttribute("hidden", "")
+    }
   }
 
   rowItems() {

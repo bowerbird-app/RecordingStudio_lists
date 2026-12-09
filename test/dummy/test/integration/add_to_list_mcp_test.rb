@@ -45,6 +45,7 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
       menu = root.at_css("[data-recording-studio-lists--add-to-list-target='menu']")
       assert menu.key?("data-mcp-skip")
       assert root.at_css("[data-recording-studio-lists--add-to-list-target='row']")
+      assert root.at_css("[data-recording-studio-lists--add-to-list-target='locked']")
       assert root.at_css("[data-recording-studio-lists--add-to-list-target='create']")
       assert root.at_css("[data-recording-studio-lists--add-to-list-target='reveal']")
     end
@@ -64,7 +65,8 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
 
     refute_nil heart(out)
     refute_nil heart(inside)
-    assert_equal 1, heart(out).css("svg").size
+    assert_heart_state(heart(out), pressed: false)
+    assert_heart_state(heart(inside), pressed: true)
 
     saved = list_button(menu, "Launch coverage")
     quiet = list_button(menu, "Quiet shelf")
@@ -73,6 +75,8 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
     assert_row_check(saved, pressed: true)
     assert_row_check(quiet, pressed: false)
     assert locked["disabled"]
+    assert_includes locked["class"], "opacity-50"
+    assert_includes locked["class"], "cursor-not-allowed"
     assert_nil locked["form"]
 
     empty_state = empty.at_css("[data-recording-studio-lists--add-to-list-target='empty']")
@@ -154,6 +158,20 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def assert_heart_state(button, pressed:)
+    outline = button.at_css("svg[data-recording-studio-lists-trigger='outline']")
+    solid = button.at_css("svg[data-recording-studio-lists-trigger='solid']")
+    assert_equal 2, button.css("svg.fp-button-icon").size
+    assert_equal pressed.to_s, button["aria-pressed"]
+    if pressed
+      assert outline.key?("hidden")
+      assert_nil solid["hidden"]
+    else
+      assert_nil outline["hidden"]
+      assert solid.key?("hidden")
+    end
+  end
 
   def assert_row_check(button, pressed:)
     check = button.at_css("svg")
