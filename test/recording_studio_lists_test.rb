@@ -7,7 +7,7 @@ class RecordingStudioListsTest < Minitest::Test
     RecordingStudioLists.send(:remove_const, :VERSION)
     load File.expand_path("../lib/recording_studio_lists/version.rb", __dir__)
 
-    assert_equal "0.19.1", ::RecordingStudioLists::VERSION
+    assert_equal "0.20.0", ::RecordingStudioLists::VERSION
   end
 
   def test_engine_exists
@@ -128,12 +128,20 @@ class RecordingStudioListsTest < Minitest::Test
       [gemfile, "recording_studio_icons", "~> 0.5", "RecordingStudio_icons", "v0.5.0"],
       [root_gemfile, "recording_studio_icons", "~> 0.5", "RecordingStudio_icons", "v0.5.0"],
       [gemfile, "flat_pack", "~> 0.2", "flatpack", "v0.2.0"],
-      [root_gemfile, "flat_pack", "~> 0.2", "flatpack", "v0.2.0"],
-      [gemfile, "recording_studio_mcp_ui", "~> 0.13", "RecordingStudio_MCP_UI", "v0.13.0"],
-      [root_gemfile, "recording_studio_mcp_ui", "~> 0.13", "RecordingStudio_MCP_UI", "v0.13.0"]
+      [root_gemfile, "flat_pack", "~> 0.2", "flatpack", "v0.2.0"]
     ].each do |source, name, requirement, repo, tag|
       line = %(gem "#{name}", "#{requirement}", github: "bowerbird-app/#{repo}", tag: "#{tag}")
       assert_includes source, line
+    end
+    [
+      [gemfile, "recording_studio_mcp_ui"],
+      [root_gemfile, "recording_studio_mcp_ui"]
+    ].each do |source, name|
+      assert_includes source, %(gem "#{name}", "~> 0.14")
+      assert_includes source, 'github: "bowerbird-app/RecordingStudio_MCP_UI"'
+      assert_includes source, 'tag: "v0.14.0"'
+      refute_includes source, 'ref: "bd903f4d3bacb1b1fec957acb984a8bcf9b7527b"'
+      refute_includes source, 'tag: "v0.13.0"'
     end
     assert_includes gemfile, 'gem "view_component", "~> 4.19"'
     assert_includes root_gemfile, 'gem "view_component", "~> 4.19"'

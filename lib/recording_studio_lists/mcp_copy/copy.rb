@@ -109,7 +109,7 @@ module RecordingStudioLists
 
       OUTPUTS = {
         "list_lists" => "The lists under that parent, or under the connected workspace when parent_id is blank. " \
-                        "When recording_id is set, each list includes contains as true or false.",
+                        "When recording_id is set, each list includes contains and editable as true or false.",
         "show_list" => "The list for that id.",
         "create_list" => "The created list.",
         "update_list" => "The updated list.",
