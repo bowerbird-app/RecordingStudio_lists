@@ -103,6 +103,14 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "mcp preview stub gives not-in-a-list its own record with no membership" do
+    source = Rails.root.join("app/javascript/mcp_add_to_list_preview.js").read
+
+    assert_includes source, '"add-to-list-out": RECORD_OUT'
+    assert_includes source, "[RECORD_OUT]: empty ? [] : lists(false)"
+    assert_includes source, "[RECORD_IN]: empty ? [] : lists(true)"
+  end
+
   test "mcp mode rejects a bad contains value and an unknown mode" do
     get "/mcp-add-to-list"
     view = @controller.view_context

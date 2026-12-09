@@ -9,7 +9,7 @@ const TOOLS = {
 
 export default class extends Controller {
   static targets = ["row", "locked"]
-  static values = { mcp: { type: Boolean, default: false } }
+  static values = { mcp: { type: Boolean, default: false }, recordingId: { type: String, default: "" } }
 
   connect() {
     const menuSelector = "[data-recording-studio-lists--add-to-list-target='menu']"
@@ -213,7 +213,7 @@ export default class extends Controller {
   }
 
   recordingId() {
-    return window.mcpUI.data()?.id
+    return this.recordingIdValue || window.mcpUI.data()?.id
   }
 
   async prepareCard() {
