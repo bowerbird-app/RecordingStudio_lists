@@ -32,22 +32,28 @@
       </div>
     <% } %>
     <% menu.menu_divider %>
-    <% menu.menu_form do %>
-      <%= form_with url: "#", method: :post, local: true, authenticity_token: false, html: picker.create_form_attributes do %>
-        <%= render FlatPack::TextInput::Component.new(
-              name: "name",
-              label: RecordingStudio.t("recording_studio.lists.add_to_list.name"),
-              autocomplete: "off",
-              **picker.name_field_attribute
-            ) %>
-        <%= render FlatPack::Button::Component.new(
-              text: RecordingStudio.t("recording_studio.lists.add_to_list.save"),
-              type: "submit",
-              style: :primary,
-              size: :sm
-            ) %>
-      <% end %>
-    <% end %>
+    <% menu.menu_html capture { %>
+      <details <%= tag.attributes(picker.create_details_attributes) %>>
+        <summary <%= tag.attributes(picker.create_summary_attributes) %>>
+          <%= render FlatPack::Shared::IconComponent.new(name: "plus", size: :sm) %>
+          <span class="flex-1"><%= RecordingStudio.t("recording_studio.lists.add_to_list.new_list") %></span>
+        </summary>
+        <%= form_with url: "#", method: :post, local: true, authenticity_token: false, html: picker.create_form_attributes do %>
+          <%= render FlatPack::TextInput::Component.new(
+                name: "name",
+                label: RecordingStudio.t("recording_studio.lists.add_to_list.name"),
+                autocomplete: "off",
+                **picker.name_field_attribute
+              ) %>
+          <%= render FlatPack::Button::Component.new(
+                text: RecordingStudio.t("recording_studio.lists.add_to_list.save"),
+                type: "submit",
+                style: :primary,
+                size: :sm
+              ) %>
+        <% end %>
+      </details>
+    <% } %>
   <% end %>
 <% else %>
 <div data-controller="recording-studio-lists--add-to-list">

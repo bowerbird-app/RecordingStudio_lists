@@ -46,6 +46,9 @@ class ApiSourceTest < Minitest::Test
     refute_includes membership, "name: :add,"
     assert_includes membership, "ToolDescriptions.add"
     assert_includes membership, "ToolDescriptions.remove"
+    assert_includes membership, "serialize_added_list"
+    assert_includes membership, "contains: true"
+    assert_includes membership, "contains: false"
     copy = File.read(File.expand_path("../lib/recording_studio_lists/api/tool_descriptions.rb", __dir__))
     assert_includes copy, "Add to list"
     assert_includes copy, "Remove from list"

@@ -63,15 +63,16 @@ module RecordingStudioLists
         You need edit access on the list.
         The record has to be in the same workspace. The call is rejected when the record is this list,
         a list item, or in another workspace. Adding a record that is already on the list changes nothing
-        and still succeeds. Returns the list, with #{LIST_ROW}. A caller without edit access is forbidden.
+        and still succeeds. Returns the list, with #{LIST_ROW} and contains true. A caller without edit
+        access is forbidden.
       TEXT
 
       REMOVE = <<~TEXT.tr("\n", " ").squeeze(" ").strip.freeze
         Removes one record from this list. The record stays in the workspace. Use this instead of delete
         when the list should remain. You need edit access on the list. List lists with recording_id
         reports contains before you remove a record. Take recording_id from List items.
-        If that record is not on the list, the call still succeeds. Returns the list, with #{LIST_ROW}.
-        A caller without edit access is forbidden.
+        If that record is not on the list, the call still succeeds. Returns the list, with #{LIST_ROW}
+        and contains false. A caller without edit access is forbidden.
       TEXT
 
       ITEMS =
@@ -106,6 +107,8 @@ module RecordingStudioLists
                            "or a record from another workspace is rejected."
       CONTAINS = "True when this list contains the recording_id record. False when it does not. Null when " \
                  "you cannot change this list. Omitted when recording_id was not sent."
+      MEMBERSHIP_CONTAINS = "True when this list contains the record. False when it does not. Add returns " \
+                            "true. Remove returns false."
       LIMIT = "How many lists to return. The default is 50 and the maximum is 100, unless the host " \
               "changed the API page limits."
       PAGE_TOKEN = "Leave this blank on the first page. Then pass meta.next_pagination_token from the " \
@@ -147,7 +150,7 @@ module RecordingStudioLists
         MembershipActionOpenapi.documented(
           action("Add to list", ToolCopy::ADD, ToolCopy::LIST_ID),
           "The list after the record is added.",
-          MembershipActionOpenapi::LIST_SCHEMA
+          MembershipActionOpenapi.list_schema(contains: true)
         )
       end
 
@@ -155,7 +158,7 @@ module RecordingStudioLists
         MembershipActionOpenapi.documented(
           action("Remove from list", ToolCopy::REMOVE, ToolCopy::LIST_ID),
           "The list after the record is removed.",
-          MembershipActionOpenapi::LIST_SCHEMA
+          MembershipActionOpenapi.list_schema(contains: false)
         )
       end
 

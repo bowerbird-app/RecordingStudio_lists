@@ -124,13 +124,36 @@ module RecordingStudioLists
         attributes
       end
 
+      def create_details_attributes
+        {
+          class: "fp-button-dropdown__form w-full",
+          data: { flat_pack_dropdown_keep_open: true }
+        }
+      end
+
+      def create_summary_attributes
+        {
+          class: [
+            "flex items-center gap-[var(--dropdown-item-gap)]",
+            "w-full",
+            "px-[var(--dropdown-item-padding-x)] py-[var(--dropdown-item-padding-y)]",
+            "text-sm",
+            "text-left",
+            "rounded-[var(--dropdown-item-radius)]",
+            "text-[var(--surface-content-color)]",
+            "hover:bg-[var(--surface-muted-background-color)]",
+            "cursor-pointer"
+          ].join(" ")
+        }
+      end
+
       def create_form_attributes
         tag_attributes(
           Attributes::FORM => tool("create_list"),
           Attributes::RESULT => Attributes::LOCAL,
           Attributes::REFRESH => @region
         ).merge(
-          class: "flex flex-col items-start gap-2",
+          class: "flex flex-col items-start gap-2 px-[var(--dropdown-item-padding-x)] py-[var(--dropdown-item-padding-y)]",
           data: { turbo: false }
         )
       end

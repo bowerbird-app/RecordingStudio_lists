@@ -63,6 +63,7 @@ class ListsNamedMcpToolsTest < ActionDispatch::IntegrationTest
          params: { recording_id: @page.id },
          as: :json
     assert_response :success
+    assert_equal true, response.parsed_body.fetch("contains")
 
     get "/recording_studio_api/api/v1/lists/#{created_id}/actions/list_items",
         headers: json_headers(@edit_token)
@@ -74,6 +75,7 @@ class ListsNamedMcpToolsTest < ActionDispatch::IntegrationTest
          params: { recording_id: @page.id },
          as: :json
     assert_response :success
+    assert_equal false, response.parsed_body.fetch("contains")
 
     delete "/recording_studio_api/api/v1/lists/#{created_id}", headers: json_headers(@edit_token)
     assert_response :success

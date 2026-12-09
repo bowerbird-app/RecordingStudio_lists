@@ -1,5 +1,21 @@
 # Migration Notes
 
+## Upgrading To 0.19.0
+
+No database migration is needed.
+
+### What Changed
+
+- `list_add` / `add_to_list` returns `contains: true` next to the existing list fields.
+- `list_remove` / `remove_from_list` returns `contains: false` next to the existing list fields.
+- `list_lists` with `recording_id` still returns `contains` as true, false, or null. Null means the caller can view the list but cannot change it (`AccessibleLists` with `:edit`).
+- MCP add-to-list still sends `recording_id` from `$record.id` on the menu `data-mcp-load` / `data-mcp-args`.
+- MCP create uses a closed `<details>` "+ List" row. The Name field and Save sit inside that details element. Web mode is unchanged.
+
+### Upgrade Steps
+
+Pin `v0.19.0`. No migration is required. Callers that omit `contains` on add and remove stay the same.
+
 ## Upgrading To 0.18.2
 
 No database migration is needed.

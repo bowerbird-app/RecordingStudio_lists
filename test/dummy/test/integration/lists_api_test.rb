@@ -589,6 +589,7 @@ class ListsApiTest < ActionDispatch::IntegrationTest
          params: { recording_id: @page.id },
          as: :json
     assert_response :success
+    assert_equal true, response.parsed_body.fetch("contains")
     assert_membership_schema(:list_add, response.parsed_body)
 
     get "/recording_studio_api/api/v1/lists/#{@list.id}/actions/list_items", headers: json_headers(@edit_token)
@@ -600,6 +601,7 @@ class ListsApiTest < ActionDispatch::IntegrationTest
          params: { recording_id: @page.id },
          as: :json
     assert_response :success
+    assert_equal false, response.parsed_body.fetch("contains")
     assert_membership_schema(:list_remove, response.parsed_body)
 
     register_operations_lists!
