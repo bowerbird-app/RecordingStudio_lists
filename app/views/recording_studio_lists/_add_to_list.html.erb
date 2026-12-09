@@ -1,63 +1,9 @@
-<% if local_assigns[:mcp] %>
-  <%= render FlatPack::Button::Dropdown::Component.new(
-        **trigger,
-        menu_class: "min-w-[18rem]",
-        menu_attributes: picker.load_attributes
-      ) do |menu| %>
-    <% menu.menu_html capture { %>
-      <template <%= tag.attributes(picker.template_attributes) %>>
-        <%= add_to_list_choice(
-              picker.template_choice,
-              attributes: picker.template_button_attributes,
-              name_field: picker.name_attribute,
-              check: picker.check_markup
-            ) %>
-      </template>
-    <% } %>
-    <% picker.rows.each do |row| %>
-      <% menu.menu_html add_to_list_choice(
-           row.choice,
-           attributes: picker.row_button_attributes(row),
-           name_field: picker.name_attribute,
-           check: picker.check_markup
-         ) %>
-    <% end %>
-    <% menu.menu_html capture { %>
-      <div <%= tag.attributes(picker.empty_attributes) %>>
-        <%= render FlatPack::Text::Component.new(
-              text: RecordingStudio.t("recording_studio.lists.index.empty"),
-              size: :sm,
-              style: :muted
-            ) %>
-      </div>
-    <% } %>
-    <% menu.menu_divider %>
-    <% menu.menu_html capture { %>
-      <details <%= tag.attributes(picker.create_details_attributes) %>>
-        <summary <%= tag.attributes(picker.create_summary_attributes) %>>
-          <%= render FlatPack::Shared::IconComponent.new(name: "plus", size: :sm) %>
-          <span class="flex-1"><%= RecordingStudio.t("recording_studio.lists.add_to_list.new_list") %></span>
-        </summary>
-        <%= form_with url: "#", method: :post, local: true, authenticity_token: false, html: picker.create_form_attributes do %>
-          <%= render FlatPack::TextInput::Component.new(
-                name: "name",
-                label: RecordingStudio.t("recording_studio.lists.add_to_list.name"),
-                autocomplete: "off",
-                **picker.name_field_attribute
-              ) %>
-          <%= render FlatPack::Button::Component.new(
-                text: RecordingStudio.t("recording_studio.lists.add_to_list.save"),
-                type: "submit",
-                style: :primary,
-                size: :sm
-              ) %>
-        <% end %>
-      </details>
-    <% } %>
-  <% end %>
-<% else %>
-<div data-controller="recording-studio-lists--add-to-list">
+<% mcp = local_assigns[:mcp] == true %>
+<div data-controller="recording-studio-lists--add-to-list"
+     data-recording-studio-lists--add-to-list-mcp-value="<%= mcp %>"
+     <% if mcp %>data-mcp-skip<% end %>>
   <% rows.each do |row| %>
+    <% next if row[:disabled] %>
     <%= form_with url: (row[:member] ? row[:remove_url] : row[:add_url]), method: (row[:member] ? :delete : :post), html: { id: row[:form_id], class: "hidden", data: { add_url: row[:add_url], remove_url: row[:remove_url] } } do %>
       <%= hidden_field_tag :recording_id, recording_id %>
       <%= hidden_field_tag :return_to, return_to if return_to.present? %>
@@ -68,12 +14,26 @@
         **trigger,
         menu_class: "min-w-[18rem]",
         menu_attributes: {
-          data: { recording_studio_lists__add_to_list_target: "menu" }
+          data: {
+            recording_studio_lists__add_to_list_target: "menu",
+            **(mcp ? { mcp_skip: "" } : {})
+          }
         }
       ) do |menu| %>
     <% rows.each do |row| %>
       <% menu.menu_html add_to_list_choice(row) %>
     <% end %>
+    <% menu.menu_html capture { %>
+      <div class="px-[var(--dropdown-item-padding-x)] py-[var(--dropdown-item-padding-y)]"
+           data-recording-studio-lists--add-to-list-target="empty"
+           <%= "hidden" unless mcp && rows.empty? %>>
+        <%= render FlatPack::Text::Component.new(
+              text: RecordingStudio.t("recording_studio.lists.index.empty"),
+              size: :sm,
+              style: :muted
+            ) %>
+      </div>
+    <% } %>
     <% menu.menu_divider(
       **{
         class: ("hidden" if rows.empty?),
@@ -123,4 +83,3 @@
     <%= add_to_list_choice({ name: "Name", form_id: "add-to-list-new-row", member: true }) %>
   </template>
 </div>
-<% end %>

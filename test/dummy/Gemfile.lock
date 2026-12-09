@@ -9,10 +9,10 @@ GIT
 
 GIT
   remote: https://github.com/bowerbird-app/RecordingStudio_MCP_UI.git
-  revision: f00bbefa8d897193b07a209cf1be67d7904eec2e
-  tag: v0.13.0
+  revision: bd903f4d3bacb1b1fec957acb984a8bcf9b7527b
+  ref: bd903f4d3bacb1b1fec957acb984a8bcf9b7527b
   specs:
-    recording_studio_mcp_ui (0.13.0)
+    recording_studio_mcp_ui (0.14.0)
       rails (~> 8.1.0)
       recording_studio (>= 7.0, < 8.0)
       view_component (>= 3.0)
@@ -157,7 +157,7 @@ GIT
 PATH
   remote: ../..
   specs:
-    recording_studio_lists (0.19.1)
+    recording_studio_lists (0.20.0)
       flat_pack (>= 0.2.0)
       rails (~> 8.1.0)
       recording_studio (>= 7.0, < 8.0)
@@ -595,7 +595,7 @@ DEPENDENCIES
   recording_studio_icons (~> 0.5)!
   recording_studio_lists!
   recording_studio_logs (~> 0.9)!
-  recording_studio_mcp_ui (~> 0.13)!
+  recording_studio_mcp_ui (~> 0.14)!
   recording_studio_metrics (~> 0.11)!
   recording_studio_moveable (~> 6.1)!
   recording_studio_orderable (~> 0.12)!
@@ -733,9 +733,9 @@ CHECKSUMS
   recording_studio_api (1.27.0)
   recording_studio_cache (0.8.0)
   recording_studio_icons (0.5.0)
-  recording_studio_lists (0.19.1)
+  recording_studio_lists (0.20.0)
   recording_studio_logs (0.9.0)
-  recording_studio_mcp_ui (0.13.0)
+  recording_studio_mcp_ui (0.14.0)
   recording_studio_metrics (0.11.0)
   recording_studio_moveable (6.1.0)
   recording_studio_orderable (0.12.0)

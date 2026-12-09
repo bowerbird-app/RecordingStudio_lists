@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-09
+
+### Changed
+
+* MCP add-to-list uses the same markup and `recording-studio-lists--add-to-list` Stimulus controller as web. Card mode is a server-rendered `mcp` Stimulus value. The controller calls `window.mcpUI.callTool` for `list_lists`, `add_to_list`, `remove_from_list`, and `create_list`, then redraws from `list_lists`. `data-mcp-skip` sits on the component root and the menu panel. Declarative `data-mcp-*` picker markup and `RecordingStudioLists::AddToListMcp` are gone. Web mode is unchanged.
+
+### Upgrade notes
+
+- Pin `v0.20.0`. No database migration is required.
+- This is a breaking change for MCP-mode hosts. Register `recording-studio-lists--add-to-list` in the host widget bundle. Pin mcp_ui `>= 0.14.0`. Remove any use of `RecordingStudioLists::AddToListMcp`.
+- Web callers of `recording_studio_add_to_list` stay the same.
+- See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0200).
+
 ## [0.19.1] - 2026-12-09
 
 ### Fixed
@@ -732,7 +745,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.19.1...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.19.1...v0.20.0
 [0.19.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.19.0...v0.19.1
 [0.19.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.18.2...v0.19.0
 [0.18.2]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.18.1...v0.18.2

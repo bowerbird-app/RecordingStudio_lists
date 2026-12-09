@@ -4,13 +4,13 @@ module RecordingStudioLists
   module AddToListHelper
     include AddToListAccess
 
-    def add_to_list_choice(row, **)
-      AddToListChoice.html(self, row, **)
+    def add_to_list_choice(row)
+      AddToListChoice.html(self, row)
     end
 
     def recording_studio_add_to_list(recording = nil, **)
       options = checked_add_to_list_options(**)
-      return render_mcp_add_to_list(options) if AddToListMcp.mode(options[:mode]) == :mcp
+      return render_mcp_add_to_list(options) if add_to_list_mode(options[:mode]) == :mcp
 
       target = add_to_list_recording(recording)
       place = add_to_list_parent(options[:parent])
@@ -82,10 +82,53 @@ module RecordingStudioLists
       options
     end
 
+    def add_to_list_mode(value)
+      mode_name = value.to_s.to_sym
+      return mode_name if %i[web mcp].include?(mode_name)
+
+      raise ArgumentError, "mode must be :web or :mcp"
+    end
+
     def render_mcp_add_to_list(options)
-      locals = AddToListMcp.locals(options, region: "lists-#{next_add_to_list_sequence}")
-      locals[:trigger] = AddToListMcp::Icons.new(self).apply(locals[:trigger])
-      render("recording_studio_lists/add_to_list", **locals)
+      render("recording_studio_lists/add_to_list", **mcp_add_to_list_locals(options))
+    end
+
+    def mcp_add_to_list_locals(options)
+      {
+        trigger: AddToListTrigger.new(options).to_h,
+        rows: mcp_preview_rows(options[:rows]),
+        new_list_href: "#",
+        recording_id: nil,
+        return_to: nil,
+        mcp: true
+      }
+    end
+
+    def mcp_preview_rows(rows)
+      return [] if rows.nil?
+      raise ArgumentError, "rows must be a list" unless rows.is_a?(Array)
+
+      sequence = next_add_to_list_sequence
+      rows.map.with_index { |row, index| mcp_preview_row(row, sequence, index) }
+    end
+
+    def mcp_preview_row(row, sequence, index)
+      fields = row.to_h.symbolize_keys
+      contains = mcp_preview_contains(fields[:contains])
+      {
+        name: fields.fetch(:name).to_s,
+        add_url: "#",
+        remove_url: "#",
+        form_id: "add-to-list-#{sequence}-#{index}",
+        member: contains == true,
+        disabled: contains.nil?
+      }
+    end
+
+    def mcp_preview_contains(value)
+      return value if value == true || value == false || value.nil?
+
+      raise ArgumentError, "contains must be true, false, or nil"
     end
 
     def add_to_list_locals(target, place, options)
@@ -95,7 +138,8 @@ module RecordingStudioLists
         rows: add_to_list_rows(add_to_list_accessible_lists(place), target),
         new_list_href: add_to_list_new_href(target, return_path),
         recording_id: target.id,
-        return_to: return_path
+        return_to: return_path,
+        mcp: false
       }
     end
 

@@ -1,5 +1,25 @@
 # Migration Notes
 
+## Upgrading To 0.20.0
+
+No database migration is needed.
+
+### What Changed
+
+- `recording_studio_add_to_list(mode: :mcp)` renders the same menu as web.
+- Card mode is `data-recording-studio-lists--add-to-list-mcp-value` on that tree. The client does not sniff for mcp_ui to choose a path.
+- The controller talks to mcp_ui 0.14.0: wait for `window.mcpUI` or `mcp-ui:ready`, read `window.mcpUI.data().id`, and `await window.mcpUI.callTool(alias, payload, { applyRecord: false })`.
+- `data-mcp-skip` is on the component root and on the dropdown menu panel (`menu_attributes`). There are no other `data-mcp-*` attributes in this component.
+- `RecordingStudioLists::AddToListMcp` and its attribute constants are removed.
+- Web mode still posts to the lists routes. The card path does not fetch or post forms.
+
+### Upgrade Steps
+
+1. Pin lists `v0.20.0`.
+2. Pin mcp_ui `v0.14.0`.
+3. Register `recording-studio-lists--add-to-list` in the host widget bundle.
+4. Remove any references to `RecordingStudioLists::AddToListMcp` or the old `data-mcp-load` / `data-mcp-call` picker markup.
+
 ## Upgrading To 0.19.1
 
 No database migration is needed.
