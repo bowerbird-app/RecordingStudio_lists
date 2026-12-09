@@ -34,6 +34,10 @@ class AddToListCardTest < Minitest::Test
     assert_script("text")
   end
 
+  def test_card_uneditable_row_is_disabled_and_calls_nothing
+    assert_script("viewonly")
+  end
+
   private
 
   def assert_script(scenario)
@@ -368,7 +372,7 @@ class AddToListCardTest < Minitest::Test
             return { contains: false }
           }
           if (alias === "create_list") {
-            rows = [...rows, { id: "list-new", name: payload.name, contains: false }]
+            rows = [...rows, { id: "list-new", name: payload.name, contains: false, editable: true }]
             return { id: "list-new", name: payload.name }
           }
           throw new Error(`Unknown action: ${alias}`)
@@ -401,7 +405,12 @@ class AddToListCardTest < Minitest::Test
         return
       }
 
-      const records = [{ id: "list-1", name: "Launch coverage", contains: scenario === "remove" }]
+      const records = scenario === "viewonly"
+        ? [
+            { id: "list-1", name: "Launch coverage", contains: true, editable: true },
+            { id: "list-2", name: "View only", contains: true, editable: false }
+          ]
+        : [{ id: "list-1", name: "Launch coverage", contains: scenario === "remove", editable: true }]
       const calls = fakeUi(records)
       const controller = controllerFor(tree)
       if (scenario === "reject") {
@@ -417,6 +426,21 @@ class AddToListCardTest < Minitest::Test
 
       controller.connect()
       await flush()
+      if (scenario === "viewonly") {
+        const locked = [...tree.menu.querySelectorAll("[data-flat-pack-dropdown-item]")].find((item) => {
+          return item.textContent.includes("View only")
+        })
+        if (!locked || locked.disabled !== true) throw new Error("view-only row should be disabled")
+        if (locked.getAttribute("form")) throw new Error("view-only row should have no form")
+        const before = calls.length
+        const click = eventStub()
+        click.target = locked
+        controller.onMenuClick(click)
+        await flush()
+        if (calls.length !== before) throw new Error(`view-only click called ${aliases(calls.slice(before))}`)
+        console.log("ok")
+        return
+      }
       if (scenario === "text") {
         window.mcpUI.callTool = async (alias, payload, options) => {
           calls.push({ alias, payload, options })

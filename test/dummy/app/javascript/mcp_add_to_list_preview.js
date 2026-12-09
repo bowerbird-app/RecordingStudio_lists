@@ -3,8 +3,9 @@ if (document.querySelector("[data-recording-studio-lists--add-to-list-mcp-value=
   let records = empty
     ? []
     : [
-        { id: "list-saved", name: "Launch coverage", contains: true },
-        { id: "list-quiet", name: "Quiet shelf", contains: false }
+        { id: "list-saved", name: "Launch coverage", contains: true, editable: true },
+        { id: "list-quiet", name: "Quiet shelf", contains: false, editable: true },
+        { id: "list-locked", name: "View only", contains: true, editable: false }
       ]
 
   window.mcpUI = {
@@ -22,7 +23,7 @@ if (document.querySelector("[data-recording-studio-lists--add-to-list-mcp-value=
         return { contains: false }
       }
       if (alias === "create_list") {
-        const row = { id: `list-${records.length + 1}`, name: payload.name, contains: false }
+        const row = { id: `list-${records.length + 1}`, name: payload.name, contains: false, editable: true }
         records = [...records, row]
         return row
       }

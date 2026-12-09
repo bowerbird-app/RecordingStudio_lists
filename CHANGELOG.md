@@ -12,12 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 * MCP add-to-list uses the same markup and `recording-studio-lists--add-to-list` Stimulus controller as web. Card mode is a server-rendered `mcp` Stimulus value. The controller calls `window.mcpUI.callTool` for `list_lists`, `add_to_list`, `remove_from_list`, and `create_list`, then redraws from `list_lists`. `data-mcp-skip` sits on the component root and the menu panel. Declarative `data-mcp-*` picker markup and `RecordingStudioLists::AddToListMcp` are gone. Web mode is unchanged.
+* `list_lists` with `recording_id` adds `editable` on each list. It is true when AccessibleLists `:edit` includes that list, the same lookup add and remove already use. False means view only. The card paints those rows disabled and does not call add or remove. Leave `recording_id` out and `editable` is omitted.
 
 ### Upgrade notes
 
 - Pin `v0.20.0`. No database migration is required.
 - This is a breaking change for MCP-mode hosts. Register `recording-studio-lists--add-to-list` in the host widget bundle. Pin mcp_ui `>= 0.14.0`. Remove any use of `RecordingStudioLists::AddToListMcp`.
 - Web callers of `recording_studio_add_to_list` stay the same.
+- Card hosts should treat `editable: false` as an unpressable row. Do not infer view-only from `contains`.
 - See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0200).
 
 ## [0.19.1] - 2026-12-09

@@ -63,7 +63,9 @@ module RecordingStudioLists
           pagination = ::RecordingStudioApi::Services::PaginateResourceCollection.call(**pagination_args(parent))
           raise ::RecordingStudioApi::InvalidPaginationTokenError, pagination.error if pagination.failure?
 
-          body = pagination.value.response_body { |recordings, meta| collection(recordings, meta, recording) }
+          body = pagination.value.response_body { |recordings, meta|
+            collection(recordings, meta, recording, parent)
+          }
           { json: body }
         end
 
@@ -90,9 +92,9 @@ module RecordingStudioLists
           }
         end
 
-        def collection(recordings, meta, recording = nil)
+        def collection(recordings, meta, recording = nil, parent = nil)
           records = recordings.map { |row| ListResource.serialize(row, @context) }
-          records = membership_records(records, recording) if recording
+          records = membership_records(records, recording, parent) if recording
 
           {
             resource: @context.resource_name,
@@ -148,19 +150,25 @@ module RecordingStudioLists
           MembershipAnchor.new(parent.id, RecordingStudio.root_recording_id_for(parent))
         end
 
-        def membership_records(records, recording)
+        def membership_records(records, recording, parent)
           list_ids = records.map { |record| record[:id] || record["id"] }
           member_ids = RecordingStudio::Lists.member_list_ids(lists: list_ids, recording: recording)
-          records.map { |record| with_contains(record, member_ids) }
+          editable_ids = AccessibleLists.for(
+            actor: @context.actor, parent:, minimum_role: :edit
+          ).map { |list| list.id.to_s }
+          records.map { |record| with_membership(record, member_ids, editable_ids) }
         end
 
-        def with_contains(record, member_ids)
+        def with_membership(record, member_ids, editable_ids)
           id = (record[:id] || record["id"]).to_s
-          record.merge(contains_key(record) => member_ids.include?(id))
+          record.merge(
+            field_key(record, :contains) => member_ids.include?(id),
+            field_key(record, :editable) => editable_ids.include?(id)
+          )
         end
 
-        def contains_key(record)
-          record.keys.any? { |key| key.is_a?(Symbol) } ? :contains : "contains"
+        def field_key(record, name)
+          record.keys.any? { |key| key.is_a?(Symbol) } ? name : name.to_s
         end
       end
 

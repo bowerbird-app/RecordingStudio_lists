@@ -51,6 +51,11 @@ module RecordingStudioLists
           resolver: ->(*) {},
           include: true,
           openapi: { type: "boolean", description: ToolCopy::CONTAINS }
+        },
+        editable: {
+          resolver: ->(*) {},
+          include: true,
+          openapi: { type: "boolean", description: ToolCopy::EDITABLE }
         }
       }
     end

@@ -259,7 +259,7 @@ export default class extends Controller {
     const label = button.querySelector("span")
     const mark = button.querySelector("[data-recording-studio-lists--add-to-list-target='check']")
     const formId = `add-to-list-card-${record.id}`
-    const editable = record.contains === true || record.contains === false
+    const editable = record.editable === true
     if (label) label.textContent = record.name == null ? "" : String(record.name)
     if (record.contains) mark?.removeAttribute("hidden")
     else mark?.setAttribute("hidden", "")

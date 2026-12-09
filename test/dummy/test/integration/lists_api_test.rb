@@ -3,7 +3,7 @@
 require "test_helper"
 
 class ListsApiTest < ActionDispatch::IntegrationTest
-  RECORDING_FIELDS = %w[id type root_id parent_id created_at updated_at name description contains].freeze
+  RECORDING_FIELDS = %w[id type root_id parent_id created_at updated_at name description contains editable].freeze
 
   setup do
     @user = User.create!(
@@ -279,6 +279,7 @@ class ListsApiTest < ActionDispatch::IntegrationTest
         params: { parent_id: @root.id }
     assert_response :success
     assert(response.parsed_body.fetch("records").none? { |row| row.key?("contains") })
+    assert(response.parsed_body.fetch("records").none? { |row| row.key?("editable") })
 
     post "/recording_studio_api/api/v1/lists/#{@list.id}/actions/list_add",
          headers: json_headers(@edit_token),
@@ -291,10 +292,12 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     assert_equal true, rows.fetch(@list.id).fetch("contains")
     assert_equal false, rows.fetch(shelf.id).fetch("contains")
     rows.each_value { |row| assert_includes [true, false], row.fetch("contains") }
+    rows.each_value { |row| assert_equal true, row.fetch("editable") }
 
     get "/recording_studio_api/api/v1/lists/#{@list.id}", headers: json_headers(@edit_token)
     assert_response :success
     refute response.parsed_body.key?("contains")
+    refute response.parsed_body.key?("editable")
 
     get "/recording_studio_api/api/v1/lists",
         headers: json_headers(@edit_token),
@@ -343,6 +346,7 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     assert_equal true, rows.fetch(@list.id).fetch("contains")
     assert_equal false, rows.fetch(shelf.id).fetch("contains")
     rows.each_value { |row| assert_includes [true, false], row.fetch("contains") }
+    rows.each_value { |row| assert_equal false, row.fetch("editable") }
 
     post "/recording_studio_api/api/v1/lists/#{@list.id}/actions/list_add",
          headers: json_headers(@view_token),
@@ -351,12 +355,24 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test "index editable is true only for lists the actor can edit" do
+    shelf = RecordingStudio::Lists.create(parent: @root, name: "Shelf", actor: @user)
+    view_rows = list_rows(recording_id: @page.id, token: @view_token)
+    edit_rows = list_rows(recording_id: @page.id, token: @edit_token)
+
+    assert_equal false, view_rows.fetch(@list.id).fetch("editable")
+    assert_equal false, view_rows.fetch(shelf.id).fetch("editable")
+    assert_equal true, edit_rows.fetch(@list.id).fetch("editable")
+    assert_equal true, edit_rows.fetch(shelf.id).fetch("editable")
+  end
+
   test "generated openapi keeps list_items and list_addable as records and shows contains" do
     document = RecordingStudioApi.openapi_document(version: "v1")
     assert_records_only(document, "/recording_studio_api/api/v1/lists/{id}/actions/list_items")
 
     index = document.dig(:paths, "/recording_studio_api/api/v1/lists", "get")
     assert index_record_properties(index).key?("contains")
+    assert index_record_properties(index).key?("editable")
 
     register_operations_lists!
     operations = RecordingStudioApi.openapi_document(version: "v1", api: :operations)
@@ -373,6 +389,7 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     assert field
     refute field[:required] || field["required"]
     assert_includes field[:description] || field["description"], "contains"
+    assert_includes field[:description] || field["description"], "editable"
 
     show = RecordingStudioApi.lookup(
       api: :public,
@@ -392,6 +409,8 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     assert_includes names, "recording_id"
     contains = index_record_properties(index).fetch("contains")
     assert_includes contains["description"] || contains[:description], "recording_id"
+    editable = index_record_properties(index).fetch("editable")
+    assert_includes editable["description"] || editable[:description], "recording_id"
     refute_includes contains["description"] || contains[:description], "null"
     refute_equal true, contains["nullable"] || contains[:nullable]
     refute_equal true, contains["required"] || contains[:required]
@@ -689,7 +708,7 @@ class ListsApiTest < ActionDispatch::IntegrationTest
 
     items = schema_properties(schema_value(properties.fetch("records"), "items"))
     assert_equal %w[id type], items.keys.sort
-    %w[name description contains parent_id root_id created_at updated_at].each do |field|
+    %w[name description contains editable parent_id root_id created_at updated_at].each do |field|
       refute items.key?(field), "#{path} merged #{field} into a record row"
     end
   end

@@ -12,6 +12,7 @@ No database migration is needed.
 - `data-mcp-skip` is on the component root and on the dropdown menu panel (`menu_attributes`). There are no other `data-mcp-*` attributes in this component.
 - `RecordingStudioLists::AddToListMcp` and its attribute constants are removed.
 - Web mode still posts to the lists routes. The card path does not fetch or post forms.
+- `list_lists` with `recording_id` includes `editable` on each list. True means AccessibleLists `:edit` includes that list. False means view only. The card disables those rows and does not call add or remove.
 
 ### Upgrade Steps
 
