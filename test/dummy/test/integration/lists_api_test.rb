@@ -273,7 +273,6 @@ class ListsApiTest < ActionDispatch::IntegrationTest
 
   test "index recording_id sets contains and rejects a target add would reject" do
     shelf = RecordingStudio::Lists.create(parent: @root, name: "Shelf", actor: @user)
-    RecordingStudio::Lists.add(@list, @page, actor: @user)
 
     get "/recording_studio_api/api/v1/lists",
         headers: json_headers(@edit_token),
@@ -281,9 +280,17 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert(response.parsed_body.fetch("records").none? { |row| row.key?("contains") })
 
+    post "/recording_studio_api/api/v1/lists/#{@list.id}/actions/list_add",
+         headers: json_headers(@edit_token),
+         params: { recording_id: @page.id },
+         as: :json
+    assert_response :success
+    assert_equal true, response.parsed_body.fetch("contains")
+
     rows = list_rows(recording_id: @page.id)
     assert_equal true, rows.fetch(@list.id).fetch("contains")
     assert_equal false, rows.fetch(shelf.id).fetch("contains")
+    rows.each_value { |row| assert_includes [true, false], row.fetch("contains") }
 
     get "/recording_studio_api/api/v1/lists/#{@list.id}", headers: json_headers(@edit_token)
     assert_response :success
@@ -328,12 +335,20 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Resource was not found"
   end
 
-  test "index contains is null when the caller cannot change the lists" do
+  test "index contains is a boolean for a view-only list" do
+    shelf = RecordingStudio::Lists.create(parent: @root, name: "Shelf", actor: @user)
     RecordingStudio::Lists.add(@list, @page, actor: @user)
     rows = list_rows(recording_id: @page.id, token: @view_token)
 
-    assert rows.fetch(@list.id).key?("contains")
-    assert_nil rows.fetch(@list.id).fetch("contains")
+    assert_equal true, rows.fetch(@list.id).fetch("contains")
+    assert_equal false, rows.fetch(shelf.id).fetch("contains")
+    rows.each_value { |row| assert_includes [true, false], row.fetch("contains") }
+
+    post "/recording_studio_api/api/v1/lists/#{@list.id}/actions/list_add",
+         headers: json_headers(@view_token),
+         params: { recording_id: @page.id },
+         as: :json
+    assert_response :forbidden
   end
 
   test "generated openapi keeps list_items and list_addable as records and shows contains" do
@@ -377,6 +392,8 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     assert_includes names, "recording_id"
     contains = index_record_properties(index).fetch("contains")
     assert_includes contains["description"] || contains[:description], "recording_id"
+    refute_includes contains["description"] || contains[:description], "null"
+    refute_equal true, contains["nullable"] || contains[:nullable]
     refute_equal true, contains["required"] || contains[:required]
   end
 

@@ -17,8 +17,8 @@ module RecordingStudioLists
         #{PURPOSE} Lists the lists under one parent. parent_id is optional. Leave it blank to use the
         connected workspace. Pass parent_id, the id of the record that holds the lists, to list under
         a different parent. A list cannot be that parent. Pass recording_id to see which lists already
-        contain that record. contains is true when the record is on that list, false when it is not,
-        and null when you cannot change that list. Use that before add_to_list or remove_from_list.
+        contain that record. contains is true when the record is on that list and false when it is not.
+        Use that before add_to_list or remove_from_list.
         Use this to pick a list before show_list, update_list, delete_list, add_to_list, or list_list_members.
       TEXT
 
@@ -109,7 +109,7 @@ module RecordingStudioLists
 
       OUTPUTS = {
         "list_lists" => "The lists under that parent, or under the connected workspace when parent_id is blank. " \
-                        "When recording_id is set, each list includes contains.",
+                        "When recording_id is set, each list includes contains as true or false.",
         "show_list" => "The list for that id.",
         "create_list" => "The created list.",
         "update_list" => "The updated list.",

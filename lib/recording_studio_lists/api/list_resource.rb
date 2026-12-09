@@ -63,7 +63,7 @@ module RecordingStudioLists
           pagination = ::RecordingStudioApi::Services::PaginateResourceCollection.call(**pagination_args(parent))
           raise ::RecordingStudioApi::InvalidPaginationTokenError, pagination.error if pagination.failure?
 
-          body = pagination.value.response_body { |recordings, meta| collection(recordings, meta, parent, recording) }
+          body = pagination.value.response_body { |recordings, meta| collection(recordings, meta, recording) }
           { json: body }
         end
 
@@ -90,9 +90,9 @@ module RecordingStudioLists
           }
         end
 
-        def collection(recordings, meta, parent = nil, recording = nil)
+        def collection(recordings, meta, recording = nil)
           records = recordings.map { |row| ListResource.serialize(row, @context) }
-          records = membership_records(records, parent, recording) if recording
+          records = membership_records(records, recording) if recording
 
           {
             resource: @context.resource_name,
@@ -148,17 +148,15 @@ module RecordingStudioLists
           MembershipAnchor.new(parent.id, RecordingStudio.root_recording_id_for(parent))
         end
 
-        def membership_records(records, parent, recording)
-          editable = AccessibleLists.for(actor: @context.actor, parent:, minimum_role: :edit)
-          member_ids = RecordingStudio::Lists.member_list_ids(lists: editable, recording: recording)
-          editable_ids = editable.to_set { |list| list.id.to_s }
-          records.map { |record| with_contains(record, editable_ids, member_ids) }
+        def membership_records(records, recording)
+          list_ids = records.map { |record| record[:id] || record["id"] }
+          member_ids = RecordingStudio::Lists.member_list_ids(lists: list_ids, recording: recording)
+          records.map { |record| with_contains(record, member_ids) }
         end
 
-        def with_contains(record, editable_ids, member_ids)
+        def with_contains(record, member_ids)
           id = (record[:id] || record["id"]).to_s
-          value = editable_ids.include?(id) ? member_ids.include?(id) : nil
-          record.merge(contains_key(record) => value)
+          record.merge(contains_key(record) => member_ids.include?(id))
         end
 
         def contains_key(record)

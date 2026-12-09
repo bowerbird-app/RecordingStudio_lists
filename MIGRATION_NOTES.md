@@ -1,5 +1,19 @@
 # Migration Notes
 
+## Upgrading To 0.19.1
+
+No database migration is needed.
+
+### What Changed
+
+- `list_lists` with `recording_id` returns `contains` as true or false on every list in the response. It is no longer null when the caller can view the list but cannot change it.
+- Add and remove still require `:edit`. A view-only row still has no add or remove call.
+- MCP create-list sets `data-mcp-reset-on-success` on the create form. mcp_ui has not shipped that attribute yet. Web mode is unchanged.
+
+### Upgrade Steps
+
+Pin `v0.19.1`. No migration is required. Clients that read `contains` null as view-only should treat membership as a boolean.
+
 ## Upgrading To 0.19.0
 
 No database migration is needed.

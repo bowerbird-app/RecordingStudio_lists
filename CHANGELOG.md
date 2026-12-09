@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-12-09
+
+### Fixed
+
+* `list_lists` with `recording_id` returns `contains` as true or false on every list, including lists the caller can view but cannot change. mcp_ui pressed state reads that boolean after a `list_lists` refresh, so a check stays after `add_to_list`. Add and remove still require `:edit`. A view-only row still has no add or remove call.
+* MCP create-list sets `data-mcp-reset-on-success` on the create form so mcp_ui can clear the name field and close the "+ List" details after a successful create. mcp_ui has not shipped that attribute yet. Web mode is unchanged.
+
+### Upgrade notes
+
+- Pin `v0.19.1`. No database migration is required.
+- Clients that treated `contains` null as "view only" should use a real boolean for membership and keep relying on a missing add or remove call for a view-only row.
+- See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0191).
+
 ## [0.19.0] - 2026-12-08
 
 ### Added
@@ -719,7 +732,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.19.1...HEAD
+[0.19.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.19.0...v0.19.1
 [0.19.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.18.2...v0.19.0
 [0.18.2]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.18.1...v0.18.2
 [0.18.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.18.0...v0.18.1
