@@ -119,6 +119,12 @@ class Node {
     return this.parentNode && this.parentNode.nodeType === 1 ? this.parentNode : null
   }
 
+  get nextSibling() {
+    if (!this.parentNode) return null
+    const index = this.parentNode.children.indexOf(this)
+    return index === -1 ? null : this.parentNode.children[index + 1] || null
+  }
+
   get textContent() {
     if (this.nodeType === 3) return this._text
     if (this.children.length) return this.children.map((child) => child.textContent).join("")
@@ -175,7 +181,7 @@ class Node {
   }
 
   appendChild(child) {
-    if (child.parentNode) child.parentNode.removeChild(child)
+    detach(child)
     child.parentNode = this
     this.children.push(child)
     return child
@@ -186,13 +192,15 @@ class Node {
   }
 
   removeChild(child) {
+    const active = globalThis.document?.activeElement === child
     this.children = this.children.filter((node) => node !== child)
     child.parentNode = null
+    if (active) blurRemoved(child, this)
     return child
   }
 
   insertBefore(child, ref) {
-    if (child.parentNode) child.parentNode.removeChild(child)
+    detach(child)
     child.parentNode = this
     const index = this.children.indexOf(ref)
     if (index === -1) this.children.push(child)
@@ -249,7 +257,7 @@ class Node {
     return false
   }
 
-  addEventListener(type, fn) {
+  addEventListener(type, fn, _options) {
     this.listeners[type] = this.listeners[type] || []
     this.listeners[type].push(fn)
   }
@@ -258,7 +266,29 @@ class Node {
     this.listeners[type] = (this.listeners[type] || []).filter((listener) => listener !== fn)
   }
 
-  focus() {}
+  dispatchEvent(event) {
+    event.target = event.target || this
+    ;(this.listeners[event.type] || []).forEach((fn) => fn(event))
+    if (event.bubbles && this.parentNode) this.parentNode.dispatchEvent(event)
+    return true
+  }
+
+  focus() {
+    if (globalThis.document) globalThis.document.activeElement = this
+  }
+}
+
+function detach(node) {
+  if (!node.parentNode) return
+  node.parentNode.children = node.parentNode.children.filter((child) => child !== node)
+  node.parentNode = null
+}
+
+function blurRemoved(node, parent) {
+  const doc = globalThis.document
+  if (doc) doc.activeElement = doc.body
+  const event = { type: "focusout", target: node, relatedTarget: null, bubbles: true }
+  parent?.dispatchEvent(event)
 }
 
 function collect(node, selector, found, first) {
@@ -273,13 +303,27 @@ function collect(node, selector, found, first) {
 }
 
 function matchSelector(node, selector) {
+  if (selector.includes(",")) {
+    return selector.split(",").some((part) => matchSelector(node, part.trim()))
+  }
   if (selector.startsWith("#")) return node.attrs.id === selector.slice(1)
+  if (selector === "button:not([disabled])") {
+    return node.tagName === "BUTTON" && !node.disabled && !node.hasAttribute("disabled")
+  }
   if (!selector.includes("[")) return node.tagName === selector.toUpperCase()
   const parts = selector.split("]").filter(Boolean).map((part) => part.replace(/^\[/, ""))
   return parts.every((part) => {
     const match = part.match(/^([^=]+)(?:=['"]([^'"]*)['"])?/)
     if (!match) return false
-    const value = node.getAttribute(match[1])
+    const name = match[1]
+    if (name.startsWith("data-") && node.dataset) {
+      const key = name.slice(5).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())
+      if (Object.prototype.hasOwnProperty.call(node.dataset, key)) {
+        if (match[2] === undefined) return true
+        return String(node.dataset[key]) === match[2]
+      }
+    }
+    const value = node.getAttribute(name)
     if (value == null) return false
     if (match[2] === undefined) return true
     return value === match[2]
@@ -307,7 +351,6 @@ function text(value) {
 
 function templateWith(button) {
   const form = el("form", { id: "add-to-list-new-row", class: "hidden" })
-  const check = el("svg", { "data-recording-studio-lists--add-to-list-target": "check" })
   const cloneButton = button.cloneNode(true)
   const template = el("template", { "data-recording-studio-lists--add-to-list-target": "row" })
   template.content = el("fragment", {}, [form.cloneNode(true), cloneButton])
@@ -318,6 +361,7 @@ function templateWith(button) {
 function lockedTemplate() {
   const button = el("button", {
     "data-flat-pack-dropdown-item": "",
+    "data-flat-pack-dropdown-keep-open": "",
     disabled: "",
     class: "opacity-50 cursor-not-allowed"
   }, [
@@ -331,9 +375,27 @@ function lockedTemplate() {
   return template
 }
 
+function previewRow(listId, name, { contains = false } = {}) {
+  const check = el("svg", { "data-recording-studio-lists--add-to-list-target": "check" })
+  if (!contains) {
+    check.setAttribute("hidden", "")
+    check.hidden = true
+  }
+  const button = el("button", {
+    "data-flat-pack-dropdown-item": "",
+    "data-flat-pack-dropdown-keep-open": ""
+  }, [check, el("span", {}, [name])])
+  button.dataset.listId = listId
+  return button
+}
+
 function card(id, recordingId) {
   const check = el("svg", { "data-recording-studio-lists--add-to-list-target": "check" })
-  const rowButton = el("button", { "data-flat-pack-dropdown-item": "", form: "add-to-list-new-row" }, [
+  const rowButton = el("button", {
+    "data-flat-pack-dropdown-item": "",
+    "data-flat-pack-dropdown-keep-open": "",
+    form: "add-to-list-new-row"
+  }, [
     check,
     el("span", {}, ["Name"])
   ])
@@ -401,7 +463,7 @@ async function main() {
     body,
     documentElement: el("html"),
     readyState: "complete",
-    activeElement: null,
+    activeElement: body,
     listeners: {},
     addEventListener(type, fn) {
       this.listeners[type] = this.listeners[type] || []
@@ -443,7 +505,9 @@ async function main() {
 
   const lists = {
     "rec-a": [{ id: "list-a", name: "Alpha shelf", contains: false, editable: true }],
-    "rec-b": [{ id: "list-b", name: "Bravo shelf", contains: false, editable: true }]
+    "rec-b": [{ id: "list-b", name: "Bravo shelf", contains: false, editable: true }],
+    "rec-stay": [{ id: "list-stay", name: "Stay shelf", contains: true, editable: true }],
+    "rec-add": [{ id: "list-add", name: "Add shelf", contains: false, editable: true }]
   }
   const calls = []
   globalThis.window.mcpUI = {
@@ -452,6 +516,13 @@ async function main() {
     start() { return Promise.resolve() },
     async callTool(alias, payload) {
       calls.push({ alias, payload })
+      if (alias === "add_to_list") {
+        const rows = lists[payload.recording_id] || []
+        lists[payload.recording_id] = rows.map((row) => (
+          row.id === payload.id ? { ...row, contains: true } : row
+        ))
+        return { contains: true }
+      }
       if (alias !== "list_lists") throw new Error(`unexpected ${alias}`)
       return { records: lists[payload.recording_id] }
     }
@@ -554,6 +625,66 @@ async function main() {
   if (second.menu.textContent.includes("Alpha shelf")) throw new Error("second menu received the first card's lists")
   if (JSON.stringify(calls.map((call) => call.payload.recording_id)) !== JSON.stringify(["rec-a", "rec-b"])) {
     throw new Error(`two-card calls: ${JSON.stringify(calls)}`)
+  }
+
+  function listRow(menu, name) {
+    return [...menu.querySelectorAll("[data-flat-pack-dropdown-item]")].find((item) => {
+      return item.textContent.includes(name)
+    })
+  }
+
+  function assertMenuOpen(card, label) {
+    if (card.trigger.getAttribute("aria-expanded") !== "true") {
+      throw new Error(`${label}: aria-expanded is ${card.trigger.getAttribute("aria-expanded")}`)
+    }
+    if (card.menu.classList.contains("hidden")) throw new Error(`${label}: panel hidden`)
+    if (card.dropdown._dropdown.isOpen !== true) throw new Error(`${label}: dropdown closed`)
+  }
+
+  function assertRowState(item, { checked, enabled }) {
+    if (!item) throw new Error("missing list row")
+    if (Boolean(item.disabled) === enabled) throw new Error(`row enabled=${!item.disabled}`)
+    if ((item.getAttribute("form") || "") === "" && enabled) throw new Error("editable row missing form")
+    const mark = item.querySelector("[data-recording-studio-lists--add-to-list-target='check']")
+    if (checked && mark?.hasAttribute("hidden")) throw new Error("row should be checked")
+    if (!checked && !mark?.hasAttribute("hidden")) throw new Error("row should not be checked")
+  }
+
+  const staying = card("add-to-list-menu-stay", "rec-stay")
+  staying.menu.insertBefore(previewRow("list-stay", "Stay shelf"), staying.menu.children[0])
+  body.appendChild(staying.root)
+  body.appendChild(staying.menu)
+  bindAddToList(staying)
+  bindDropdown(staying, { menuAlreadyInBody: true })
+  clickHeart(staying)
+  const focusedStay = listRow(staying.menu, "Stay shelf")
+  focusedStay.focus()
+  await flush()
+  assertMenuOpen(staying, "after list_lists refresh")
+  const stayRow = listRow(staying.menu, "Stay shelf")
+  if (stayRow !== focusedStay) throw new Error("refresh replaced the focused list row")
+  assertRowState(stayRow, { checked: true, enabled: true })
+  if (documentStub.activeElement !== stayRow) throw new Error("refresh dropped focus")
+
+  const adding = card("add-to-list-menu-add", "rec-add")
+  adding.menu.insertBefore(previewRow("list-add", "Add shelf"), adding.menu.children[0])
+  body.appendChild(adding.root)
+  body.appendChild(adding.menu)
+  bindAddToList(adding)
+  bindDropdown(adding, { menuAlreadyInBody: true })
+  clickHeart(adding)
+  await flush()
+  assertMenuOpen(adding, "add card after open refresh")
+  const addRow = listRow(adding.menu, "Add shelf")
+  addRow.focus()
+  const addClick = clickEvent(addRow)
+  adding.dropdown._addToList.onMenuClick(addClick)
+  await flush()
+  assertMenuOpen(adding, "after add_to_list refresh")
+  assertRowState(listRow(adding.menu, "Add shelf"), { checked: true, enabled: true })
+  if (documentStub.activeElement !== addRow) throw new Error("add refresh dropped focus")
+  if (!calls.some((call) => call.alias === "add_to_list" && call.payload.id === "list-add")) {
+    throw new Error(`add was not called: ${JSON.stringify(calls)}`)
   }
 
   console.log("ok")

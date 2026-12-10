@@ -290,23 +290,108 @@ export default class extends Controller {
   }
 
   paintLists(records) {
-    this.rowItems().forEach((item) => item.remove())
-    this.membershipForms().forEach((form) => form.remove())
-    records.forEach((record) => this.paintList(record))
-    const empty = records.length === 0
+    const rows = records || []
+    const signature = this.listsSignature(rows)
+    if (signature === this.paintedSignature) return
+
+    const focused = this.focusedRow()
+    const items = new Map()
+    this.rowItems().forEach((item) => {
+      const id = this.listIdFrom(item)
+      if (id) items.set(id, item)
+      else item.remove()
+    })
+
+    const keep = new Set(rows.map((record) => String(record.id)))
+    items.forEach((item, id) => {
+      if (keep.has(id)) return
+      this.membershipFormFor(item)?.remove()
+      item.remove()
+      items.delete(id)
+    })
+
+    rows.forEach((record) => {
+      const id = String(record.id)
+      const item = items.get(id)
+      if (item) this.updateList(item, record)
+      else items.set(id, this.insertPaintedList(record))
+    })
+
+    this.orderListRows(rows.map((record) => items.get(String(record.id))))
+    const empty = rows.length === 0
     if (this.emptyMessage) this.emptyMessage.hidden = !empty
     this.divider?.classList.toggle("hidden", empty)
-    this.syncTrigger(records.some((record) => record.contains === true))
+    this.syncTrigger(rows.some((record) => record.contains === true))
+    this.paintedSignature = signature
+    if (focused && this.menu.contains(focused)) focused.focus()
   }
 
-  paintList(record) {
+  listsSignature(records) {
+    return records.map((record) => [
+      record.id,
+      record.name == null ? "" : String(record.name),
+      record.contains === true ? "1" : "0",
+      record.editable === true ? "1" : "0"
+    ].join("\t")).join("\n")
+  }
+
+  listIdFrom(item) {
+    const id = item.dataset.listId
+    return id ? String(id) : ""
+  }
+
+  focusedRow() {
+    const active = document.activeElement
+    if (!active || !this.menu?.contains(active)) return null
+    return active.closest("[data-flat-pack-dropdown-item]")
+  }
+
+  membershipFormFor(item) {
+    const id = item.getAttribute("form")
+    return id ? document.getElementById(id) : null
+  }
+
+  orderListRows(items) {
+    const anchor = this.emptyMessage || this.divider || this.revealButton
+    const parent = anchor.parentElement
+    items.forEach((item) => {
+      if (item.nextSibling !== anchor) parent.insertBefore(item, anchor)
+    })
+  }
+
+  insertPaintedList(record) {
     const editable = record.editable === true
     const fragment = (editable ? this.rowTarget : this.lockedTarget).content.cloneNode(true)
     const form = fragment.querySelector("form")
     const button = fragment.querySelector("[data-flat-pack-dropdown-item]")
+    this.applyListState(button, form, record)
+    if (editable && form) this.element.append(form)
+    else form?.remove()
+    const anchor = this.emptyMessage || this.divider || this.revealButton
+    anchor.parentElement.insertBefore(button, anchor)
+    return button
+  }
+
+  updateList(button, record) {
+    const editable = record.editable === true
+    let form = this.membershipFormFor(button)
+    if (editable && !form) {
+      const fragment = this.rowTarget.content.cloneNode(true)
+      form = fragment.querySelector("form")
+      if (form) this.element.append(form)
+    }
+    if (!editable && form) {
+      form.remove()
+      form = null
+    }
+    this.applyListState(button, form, record)
+  }
+
+  applyListState(button, form, record) {
+    const editable = record.editable === true
+    const formId = `add-to-list-card-${record.id}`
     const label = button.querySelector("span")
     const mark = button.querySelector("[data-recording-studio-lists--add-to-list-target='check']")
-    const formId = `add-to-list-card-${record.id}`
     if (label) label.textContent = record.name == null ? "" : String(record.name)
     if (record.contains) mark?.removeAttribute("hidden")
     else mark?.setAttribute("hidden", "")
@@ -314,14 +399,15 @@ export default class extends Controller {
     if (editable && form) {
       form.id = formId
       button.setAttribute("form", formId)
-      this.element.append(form)
+      button.disabled = false
+      button.removeAttribute("disabled")
+      button.classList.remove("opacity-50", "cursor-not-allowed")
     } else {
-      form?.remove()
       button.removeAttribute("form")
       button.disabled = true
+      button.setAttribute("disabled", "")
+      button.classList.add("opacity-50", "cursor-not-allowed")
     }
-    const anchor = this.emptyMessage || this.divider || this.revealButton
-    anchor.parentElement.insertBefore(button, this.emptyMessage || this.divider || this.revealButton)
   }
 
   syncTrigger(on) {
