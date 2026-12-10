@@ -271,7 +271,10 @@ export default class extends Controller {
   recordingId() {
     const written = this.recordingIdValue
     if (written && written !== "$record.id") return written
-    return window.mcpUI?.data()?.id
+    const data = window.mcpUI?.data?.()
+    const listed = data?.list_recording_id
+    if (typeof listed === "string" && listed !== "") return listed
+    return data?.id
   }
 
   watchDropdown() {

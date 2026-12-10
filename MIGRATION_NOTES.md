@@ -1,5 +1,18 @@
 # Migration Notes
 
+## Upgrading To 0.21.1
+
+No database migration is needed.
+
+### What Changed
+
+- Card add-to-list uses `window.mcpUI.data().list_recording_id` when that is a non-empty string, then `window.mcpUI.data().id`, then the Stimulus recording id when it is not `$record.id`.
+- Host gems may send optional `list_recording_id` on the widget payload when the card's `id` is not the recording a list should hold.
+
+### Upgrade Steps
+
+Pin `v0.21.1`. No migration is required. Web callers stay the same. Hosts must regenerate the widget bundle (`bin/rails recording_studio_mcp_ui:widgets:entrypoint`, then esbuild).
+
 ## Upgrading To 0.21.0
 
 No database migration is needed.

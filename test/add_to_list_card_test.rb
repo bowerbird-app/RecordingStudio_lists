@@ -90,6 +90,18 @@ class AddToListCardTest < Minitest::Test
     assert_script("strict")
   end
 
+  def test_card_uses_list_recording_id_when_present
+    assert_script("listedid")
+  end
+
+  def test_card_falls_back_to_id_when_list_recording_id_is_missing_or_empty
+    assert_script("fallbackid")
+  end
+
+  def test_card_list_add_and_remove_send_the_same_recording_id
+    assert_script("sharedid")
+  end
+
   private
 
   def assert_script(scenario)
@@ -559,6 +571,65 @@ class AddToListCardTest < Minitest::Test
         if (!tree.loading.hidden) throw new Error("preloaded lists must not show loading")
         finishList()
         await flush()
+        console.log("ok")
+        return
+      }
+
+      if (scenario === "listedid") {
+        const calls = fakeUi([{ id: "list-1", name: "Launch coverage", contains: false, editable: true }])
+        window.mcpUI.data = () => ({ id: "rec-1", list_recording_id: "rec-listed" })
+        const controller = controllerFor(tree)
+        controller.recordingIdValue = "$record.id"
+        controller.connect()
+        await flush()
+        if (calls[0].payload.recording_id !== "rec-listed") {
+          throw new Error(`list_lists used ${calls[0].payload.recording_id}`)
+        }
+        console.log("ok")
+        return
+      }
+
+      if (scenario === "fallbackid") {
+        const missing = fakeUi([{ id: "list-1", name: "Launch coverage", contains: false, editable: true }])
+        window.mcpUI.data = () => ({ id: "rec-1" })
+        const controller = controllerFor(tree)
+        controller.recordingIdValue = "$record.id"
+        controller.connect()
+        await flush()
+        if (missing[0].payload.recording_id !== "rec-1") {
+          throw new Error(`missing list_recording_id used ${missing[0].payload.recording_id}`)
+        }
+        window.mcpUI.data = () => ({ id: "rec-1", list_recording_id: "" })
+        await controller.refreshLists()
+        if (missing[1].payload.recording_id !== "rec-1") {
+          throw new Error(`empty list_recording_id used ${missing[1].payload.recording_id}`)
+        }
+        console.log("ok")
+        return
+      }
+
+      if (scenario === "sharedid") {
+        const calls = fakeUi([{ id: "list-1", name: "Launch coverage", contains: false, editable: true }])
+        window.mcpUI.data = () => ({ id: "rec-1", list_recording_id: "rec-listed" })
+        const controller = controllerFor(tree)
+        controller.recordingIdValue = "$record.id"
+        controller.connect()
+        await controller.onMenuOpen()
+        await flush()
+        const item = tree.menu.querySelector("[data-flat-pack-dropdown-item][form]")
+        item.dataset.listId = "list-1"
+        await controller.toggle(eventStub(), item)
+        await controller.toggle(eventStub(), item)
+        const sent = calls.filter((call) => {
+          return call.alias === "list_lists" || call.alias === "add_to_list" || call.alias === "remove_from_list"
+        })
+        if (!sent.some((call) => call.alias === "list_lists")) throw new Error("missing list_lists")
+        if (!sent.some((call) => call.alias === "add_to_list")) throw new Error("missing add_to_list")
+        if (!sent.some((call) => call.alias === "remove_from_list")) throw new Error("missing remove_from_list")
+        const ids = [...new Set(sent.map((call) => call.payload.recording_id))]
+        if (JSON.stringify(ids) !== JSON.stringify(["rec-listed"])) {
+          throw new Error(`recording ids ${JSON.stringify(sent.map((call) => [call.alias, call.payload.recording_id]))}`)
+        }
         console.log("ok")
         return
       }
