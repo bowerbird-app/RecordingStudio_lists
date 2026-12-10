@@ -1,5 +1,18 @@
 # Migration Notes
 
+## Upgrading To 0.21.0
+
+No database migration is needed.
+
+### What Changed
+
+- Removing a record that is not on the list is rejected (`RecordingStudio::Lists::NotOnList`, "That isn't on this list.").
+- A successful remove still returns `contains: false`.
+
+### Upgrade Steps
+
+Pin `v0.21.0`. No migration is required. Web callers stay the same. Callers must handle `RecordingStudio::Lists::NotOnList`. A missing member is no longer success.
+
 ## Upgrading To 0.20.4
 
 No database migration is needed.

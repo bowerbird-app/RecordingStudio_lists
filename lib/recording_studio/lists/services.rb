@@ -213,13 +213,16 @@ module RecordingStudio
           target = require_target(@target)
           return target if target.is_a?(RESULT)
 
-          destroy_membership(list, target)
+          removed = destroy_membership(list, target)
+          return removed if removed.is_a?(RESULT)
+
           success(target)
         end
 
         private
 
         def destroy_membership(list, target)
+          child = nil
           RecordingStudio::Recording.transaction do
             lock_list!(list)
             child = list_item_recordings(list).find do |item|
@@ -227,6 +230,7 @@ module RecordingStudio
             end
             child&.destroy!
           end
+          halt(NotOnList.new) unless child
         end
       end
 

@@ -52,6 +52,7 @@ en:
         list_item_target: "That can't go on a list."
         parent_not_allowed: "Lists can't be created here."
         choose_place: "Choose a place for this list first."
+        not_on_list: "That isn't on this list."
       js:
         blank_name: "Name can't be blank."
         save_failed: "That didn't save. Try again."

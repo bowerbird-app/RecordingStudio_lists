@@ -25,6 +25,12 @@ module RecordingStudio
       end
     end
 
+    class NotOnList < Error
+      def initialize(message = "That isn't on this list.")
+        super
+      end
+    end
+
     class DifferentRoot < Error
       def initialize(message = "That lives somewhere else.")
         super

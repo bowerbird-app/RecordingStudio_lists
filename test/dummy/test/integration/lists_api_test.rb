@@ -484,6 +484,14 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_includes response.body, "Pick something to add."
 
+    post "/recording_studio_api/api/v1/lists/#{@list.id}/actions/list_remove",
+         headers: json_headers(@edit_token),
+         params: { recording_id: @page.id },
+         as: :json
+    assert_response :unprocessable_entity
+    assert_includes response.body, "That isn't on this list."
+    assert_empty RecordingStudio::Lists.items(@list)
+
     item = RecordingStudio::Lists.add(@list, @page, actor: @user)
     child = @list.child_recordings.find { |recording| recording.recordable.item_recording_id == item.id }
     post "/recording_studio_api/api/v1/lists/#{@list.id}/actions/list_add",

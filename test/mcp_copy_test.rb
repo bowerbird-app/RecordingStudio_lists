@@ -73,7 +73,10 @@ class McpCopyTest < Minitest::Test
     assert_equal :list_add, add[:action]
     refute add.key?(:operation)
     assert_includes add[:output], "contains true"
-    assert_includes fake.tools.fetch("remove_from_list")[:output], "contains false"
+    remove = fake.tools.fetch("remove_from_list")
+    assert_includes remove[:output], "contains false"
+    assert_includes remove[:output], "rejected"
+    refute_includes remove[:description], "still succeeds"
     members = fake.tools.fetch("list_list_members")
     assert_equal :list_items, members[:action]
     refute fake.tools.key?("list_addable")

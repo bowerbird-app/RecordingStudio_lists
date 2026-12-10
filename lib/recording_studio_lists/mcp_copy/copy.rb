@@ -58,7 +58,7 @@ module RecordingStudioLists
         #{PURPOSE} Removes one record from this list. The record stays in the workspace. Use this
         instead of delete_list when the list should remain. Call list_lists with recording_id to see
         contains before you remove. Take recording_id from list_list_members.
-        If that record is not on the list, the call still succeeds. The list must already exist.
+        The call is rejected when that record is not on the list. The list must already exist.
         The list includes contains false.
       TEXT
 
@@ -115,7 +115,8 @@ module RecordingStudioLists
         "update_list" => "The updated list.",
         "delete_list" => "The list as it was, with deleted true.",
         "add_to_list" => "The list after the record is added, with contains true.",
-        "remove_from_list" => "The list after the record is removed, with contains false.",
+        "remove_from_list" => "The list after the record is removed, with contains false. " \
+                              "A record that is not on the list is rejected.",
         "list_list_members" => "The records on the list."
       }.freeze
     end
