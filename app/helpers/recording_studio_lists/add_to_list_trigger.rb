@@ -35,7 +35,6 @@ module RecordingStudioLists
       attributes = { type: "button" }
       attributes[:aria] = { label: RecordingStudio.t("recording_studio.lists.add_to_list.trigger") } if text.blank?
       attributes[:aria] = (attributes[:aria] || {}).merge(pressed: @pressed) if @mcp
-      attributes[:data] = { mcp_skip: "" } if @mcp
       attributes
     end
 

@@ -48,7 +48,8 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
       assert_match(/\Aadd-to-list-menu-\d+\z/, menu_id)
       assert root.key?("data-mcp-skip")
       trigger = root.at_css("button.fp-hit-target")
-      assert trigger.key?("data-mcp-skip")
+      refute trigger.key?("data-mcp-skip")
+      assert_includes trigger["data-action"].to_s, "click->flat-pack--button-dropdown#toggle"
       menu = root.at_css("[data-recording-studio-lists--add-to-list-target='menu']")
       assert_equal menu_id, menu["id"]
       assert menu.key?("data-mcp-skip")

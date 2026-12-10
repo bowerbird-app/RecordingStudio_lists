@@ -16,7 +16,18 @@ export default class extends Controller {
   }
 
   connect() {
-    this.menu = this.menuIdValue ? document.getElementById(this.menuIdValue) : null
+    this.bindMenu()
+    if (this.mcpValue) this.watchDropdown()
+  }
+
+  bindMenu() {
+    const found = this.menuIdValue ? document.getElementById(this.menuIdValue) : null
+    if (found === this.menu && this.menu) return
+    this.menu?.removeEventListener("click", this.boundMenuClick, true)
+    this.revealButton?.removeEventListener("click", this.boundReveal)
+    this.createForm?.removeEventListener("submit", this.boundCreate)
+    this.nameInput?.removeEventListener("input", this.boundClearError)
+    this.menu = found
     if (!this.menu) return
     this.revealButton = this.menu.querySelector("[data-recording-studio-lists--add-to-list-target='reveal']")
     this.createPanel = this.menu.querySelector("[data-recording-studio-lists--add-to-list-target='create-panel']")
@@ -29,12 +40,10 @@ export default class extends Controller {
     this.boundCreate = (event) => this.create(event)
     this.boundClearError = () => this.clearError()
     this.boundMenuClick = (event) => this.onMenuClick(event)
-
     this.revealButton?.addEventListener("click", this.boundReveal)
     this.createForm?.addEventListener("submit", this.boundCreate)
     this.nameInput?.addEventListener("input", this.boundClearError)
-    this.menu?.addEventListener("click", this.boundMenuClick, true)
-    if (this.mcpValue) this.watchDropdown()
+    this.menu.addEventListener("click", this.boundMenuClick, true)
   }
 
   disconnect() {
@@ -217,7 +226,9 @@ export default class extends Controller {
   }
 
   recordingId() {
-    return this.recordingIdValue || window.mcpUI.data()?.id
+    const written = this.recordingIdValue
+    if (written && written !== "$record.id") return written
+    return window.mcpUI?.data()?.id
   }
 
   watchDropdown() {
@@ -232,6 +243,7 @@ export default class extends Controller {
 
   onMenuOpen() {
     if (!this.mcpValue) return
+    this.bindMenu()
     this.prepareCard()
   }
 

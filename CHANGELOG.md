@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-* MCP add-to-list binds each heart to its own menu by a unique panel id written in the partial and resolved with `document.getElementById`. That lookup still works after FlatPack moves the panel to `document.body` on open, which Stimulus `menu` targets cannot see. Lists load when the dropdown opens, not in `connect()`. The partial writes `data-recording-studio-lists--add-to-list-recording-id-value` from the kit `$record.id` (web still uses the recording id). `data-mcp-skip` is also on the FlatPack trigger. MCP "New list" is a button, not `href="#"`. The heart still opens through FlatPack's own dropdown toggle.
+* MCP add-to-list binds each heart to its own menu by a unique panel id written in the partial and resolved with `document.getElementById`. That lookup still works after FlatPack moves the panel to `document.body` on open. Lists load when the dropdown opens, not in `connect()`. The kit still writes `data-recording-studio-lists--add-to-list-recording-id-value="$record.id"`. The controller sends `window.mcpUI.data().id` for that placeholder, not the literal string. `data-mcp-skip` stays on the component root and the menu panel, not on the FlatPack trigger. MCP UI documents skip on those two nodes so boot ignores bind and document click delegation. Skip does not call `preventDefault`, and skip on the trigger is not required for FlatPack's toggle. MCP "New list" is a button, not `href="#"`.
 
 ### Upgrade notes
 

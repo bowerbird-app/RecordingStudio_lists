@@ -4,8 +4,9 @@ const vm = require("node:vm")
 
 const flatpackRoot = process.env.FLATPACK_ROOT
 const controllerPath = process.env.ADD_TO_LIST_CONTROLLER
-if (!flatpackRoot || !controllerPath) {
-  throw new Error("FLATPACK_ROOT and ADD_TO_LIST_CONTROLLER must be set")
+const mcpUiBoot = process.env.MCP_UI_BOOT
+if (!flatpackRoot || !controllerPath || !mcpUiBoot) {
+  throw new Error("FLATPACK_ROOT, ADD_TO_LIST_CONTROLLER, and MCP_UI_BOOT must be set")
 }
 
 function loadDropdownController(globals) {
@@ -340,7 +341,8 @@ function card(id, recordingId) {
   const solid = el("svg", { "data-recording-studio-lists-trigger": "solid", fill: "currentColor", hidden: "" })
   const trigger = el("button", {
     "aria-expanded": "false",
-    "data-flat-pack--button-dropdown-target": "trigger"
+    "data-flat-pack--button-dropdown-target": "trigger",
+    "data-action": "click->flat-pack--button-dropdown#toggle"
   }, [outline, solid])
   const empty = el("div", { "data-recording-studio-lists--add-to-list-target": "empty", hidden: "" })
   const divider = el("div", { "data-recording-studio-lists--add-to-list-target": "divider" })
@@ -354,11 +356,13 @@ function card(id, recordingId) {
     class: "hidden opacity-0 scale-95",
     "data-recording-studio-lists--add-to-list-target": "menu",
     "data-flat-pack--button-dropdown-target": "menu",
+    "data-mcp-skip": "",
     role: "dialog"
   }, [empty, divider, reveal, panel])
   const dropdown = el("div", { "data-controller": "flat-pack--button-dropdown" }, [trigger, menu])
   const root = el("div", {
     "data-controller": "recording-studio-lists--add-to-list",
+    "data-mcp-skip": "",
     "data-recording-studio-lists--add-to-list-mcp-value": "true",
     "data-recording-studio-lists--add-to-list-recording-id-value": recordingId,
     "data-recording-studio-lists--add-to-list-menu-id-value": id
@@ -366,12 +370,24 @@ function card(id, recordingId) {
   return { root, dropdown, trigger, menu, recordingId }
 }
 
-function clickEvent() {
+function clickEvent(target) {
   return {
-    preventDefault() {},
-    stopPropagation() {},
-    target: null
+    target: target || null,
+    prevented: false,
+    preventDefault() { this.prevented = true },
+    stopPropagation() {}
   }
+}
+
+function loadMcpBoot(globals) {
+  const source = fs.readFileSync(mcpUiBoot, "utf8")
+  vm.runInNewContext(source, {
+    window: globals.window,
+    document: globals.document,
+    CustomEvent: class CustomEvent {
+      constructor(type) { this.type = type }
+    }
+  }, { filename: "boot.js" })
 }
 
 async function main() {
@@ -383,9 +399,21 @@ async function main() {
 
   const documentStub = {
     body,
+    documentElement: el("html"),
+    readyState: "complete",
     activeElement: null,
-    addEventListener() {},
-    removeEventListener() {},
+    listeners: {},
+    addEventListener(type, fn) {
+      this.listeners[type] = this.listeners[type] || []
+      this.listeners[type].push(fn)
+    },
+    removeEventListener(type, fn) {
+      this.listeners[type] = (this.listeners[type] || []).filter((listener) => listener !== fn)
+    },
+    dispatchEvent(event) {
+      ;(this.listeners[event.type] || []).forEach((fn) => fn(event))
+    },
+    querySelectorAll() { return [] },
     getElementById(id) {
       const walk = (node) => {
         if (node.attrs?.id === id) return node
@@ -419,13 +447,16 @@ async function main() {
   }
   const calls = []
   globalThis.window.mcpUI = {
-    data() { return { id: "unused" } },
+    data() { return { id: "rec-a" } },
+    onData() {},
+    start() { return Promise.resolve() },
     async callTool(alias, payload) {
       calls.push({ alias, payload })
       if (alias !== "list_lists") throw new Error(`unexpected ${alias}`)
       return { records: lists[payload.recording_id] }
     }
   }
+  loadMcpBoot({ window: windowStub, document: documentStub })
 
   body.appendChild(first.menu)
   body.appendChild(second.menu)
@@ -448,6 +479,7 @@ async function main() {
     add.mcpValue = true
     add.recordingIdValue = card.recordingId
     add.menuIdValue = card.menu.id
+    card.dropdown._addToList = add
     add.rowTarget = card.root.querySelector("[data-recording-studio-lists--add-to-list-target='row']")
     add.lockedTarget = card.root.querySelector("[data-recording-studio-lists--add-to-list-target='locked']")
     add.connect()
@@ -466,6 +498,7 @@ async function main() {
     dropdown.hasMaxHeightValue = false
     dropdown.hasTriggerStateTarget = false
     dropdown.connect()
+    card.dropdown._dropdown = dropdown
     if (menuAlreadyInBody && card.menu.parentElement !== body) {
       throw new Error("expected the panel to stay on document.body before open")
     }
@@ -480,16 +513,28 @@ async function main() {
   body.appendChild(mover.root)
   const movingDropdown = bindDropdown(mover, { menuAlreadyInBody: false })
   if (mover.menu.parentElement === body) throw new Error("panel should start inside the dropdown")
-  movingDropdown.toggle(clickEvent())
+  movingDropdown.toggle(clickEvent(mover.trigger))
   if (mover.menu.parentElement !== body) throw new Error("FlatPack open() did not move the panel to document.body")
 
+  first.recordingId = "$record.id"
   bindAddToList(first)
   bindAddToList(second)
-  const left = bindDropdown(first, { menuAlreadyInBody: true })
-  const right = bindDropdown(second, { menuAlreadyInBody: true })
+  bindDropdown(first, { menuAlreadyInBody: true })
+  bindDropdown(second, { menuAlreadyInBody: true })
   if (calls.length) throw new Error(`list_lists on connect: ${calls.map((call) => call.alias)}`)
 
-  left.toggle(clickEvent())
+  function clickHeart(card) {
+    const action = card.trigger.getAttribute("data-action") || ""
+    if (!action.includes("click->flat-pack--button-dropdown#toggle")) {
+      throw new Error("heart is missing FlatPack toggle action")
+    }
+    card.dropdown._dropdown.toggle(clickEvent(card.trigger))
+    const bootEvent = clickEvent(card.trigger)
+    ;(documentStub.listeners.click || []).forEach((fn) => fn(bootEvent))
+    if (bootEvent.prevented) throw new Error("MCP skip must not preventDefault on the heart")
+  }
+
+  clickHeart(first)
   await flush()
   if (first.menu.parentElement !== body) throw new Error("FlatPack did not keep the first panel on document.body")
   if (first.menu.classList.contains("hidden")) throw new Error("first heart did not open its menu")
@@ -501,7 +546,7 @@ async function main() {
     throw new Error(`open calls: ${JSON.stringify(calls)}`)
   }
 
-  right.toggle(clickEvent())
+  clickHeart(second)
   await flush()
   if (second.menu.parentElement !== body) throw new Error("FlatPack did not keep the second panel on document.body")
   if (second.menu.classList.contains("hidden")) throw new Error("second heart did not open its menu")
