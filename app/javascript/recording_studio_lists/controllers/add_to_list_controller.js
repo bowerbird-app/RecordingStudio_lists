@@ -8,13 +8,12 @@ const TOOLS = {
 }
 
 export default class extends Controller {
-  static targets = ["row", "locked"]
+  static targets = ["row", "locked", "menu"]
   static values = { mcp: { type: Boolean, default: false }, recordingId: { type: String, default: "" } }
 
   connect() {
-    const menuSelector = "[data-recording-studio-lists--add-to-list-target='menu']"
-    this.menu = this.element.querySelector(menuSelector) || document.querySelector(menuSelector)
-    if (!this.menu) return
+    if (!this.hasMenuTarget) return
+    this.menu = this.menuTarget
     this.revealButton = this.element.querySelector("[data-recording-studio-lists--add-to-list-target='reveal']")
     this.createPanel = this.element.querySelector("[data-recording-studio-lists--add-to-list-target='create-panel']")
     this.createForm = this.element.querySelector("[data-recording-studio-lists--add-to-list-target='create']")
@@ -31,7 +30,7 @@ export default class extends Controller {
     this.createForm?.addEventListener("submit", this.boundCreate)
     this.nameInput?.addEventListener("input", this.boundClearError)
     this.menu?.addEventListener("click", this.boundMenuClick, true)
-    if (this.mcpValue) this.prepareCard()
+    if (this.mcpValue) this.watchDropdown()
   }
 
   disconnect() {
@@ -39,6 +38,7 @@ export default class extends Controller {
     this.createForm?.removeEventListener("submit", this.boundCreate)
     this.nameInput?.removeEventListener("input", this.boundClearError)
     this.menu?.removeEventListener("click", this.boundMenuClick, true)
+    this.openObserver?.disconnect()
   }
 
   blankNameMessage() {
@@ -214,6 +214,21 @@ export default class extends Controller {
 
   recordingId() {
     return this.recordingIdValue || window.mcpUI.data()?.id
+  }
+
+  watchDropdown() {
+    this.triggerButton = this.element.querySelector("[data-flat-pack--button-dropdown-target='trigger']")
+    if (!this.triggerButton || typeof MutationObserver !== "function") return
+
+    this.openObserver = new MutationObserver(() => {
+      if (this.triggerButton.getAttribute("aria-expanded") === "true") this.onMenuOpen()
+    })
+    this.openObserver.observe(this.triggerButton, { attributes: true, attributeFilter: ["aria-expanded"] })
+  }
+
+  onMenuOpen() {
+    if (!this.mcpValue) return
+    this.prepareCard()
   }
 
   async prepareCard() {

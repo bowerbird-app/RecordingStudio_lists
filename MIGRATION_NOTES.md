@@ -1,5 +1,21 @@
 # Migration Notes
 
+## Upgrading To 0.20.1
+
+No database migration is needed.
+
+### What Changed
+
+- Each add-to-list menu uses its Stimulus `menu` target. The controller does not search `document` for a menu.
+- Card mode calls `list_lists` when the dropdown opens, not when the controller connects.
+- The component root sets `data-recording-studio-lists--add-to-list-recording-id-value` from `$record.id` in MCP mode and from the recording id on the web.
+- `data-mcp-skip` is on the component root, the FlatPack trigger (`trigger_attributes`), and the menu panel.
+- MCP "New list" is a button. Web still links to the new-list screen.
+
+### Upgrade Steps
+
+Pin `v0.20.1`. No migration is required. Web callers stay the same.
+
 ## Upgrading To 0.20.0
 
 No database migration is needed.

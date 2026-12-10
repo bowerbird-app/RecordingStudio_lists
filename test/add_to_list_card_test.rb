@@ -42,6 +42,14 @@ class AddToListCardTest < Minitest::Test
     assert_script("heart")
   end
 
+  def test_two_cards_each_keep_their_own_menu
+    assert_script("ownmenu")
+  end
+
+  def test_card_loads_lists_on_open_not_on_connect
+    assert_script("open")
+  end
+
   private
 
   def assert_script(scenario)
@@ -371,6 +379,9 @@ class AddToListCardTest < Minitest::Test
       controller.mcpValue = mcp
       controller.rowTarget = tree.template
       controller.lockedTarget = tree.locked
+      controller.menuTarget = tree.menu
+      controller.hasMenuTarget = true
+      controller.recordingIdValue = ""
       return controller
     }
 
@@ -417,18 +428,53 @@ class AddToListCardTest < Minitest::Test
 
     async function run(scenario) {
       const tree = mount()
-      if (scenario === "ready") {
-        delete globalThis.mcpUI
-        delete globalThis.window.mcpUI
-        const calls = []
+      if (scenario === "ownmenu") {
+        const first = mount()
+        const second = mount()
+        document.body = el("body", {}, [first.root, second.root])
+        const left = controllerFor(first)
+        const right = controllerFor(second)
+        left.connect()
+        right.connect()
+        if (left.menu !== first.menu) throw new Error("first card bound the wrong menu")
+        if (right.menu !== second.menu) throw new Error("second card bound the wrong menu")
+        fakeUi([{ id: "list-1", name: "Launch coverage", contains: false, editable: true }])
+        await left.onMenuOpen()
+        await flush()
+        if (!first.menu.textContent.includes("Launch coverage")) throw new Error("first menu missing row")
+        if (second.menu.textContent.includes("Launch coverage")) throw new Error("second menu received the first card's rows")
+        console.log("ok")
+        return
+      }
+
+      if (scenario === "open") {
+        const calls = fakeUi([{ id: "list-1", name: "Launch coverage", contains: false }])
         const controller = controllerFor(tree)
         controller.connect()
         await flush()
-        if (calls.length) throw new Error("must wait for ready")
+        if (calls.length) throw new Error(`loaded on connect: ${aliases(calls)}`)
+        await controller.onMenuOpen()
+        await flush()
+        if (JSON.stringify(aliases(calls)) !== JSON.stringify(["list_lists"])) {
+          throw new Error(`loaded on open: ${aliases(calls)}`)
+        }
+        console.log("ok")
+        return
+      }
+
+      if (scenario === "ready") {
+        delete globalThis.mcpUI
+        delete globalThis.window.mcpUI
+        const controller = controllerFor(tree)
+        controller.connect()
+        await flush()
         const later = fakeUi([{ id: "list-1", name: "Launch coverage", contains: false }])
         document.dispatchEvent({ type: "mcp-ui:ready" })
         await flush()
-        if (aliases(later)[0] !== "list_lists") throw new Error("list_lists after ready")
+        if (later.length) throw new Error("must not load until the menu opens")
+        await controller.onMenuOpen()
+        await flush()
+        if (aliases(later)[0] !== "list_lists") throw new Error("list_lists after ready and open")
         console.log("ok")
         return
       }
@@ -443,6 +489,7 @@ class AddToListCardTest < Minitest::Test
       const controller = controllerFor(tree)
       if (scenario === "reject") {
         controller.connect()
+        await controller.onMenuOpen()
         await flush()
         window.mcpUI.callTool = async () => { throw new Error("Nope") }
         const item = tree.menu.querySelector("[data-flat-pack-dropdown-item][form]")
@@ -453,6 +500,7 @@ class AddToListCardTest < Minitest::Test
       }
 
       controller.connect()
+      await controller.onMenuOpen()
       await flush()
       if (scenario === "viewonly") {
         const locked = [...tree.menu.querySelectorAll("[data-flat-pack-dropdown-item]")].find((item) => {

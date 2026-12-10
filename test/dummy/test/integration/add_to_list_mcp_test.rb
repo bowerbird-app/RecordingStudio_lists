@@ -41,13 +41,18 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
     assert_equal 4, roots.size
     roots.each do |root|
       assert_equal "true", root["data-recording-studio-lists--add-to-list-mcp-value"]
+      assert_equal "$record.id", root["data-recording-studio-lists--add-to-list-recording-id-value"]
       assert root.key?("data-mcp-skip")
+      trigger = root.at_css("button.fp-hit-target")
+      assert trigger.key?("data-mcp-skip")
       menu = root.at_css("[data-recording-studio-lists--add-to-list-target='menu']")
       assert menu.key?("data-mcp-skip")
+      reveal = root.at_css("[data-recording-studio-lists--add-to-list-target='reveal']")
+      assert_equal "button", reveal.name
+      assert_nil reveal["href"]
       assert root.at_css("[data-recording-studio-lists--add-to-list-target='row']")
       assert root.at_css("[data-recording-studio-lists--add-to-list-target='locked']")
       assert root.at_css("[data-recording-studio-lists--add-to-list-target='create']")
-      assert root.at_css("[data-recording-studio-lists--add-to-list-target='reveal']")
     end
 
     mcp_names = Nokogiri::HTML(response.body).xpath("//@*[starts-with(name(), 'data-mcp-')]").map(&:name).uniq
@@ -100,6 +105,7 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "<details"
     css_select("[data-controller='recording-studio-lists--add-to-list']").each do |root|
       assert_equal "false", root["data-recording-studio-lists--add-to-list-mcp-value"]
+      assert_equal @page.id, root["data-recording-studio-lists--add-to-list-recording-id-value"]
     end
   end
 
@@ -127,6 +133,7 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
 
     html = view.recording_studio_add_to_list(@page, mode: :mcp, icon: "heart", icon_only: true, round: true)
     assert_includes html, 'data-recording-studio-lists--add-to-list-mcp-value="true"'
+    assert_includes html, 'data-recording-studio-lists--add-to-list-recording-id-value="$record.id"'
     refute_includes html, "Secret Shelf"
     refute_includes html, @page.id
 

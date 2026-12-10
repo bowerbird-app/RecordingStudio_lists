@@ -1,6 +1,7 @@
 <% mcp = local_assigns[:mcp] == true %>
 <div data-controller="recording-studio-lists--add-to-list"
      data-recording-studio-lists--add-to-list-mcp-value="<%= mcp %>"
+     data-recording-studio-lists--add-to-list-recording-id-value="<%= recording_id %>"
      <% if mcp %>data-mcp-skip<% end %>>
   <% rows.each do |row| %>
     <% next if row[:disabled] %>
@@ -41,11 +42,12 @@
       }.compact
     ) %>
     <% menu.menu_item(
-      text: RecordingStudio.t("recording_studio.lists.add_to_list.new_list"),
-      icon: "plus",
-      keep_open: true,
-      href: new_list_href,
-      data: { recording_studio_lists__add_to_list_target: "reveal" }
+      **{
+        text: RecordingStudio.t("recording_studio.lists.add_to_list.new_list"),
+        icon: "plus",
+        keep_open: true,
+        data: { recording_studio_lists__add_to_list_target: "reveal" }
+      }.merge(mcp ? {} : { href: new_list_href })
     ) %>
     <% menu.menu_form(
          hidden: true,
