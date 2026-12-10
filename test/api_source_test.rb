@@ -76,8 +76,10 @@ class ApiSourceTest < Minitest::Test
     names = RecordingStudioLists::Engine.initializers.map(&:name)
 
     assert_includes names, "recording_studio_lists.api"
-    assert_includes names, "recording_studio_lists.mcp"
-    assert_includes names, "recording_studio_lists.metrics"
+    engine = File.read(File.expand_path("../lib/recording_studio_lists/engine.rb", __dir__))
+    assert_includes engine, "McpCopy.register!"
+    assert_includes engine, "McpUi.register!"
+    assert_includes engine, "Metrics.register!"
   end
 
   def test_does_not_fake_recording_studio_api

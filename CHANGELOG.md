@@ -13,12 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * MCP add-to-list flips a row's check as soon as you press it, then calls `add_to_list` or `remove_from_list`. A rejected call, an error result (`isError` or an error payload), or `mcp-ui:form-error` rolls that check back and uses the existing error line. Success still refreshes from `list_lists`. The open menu stays open. The pressed row is disabled until the call settles.
 * MCP add-to-list preloads lists on connect (and paints `window.mcpUI.data().lists` when that array is present), then still refreshes `list_lists` when the menu opens. A first open with no preload shows "Looking for lists…" instead of "No lists yet."
+* MCP add-to-list registers `recording-studio-lists--add-to-list` with `RecordingStudio::MCP_UI.register_controller` when mcp_ui is loaded. The gemspec requires `recording_studio_mcp_ui` `>= 0.15.2`.
 
 ### Upgrade notes
 
 - Pin `v0.20.4`. No database migration is required.
 - Web callers of `recording_studio_add_to_list` stay the same.
-- Hosts do not need a Presskits, MCP, or mcp_ui change. Optional: put `lists` (`id`, `name`, `contains`, `editable`) on the widget's initial `mcpUI.data()` to paint rows before `list_lists` returns.
+- Pin mcp_ui `>= 0.15.2`. Hosts regenerate the widget bundle (`recording_studio_mcp_ui:widgets:entrypoint`, then esbuild). Optional: put `lists` (`id`, `name`, `contains`, `editable`) on the widget's initial `mcpUI.data()` to paint rows before `list_lists` returns.
 - See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0204).
 
 ## [0.20.3] - 2026-12-10

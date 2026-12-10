@@ -118,15 +118,14 @@ class McpCopyTest < Minitest::Test
     entry = File.read(File.expand_path("../lib/recording_studio_lists.rb", __dir__))
     engine = File.read(File.expand_path("../lib/recording_studio_lists/engine.rb", __dir__))
 
-    refute_includes gemspec, "recording_studio_mcp"
+    refute_includes gemspec, '"recording_studio_mcp"'
     refute_includes gemspec, "recording_studio_metrics"
     refute_includes entry, 'require "recording_studio_mcp"'
     refute_includes entry, 'require "recording_studio_metrics"'
     assert_includes engine, 'require_relative "mcp_copy"'
     assert_includes engine, 'require_relative "metrics"'
-    assert_includes engine, 'initializer "recording_studio_lists.mcp", after: "recording_studio_lists.api"'
     assert_includes engine, "McpCopy.register!"
-    assert_includes engine, 'initializer "recording_studio_lists.metrics", after: "recording_studio_lists.mcp"'
+    assert_includes engine, "McpUi.register!"
     assert_includes engine, "Metrics.register!"
   end
 

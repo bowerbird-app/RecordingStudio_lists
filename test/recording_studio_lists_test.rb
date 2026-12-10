@@ -46,8 +46,8 @@ class RecordingStudioListsTest < Minitest::Test
     assert_includes gemspec, 'spec.add_dependency "recording_studio_accessible", ">= 0.44.0", "< 1.0"'
     assert_includes gemspec, 'spec.add_dependency "recording_studio_orderable", ">= 0.10.0", "< 1.0"'
     assert_includes gemspec, 'spec.add_dependency "flat_pack", ">= 0.2.0"'
+    assert_includes gemspec, 'spec.add_dependency "recording_studio_mcp_ui", ">= 0.15.2"'
     refute_includes gemspec, "recording_studio_admin"
-    refute_includes gemspec, "recording_studio_mcp_ui"
   end
 
   def test_admin_section_registers_only_when_admin_is_loaded
@@ -57,6 +57,10 @@ class RecordingStudioListsTest < Minitest::Test
     refute_includes entry, 'require "recording_studio_admin"'
     refute_includes entry, 'require "recording_studio_lists/admin"'
     assert_includes engine, "next unless defined?(::RecordingStudioAdmin)"
+    assert_includes engine, "McpUi.register!"
+    mcp_ui = File.read(File.expand_path("../lib/recording_studio_lists/mcp_ui.rb", __dir__))
+    assert_includes mcp_ui, "return unless defined?(::RecordingStudio::MCP_UI)"
+    assert_includes mcp_ui, "RecordingStudio::MCP_UI.register_controller"
     assert_includes engine, 'require "recording_studio_lists/admin"'
     assert_includes engine, "RecordingStudioLists::Admin.register!"
   end
@@ -137,11 +141,11 @@ class RecordingStudioListsTest < Minitest::Test
       [gemfile, "recording_studio_mcp_ui"],
       [root_gemfile, "recording_studio_mcp_ui"]
     ].each do |source, name|
-      assert_includes source, %(gem "#{name}", "~> 0.14")
+      assert_includes source, %(gem "#{name}", "~> 0.15")
       assert_includes source, 'github: "bowerbird-app/RecordingStudio_MCP_UI"'
-      assert_includes source, 'tag: "v0.14.0"'
+      assert_includes source, 'tag: "v0.15.2"'
       refute_includes source, 'ref: "bd903f4d3bacb1b1fec957acb984a8bcf9b7527b"'
-      refute_includes source, 'tag: "v0.13.0"'
+      refute_includes source, 'tag: "v0.14.0"'
     end
     assert_includes gemfile, 'gem "view_component", "~> 4.19"'
     assert_includes root_gemfile, 'gem "view_component", "~> 4.19"'

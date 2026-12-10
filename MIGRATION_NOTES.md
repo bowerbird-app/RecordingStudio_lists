@@ -9,10 +9,11 @@ No database migration is needed.
 - Card add-to-list checks a row immediately, then confirms with `add_to_list` or `remove_from_list`. Failures roll the check back.
 - Card add-to-list loads `list_lists` on connect so the first open can already show lists, and still refreshes on open. `window.mcpUI.data().lists` paints when present.
 - With no preload, the first fetch shows "Looking for lists…" instead of "No lists yet."
+- Lists registers `recording-studio-lists--add-to-list` with mcp_ui `>= 0.15.2` when that gem is loaded.
 
 ### Upgrade Steps
 
-Pin `v0.20.4`. No migration is required. Web callers stay the same. No Presskits, MCP, or mcp_ui change is required.
+Pin `v0.20.4` and mcp_ui `>= 0.15.2`. No migration is required. Web callers stay the same. Hosts regenerate the widget bundle (`bin/rails recording_studio_mcp_ui:widgets:entrypoint`, then esbuild).
 
 ## Upgrading To 0.20.3
 
