@@ -94,11 +94,16 @@ export default class extends Controller {
     this.clearError()
     try {
       if (this.mcpValue) {
-        await this.send(TOOLS.create, { name })
-        await this.refreshLists()
+        const created = await this.send(TOOLS.create, { name })
         this.nameInput.value = ""
-        this.errorMessage.textContent = ""
-        this.createPanel.hidden = true
+        try {
+          await this.addCreatedList(created)
+          this.errorMessage.textContent = ""
+          this.createPanel.hidden = true
+        } catch (error) {
+          this.errorMessage.textContent = error.message
+        }
+        await this.refreshLists()
         return
       }
 
@@ -126,6 +131,16 @@ export default class extends Controller {
     } finally {
       delete this.createForm.dataset.pending
     }
+  }
+
+  addCreatedList(created) {
+    const listId = created && created.id
+    if (!listId) throw new Error(this.saveFailedMessage())
+
+    return this.send(TOOLS.add, {
+      id: listId,
+      recording_id: this.recordingId()
+    })
   }
 
   insertList(list) {

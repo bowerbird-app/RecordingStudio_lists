@@ -18,8 +18,12 @@ class AddToListCardTest < Minitest::Test
     assert_script("remove")
   end
 
-  def test_card_create_clears_field_and_closes_panel
+  def test_card_create_adds_the_recording_then_reloads_lists
     assert_script("create")
+  end
+
+  def test_card_create_keeps_the_list_when_add_fails
+    assert_script("createaddfail")
   end
 
   def test_card_rejection_shows_message_in_error_line
@@ -568,16 +572,42 @@ class AddToListCardTest < Minitest::Test
         return
       }
 
-      if (scenario === "create") {
+      if (scenario === "create" || scenario === "createaddfail") {
         tree.name.value = "Shelf"
         tree.panel.hidden = false
+        controller.recordingIdValue = "$record.id"
+        if (scenario === "createaddfail") {
+          const original = window.mcpUI.callTool
+          window.mcpUI.callTool = async (alias, payload, options) => {
+            if (alias === "add_to_list") {
+              calls.push({ alias, payload, options })
+              throw new Error("Nope")
+            }
+            return original(alias, payload, options)
+          }
+        }
         await controller.create(eventStub())
-        if (JSON.stringify(aliases(calls)) !== JSON.stringify(["list_lists", "create_list", "list_lists"])) {
+        if (JSON.stringify(aliases(calls)) !== JSON.stringify(["list_lists", "create_list", "add_to_list", "list_lists"])) {
           throw new Error(aliases(calls).join(","))
         }
+        const addCall = calls.find((call) => call.alias === "add_to_list")
+        if (addCall.payload.id !== "list-new") throw new Error(`add id ${addCall.payload.id}`)
+        if (addCall.payload.recording_id !== "rec-1") throw new Error(`add recording ${addCall.payload.recording_id}`)
         if (tree.name.value !== "") throw new Error("cleared name")
-        if (tree.panel.hidden !== true) throw new Error("closed panel")
         if (!tree.menu.textContent.includes("Shelf")) throw new Error("created row")
+        if (scenario === "createaddfail") {
+          if (tree.error.textContent !== "Nope") throw new Error(`add failure message: ${tree.error.textContent}`)
+          if (tree.panel.hidden !== false) throw new Error("keep panel open after add failure")
+          console.log("ok")
+          return
+        }
+        if (tree.panel.hidden !== true) throw new Error("closed panel")
+        const created = [...tree.menu.querySelectorAll("[data-flat-pack-dropdown-item]")].find((item) => {
+          return item.textContent.includes("Shelf")
+        })
+        if (created.querySelector("[data-recording-studio-lists--add-to-list-target='check']")?.hasAttribute("hidden")) {
+          throw new Error("new list should be checked")
+        }
         console.log("ok")
         return
       }
