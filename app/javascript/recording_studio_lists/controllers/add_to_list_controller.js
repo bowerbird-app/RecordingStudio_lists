@@ -286,14 +286,17 @@ export default class extends Controller {
 
   async refreshLists() {
     const payload = await this.send(TOOLS.list, { recording_id: this.recordingId() })
-    this.paintLists(payload?.records || [])
+    this.paintLists(this.listRecords(payload))
+  }
+
+  listRecords(payload) {
+    if (Array.isArray(payload?.records)) return payload.records
+    if (Array.isArray(payload?.result?.records)) return payload.result.records
+    return []
   }
 
   paintLists(records) {
     const rows = records || []
-    const signature = this.listsSignature(rows)
-    if (signature === this.paintedSignature) return
-
     const focused = this.focusedRow()
     const items = new Map()
     this.rowItems().forEach((item) => {
@@ -321,18 +324,8 @@ export default class extends Controller {
     const empty = rows.length === 0
     if (this.emptyMessage) this.emptyMessage.hidden = !empty
     this.divider?.classList.toggle("hidden", empty)
-    this.syncTrigger(rows.some((record) => record.contains === true))
-    this.paintedSignature = signature
+    this.syncTrigger(rows.some((record) => this.contains(record)))
     if (focused && this.menu.contains(focused)) focused.focus()
-  }
-
-  listsSignature(records) {
-    return records.map((record) => [
-      record.id,
-      record.name == null ? "" : String(record.name),
-      record.contains === true ? "1" : "0",
-      record.editable === true ? "1" : "0"
-    ].join("\t")).join("\n")
   }
 
   listIdFrom(item) {
@@ -393,7 +386,7 @@ export default class extends Controller {
     const label = button.querySelector("span")
     const mark = button.querySelector("[data-recording-studio-lists--add-to-list-target='check']")
     if (label) label.textContent = record.name == null ? "" : String(record.name)
-    if (record.contains) mark?.removeAttribute("hidden")
+    if (this.contains(record)) mark?.removeAttribute("hidden")
     else mark?.setAttribute("hidden", "")
     button.dataset.listId = record.id
     if (editable && form) {
@@ -432,6 +425,10 @@ export default class extends Controller {
     return [...this.menu.querySelectorAll("[data-flat-pack-dropdown-item]")].filter((item) => {
       return item !== this.revealButton
     })
+  }
+
+  contains(record) {
+    return record?.contains === true
   }
 
   membershipForms() {

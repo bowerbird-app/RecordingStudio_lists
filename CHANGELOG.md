@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.3] - 2026-12-10
+
+### Fixed
+
+* MCP add-to-list treats a row as checked only when `list_lists` returns `contains: true`. A later refresh with the same lists still updates the check, so a stale mark cannot linger after an add that did not persist. Nested `{ result: { records } }` payloads still paint. Membership lookup skips trashed list items, matching the web list.
+
+### Upgrade notes
+
+- Pin `v0.20.3`. No database migration is required.
+- Web callers of `recording_studio_add_to_list` stay the same.
+- See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0203).
+
 ## [0.20.2] - 2026-12-10
 
 ### Fixed
@@ -772,7 +784,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.20.2...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.20.3...HEAD
+[0.20.3]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.20.2...v0.20.3
 [0.20.2]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.20.1...v0.20.2
 [0.20.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.19.1...v0.20.0
