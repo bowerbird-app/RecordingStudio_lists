@@ -6,6 +6,7 @@ module RecordingStudioLists
       RecordingStudio::Lists::BlankName => "blank_name",
       RecordingStudio::Lists::InvalidList => "invalid_list",
       RecordingStudio::Lists::MissingTarget => "missing_target",
+      RecordingStudio::Lists::NotOnList => "not_on_list",
       RecordingStudio::Lists::DifferentRoot => "different_root",
       RecordingStudio::Lists::SelfTarget => "self_target",
       RecordingStudio::Lists::ListItemTarget => "list_item_target",

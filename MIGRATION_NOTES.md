@@ -1,5 +1,18 @@
 # Migration Notes
 
+## Upgrading To 0.20.5
+
+No database migration is needed.
+
+### What Changed
+
+- Removing a record that is not on the list is rejected (`NotOnList`, "That isn't on this list.").
+- A successful remove still returns `contains: false`.
+
+### Upgrade Steps
+
+Pin `v0.20.5`. No migration is required. Web callers stay the same. Treat a missing member as an error instead of success.
+
 ## Upgrading To 0.20.4
 
 No database migration is needed.

@@ -255,6 +255,12 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_includes response.body, "Removed."
 
+    delete "#{show_path}/items/#{@page.id}"
+
+    assert_redirected_to show_path
+    follow_redirect!
+    assert_select "p", text: "That isn't on this list."
+
     delete show_path
 
     assert_redirected_to "/lists"

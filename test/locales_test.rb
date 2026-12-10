@@ -65,7 +65,8 @@ class LocalesTest < ActiveSupport::TestCase
     "self_target" => "A list can't contain itself.",
     "list_item_target" => "That can't go on a list.",
     "parent_not_allowed" => "Lists can't be created here.",
-    "choose_place" => "Choose a place for this list first."
+    "choose_place" => "Choose a place for this list first.",
+    "not_on_list" => "That isn't on this list."
   }.freeze
 
   JS_KEYS = {
@@ -162,6 +163,7 @@ class LocalesTest < ActiveSupport::TestCase
     assert_equal "Name can't be blank.", RecordingStudio::Lists::BlankName.new.message
     assert_equal "That list is missing.", RecordingStudio::Lists::InvalidList.new.message
     assert_equal "Pick something to add.", RecordingStudio::Lists::MissingTarget.new.message
+    assert_equal "That isn't on this list.", RecordingStudio::Lists::NotOnList.new.message
     assert_equal "That lives somewhere else.", RecordingStudio::Lists::DifferentRoot.new.message
     assert_equal "A list can't contain itself.", RecordingStudio::Lists::SelfTarget.new.message
     assert_equal "That can't go on a list.", RecordingStudio::Lists::ListItemTarget.new.message

@@ -72,7 +72,7 @@ module RecordingStudioLists
         Removes one record from this list. The record stays in the workspace. Use this instead of delete
         when the list should remain. You need edit access on the list. List lists with recording_id
         reports contains before you remove a record. Take recording_id from List items.
-        If that record is not on the list, the call still succeeds. Returns the list, with #{LIST_ROW}
+        The call is rejected when that record is not on the list. Returns the list, with #{LIST_ROW}
         and contains false. A caller without edit access is forbidden.
       TEXT
 

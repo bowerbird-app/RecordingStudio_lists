@@ -10,8 +10,9 @@ module RecordingStudioLists
       rescue RecordingStudio::Lists::InvalidList => e
         raise ::RecordingStudioApi::NotFoundError, e.message
       rescue RecordingStudio::Lists::BlankName, RecordingStudio::Lists::MissingTarget,
-             RecordingStudio::Lists::DifferentRoot, RecordingStudio::Lists::SelfTarget,
-             RecordingStudio::Lists::ListItemTarget, RecordingStudio::Lists::ParentNotAllowed => e
+             RecordingStudio::Lists::NotOnList, RecordingStudio::Lists::DifferentRoot,
+             RecordingStudio::Lists::SelfTarget, RecordingStudio::Lists::ListItemTarget,
+             RecordingStudio::Lists::ParentNotAllowed => e
         raise ::RecordingStudioApi::InvalidActionInputError, e.message
       end
     end

@@ -410,14 +410,15 @@ class ListsBehaviorTest < ActiveSupport::TestCase
     assert_nil RecordingStudio::Lists.delete("")
   end
 
-  test "remove leaves a target that is not on the list" do
+  test "remove rejects a target that is not on the list" do
     root = workspace_root
     page = page_under(root, "Stay")
     other = page_under(root, "Other")
     list = RecordingStudio::Lists.create(parent: root, name: "Members")
     RecordingStudio::Lists.add(list, page, actor: user_for("add-actor"))
 
-    assert_equal other, RecordingStudio::Lists.remove(list, other)
+    error = assert_raises(RecordingStudio::Lists::NotOnList) { RecordingStudio::Lists.remove(list, other) }
+    assert_equal "That isn't on this list.", error.message
     assert_equal [page], RecordingStudio::Lists.items(list)
     assert_equal user_for("add-actor").id, created_event(list_item_for(list, page)).actor_id
 
