@@ -1,5 +1,19 @@
 # Migration Notes
 
+## Upgrading To 0.20.2
+
+No database migration is needed.
+
+### What Changed
+
+- Card add-to-list updates existing menu rows in place when `list_lists` refreshes. It no longer removes and re-inserts every item while the FlatPack menu is open.
+- Checked and view-only state still come from `contains` and `editable`.
+- Focus stays on the row that had it. The open menu stays open.
+
+### Upgrade Steps
+
+Pin `v0.20.2`. No migration is required. Web callers stay the same.
+
 ## Upgrading To 0.20.1
 
 No database migration is needed.

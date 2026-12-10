@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.2] - 2026-12-10
+
+### Fixed
+
+* MCP add-to-list keeps the open FlatPack menu open when `list_lists` returns `contains` and `editable`. The card updates existing rows in place (check, disabled state, and membership form) and only inserts or removes a node when a list appears or disappears. It skips the pass when nothing changed. Replacing every row was dropping the focused item, and FlatPack's dropdown then closed on `focusout`.
+
+### Upgrade notes
+
+- Pin `v0.20.2`. No database migration is required.
+- Web callers of `recording_studio_add_to_list` stay the same.
+- See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0202).
+
 ## [0.20.1] - 2026-12-10
 
 ### Fixed
@@ -760,7 +772,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.20.1...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.20.2...HEAD
+[0.20.2]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.20.1...v0.20.2
 [0.20.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.19.1...v0.20.0
 [0.19.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.19.0...v0.19.1
