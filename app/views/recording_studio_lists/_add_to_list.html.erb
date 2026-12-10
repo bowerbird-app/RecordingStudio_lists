@@ -85,9 +85,9 @@
       <%= hidden_field_tag :recording_id, recording_id %>
       <%= hidden_field_tag :return_to, return_to if return_to.present? %>
     <% end %>
-    <%= add_to_list_choice({ name: "Name", form_id: "add-to-list-new-row", member: true }) %>
+    <%= add_to_list_choice({ name: "Name", form_id: "add-to-list-new-row", member: false }) %>
   </template>
   <template data-recording-studio-lists--add-to-list-target="locked">
-    <%= add_to_list_choice({ name: "Name", member: true, disabled: true }) %>
+    <%= add_to_list_choice({ name: "Name", member: false, disabled: true }) %>
   </template>
 </div>

@@ -1,5 +1,18 @@
 # Migration Notes
 
+## Upgrading To 0.20.3
+
+No database migration is needed.
+
+### What Changed
+
+- Card add-to-list paints the check from `contains === true` on each `list_lists` row. It keeps applying that boolean on every refresh, including when the list of lists did not change.
+- `list_lists` membership ignores trashed list items, the same records the web list omits.
+
+### Upgrade Steps
+
+Pin `v0.20.3`. No migration is required. Web callers stay the same.
+
 ## Upgrading To 0.20.2
 
 No database migration is needed.

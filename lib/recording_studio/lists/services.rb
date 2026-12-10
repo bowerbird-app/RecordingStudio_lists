@@ -365,6 +365,7 @@ module RecordingStudio
 
         def self.member_parent_ids(ids, recording_id)
           RecordingStudio::Recording
+            .kept
             .joins(JOIN)
             .where(parent_recording_id: ids, recordable_type: ITEM_TYPE)
             .where(recording_studio_list_items: { item_recording_id: recording_id })

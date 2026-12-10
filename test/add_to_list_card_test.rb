@@ -54,6 +54,18 @@ class AddToListCardTest < Minitest::Test
     assert_script("open")
   end
 
+  def test_card_unchecks_when_list_lists_does_not_confirm_add
+    assert_script("addmiss")
+  end
+
+  def test_card_clears_a_stale_check_on_the_same_list_lists_payload
+    assert_script("stale")
+  end
+
+  def test_card_check_follows_boolean_contains_only
+    assert_script("strict")
+  end
+
   private
 
   def assert_script(scenario)
@@ -608,6 +620,51 @@ class AddToListCardTest < Minitest::Test
         if (created.querySelector("[data-recording-studio-lists--add-to-list-target='check']")?.hasAttribute("hidden")) {
           throw new Error("new list should be checked")
         }
+        console.log("ok")
+        return
+      }
+
+      if (scenario === "addmiss") {
+        window.mcpUI.callTool = async (alias, payload, options) => {
+          calls.push({ alias, payload, options })
+          if (alias === "add_to_list") return { contains: true }
+          return { records: [{ id: "list-1", name: "Launch coverage", contains: false, editable: true }] }
+        }
+        const item = tree.menu.querySelector("[data-flat-pack-dropdown-item][form]")
+        item.dataset.listId = "list-1"
+        await controller.toggle(eventStub(), item)
+        const mark = item.querySelector("[data-recording-studio-lists--add-to-list-target='check']")
+        if (!mark.hasAttribute("hidden")) throw new Error("add must not stay checked when list_lists contains is false")
+        console.log("ok")
+        return
+      }
+
+      if (scenario === "stale") {
+        const two = [...tree.menu.querySelectorAll("[data-flat-pack-dropdown-item]")].find((item) => {
+          return item.textContent.includes("Launch coverage")
+        })
+        const mark = two.querySelector("[data-recording-studio-lists--add-to-list-target='check']")
+        mark.removeAttribute("hidden")
+        await controller.refreshLists()
+        if (!mark.hasAttribute("hidden")) throw new Error("same list_lists payload must clear a stale check")
+        console.log("ok")
+        return
+      }
+
+      if (scenario === "strict") {
+        window.mcpUI.callTool = async (alias, payload, options) => {
+          calls.push({ alias, payload, options })
+          return { records: [{ id: "list-1", name: "Launch coverage", contains: "true", editable: true }] }
+        }
+        await controller.refreshLists()
+        const item = tree.menu.querySelector("[data-flat-pack-dropdown-item][form]")
+        const mark = item.querySelector("[data-recording-studio-lists--add-to-list-target='check']")
+        if (!mark.hasAttribute("hidden")) throw new Error("string contains must not check")
+        window.mcpUI.callTool = async () => {
+          return { result: { records: [{ id: "list-1", name: "Launch coverage", contains: true, editable: true }] } }
+        }
+        await controller.refreshLists()
+        if (mark.hasAttribute("hidden")) throw new Error("nested records with contains true must check")
         console.log("ok")
         return
       }

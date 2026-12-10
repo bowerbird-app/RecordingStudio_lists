@@ -1,0 +1,105 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+class ListMembershipSurfacesTest < ActionDispatch::IntegrationTest
+  include Devise::Test::IntegrationHelpers
+
+  setup do
+    @user = User.create!(
+      email: "lists-surfaces-#{SecureRandom.hex(4)}@example.com",
+      password: "ListsTestPassword!2026",
+      password_confirmation: "ListsTestPassword!2026"
+    )
+    @root = RecordingStudio.create_root_recording!(
+      Workspace.create!(name: "Lists surfaces #{SecureRandom.hex(4)}"),
+      actor: @user
+    )
+    grant_owner_access!(actor: @user, recording: @root)
+    @page = RecordingStudio.record!(
+      action: "created",
+      recordable: Page.new(title: "Press kit #{SecureRandom.hex(4)}"),
+      root_recording: @root,
+      parent_recording: @root,
+      actor: @user
+    ).recording
+    @holding = RecordingStudio::Lists.create(parent: @root, name: "Holding", actor: @user)
+    @shelf = RecordingStudio::Lists.create(parent: @root, name: "Shelf", actor: @user)
+    @token = issue_token
+    sign_in @user
+    select_root(@root)
+  end
+
+  test "add_to_list via the API persists and list_lists contains matches the web list" do
+    post "/recording_studio_api/api/v1/lists/#{@holding.id}/actions/list_add",
+         headers: json_headers,
+         params: { recording_id: @page.id },
+         as: :json
+    assert_response :success
+    assert_equal true, response.parsed_body.fetch("contains")
+    assert_includes RecordingStudio::Lists.items(@holding).map(&:id), @page.id
+
+    post "/recording_studio_api/api/v1/lists/#{@shelf.id}/actions/list_add",
+         headers: json_headers,
+         params: { recording_id: @page.id },
+         as: :json
+    assert_response :success
+
+    rows = list_rows(@page.id)
+    assert_equal true, rows.fetch(@holding.id).fetch("contains")
+    assert_equal true, rows.fetch(@shelf.id).fetch("contains")
+    assert_equal(
+      RecordingStudio::Lists.member_list_ids(lists: [@holding, @shelf], recording: @page),
+      rows.select { |_id, row| row.fetch("contains") }.keys.to_set
+    )
+
+    get "/lists/#{@holding.id}"
+    assert_response :success
+    assert_includes response.body, @page.name
+
+    get "/lists/#{@shelf.id}"
+    assert_response :success
+    assert_includes response.body, @page.name
+  end
+
+  private
+
+  def json_headers
+    { "Authorization" => "Bearer #{@token}", "Accept" => "application/json" }
+  end
+
+  def issue_token
+    result = RecordingStudioApi::Services::IssueTestCredential.call(
+      actor: @user,
+      access_point_recording: @root,
+      role: :edit,
+      name: "lists-surfaces-#{SecureRandom.hex(4)}"
+    )
+    raise result.error if result.failure?
+
+    api_client = result.value.fetch(:api_client)
+    api_client.update!(owner: @user) if api_client.owner != @user
+    result.value.fetch(:access_token)
+  end
+
+  def list_rows(recording_id)
+    get "/recording_studio_api/api/v1/lists",
+        headers: json_headers,
+        params: { parent_id: @root.id, recording_id: recording_id }
+    assert_response :success
+    response.parsed_body.fetch("records").index_by { |row| row.fetch("id") }
+  end
+
+  def grant_owner_access!(actor:, recording:)
+    result = RecordingStudioAccessible.bootstrap_owner_access!(recording: recording, actor: actor)
+    raise result.error if result.failure?
+  end
+
+  def select_root(root)
+    patch "/recording_studio_root_switchable/v1/root_switch", params: {
+      scope: "all_workspaces",
+      root_switch: { root_recording_id: root.id, return_to: "/" }
+    }
+    follow_redirect!
+  end
+end

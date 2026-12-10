@@ -336,6 +336,18 @@ class ListsBehaviorTest < ActiveSupport::TestCase
     refute_includes ids, empty.id.to_s
   end
 
+  test "member list ids skip trashed list items" do
+    root = workspace_root
+    page = page_under(root, "Trashed member")
+    holding = RecordingStudio::Lists.create(parent: root, name: "Holding")
+    RecordingStudio::Lists.add(holding, page)
+    item = holding.child_recordings.find { |child| child.recordable.item_recording_id == page.id }
+    item.update_columns(trashed_at: Time.current)
+
+    assert_equal Set.new, RecordingStudio::Lists.member_list_ids(lists: [holding], recording: page)
+    refute_includes RecordingStudio::Lists.items(holding).map(&:id), page.id
+  end
+
   test "lists are ordered by name and addable skips members and list records" do
     root = workspace_root
     kept = page_under(root, "Kept Page")
