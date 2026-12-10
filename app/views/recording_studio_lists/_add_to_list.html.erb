@@ -1,7 +1,9 @@
 <% mcp = local_assigns[:mcp] == true %>
+<% menu_id = "add-to-list-menu-#{sequence}" %>
 <div data-controller="recording-studio-lists--add-to-list"
      data-recording-studio-lists--add-to-list-mcp-value="<%= mcp %>"
      data-recording-studio-lists--add-to-list-recording-id-value="<%= recording_id %>"
+     data-recording-studio-lists--add-to-list-menu-id-value="<%= menu_id %>"
      <% if mcp %>data-mcp-skip<% end %>>
   <% rows.each do |row| %>
     <% next if row[:disabled] %>
@@ -15,6 +17,7 @@
         **trigger,
         menu_class: "min-w-[18rem]",
         menu_attributes: {
+          id: menu_id,
           data: {
             recording_studio_lists__add_to_list_target: "menu",
             **(mcp ? { mcp_skip: "" } : {})

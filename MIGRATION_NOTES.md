@@ -6,7 +6,7 @@ No database migration is needed.
 
 ### What Changed
 
-- Each add-to-list menu uses its Stimulus `menu` target. The controller does not search `document` for a menu.
+- Each add-to-list menu panel has a unique id (`add-to-list-menu-N`). The controller stores that id on the component root and finds the panel with `document.getElementById` after FlatPack moves it to `document.body`. It does not use a Stimulus `menu` target or a class-wide `querySelector`.
 - Card mode calls `list_lists` when the dropdown opens, not when the controller connects.
 - The component root sets `data-recording-studio-lists--add-to-list-recording-id-value` from `$record.id` in MCP mode and from the recording id on the web.
 - `data-mcp-skip` is on the component root, the FlatPack trigger (`trigger_attributes`), and the menu panel.

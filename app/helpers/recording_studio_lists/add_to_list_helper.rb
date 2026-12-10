@@ -41,8 +41,7 @@ module RecordingStudioLists
       RecordingStudio::Lists::InternalPath.sanitize(return_to.presence || request&.fullpath)
     end
 
-    def add_to_list_rows(lists, recording)
-      sequence = next_add_to_list_sequence
+    def add_to_list_rows(lists, recording, sequence)
       member_ids = add_to_list_member_ids(lists, recording)
       lists.map { |list| add_to_list_row(list, recording, sequence, member_ids) }
     end
@@ -96,10 +95,11 @@ module RecordingStudioLists
       return_path = add_to_list_return_path(options[:return_to])
       {
         trigger: AddToListTrigger.new(options).to_h,
-        rows: add_to_list_rows(add_to_list_accessible_lists(place), target),
+        rows: add_to_list_rows(add_to_list_accessible_lists(place), target, sequence = next_add_to_list_sequence),
         new_list_href: add_to_list_new_href(target, return_path),
         recording_id: target.id,
         return_to: return_path,
+        sequence:,
         mcp: false
       }
     end

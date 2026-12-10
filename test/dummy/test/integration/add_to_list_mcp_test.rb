@@ -39,13 +39,18 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
 
     roots = css_select("[data-controller='recording-studio-lists--add-to-list']")
     assert_equal 4, roots.size
+    menu_ids = roots.map { |root| root["data-recording-studio-lists--add-to-list-menu-id-value"] }
+    assert_equal menu_ids, menu_ids.uniq
     roots.each do |root|
       assert_equal "true", root["data-recording-studio-lists--add-to-list-mcp-value"]
       assert_equal "$record.id", root["data-recording-studio-lists--add-to-list-recording-id-value"]
+      menu_id = root["data-recording-studio-lists--add-to-list-menu-id-value"]
+      assert_match(/\Aadd-to-list-menu-\d+\z/, menu_id)
       assert root.key?("data-mcp-skip")
       trigger = root.at_css("button.fp-hit-target")
       assert trigger.key?("data-mcp-skip")
       menu = root.at_css("[data-recording-studio-lists--add-to-list-target='menu']")
+      assert_equal menu_id, menu["id"]
       assert menu.key?("data-mcp-skip")
       reveal = root.at_css("[data-recording-studio-lists--add-to-list-target='reveal']")
       assert_equal "button", reveal.name

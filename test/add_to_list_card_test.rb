@@ -319,7 +319,10 @@ class AddToListCardTest < Minitest::Test
       locked.content.nodeType = 11
       const outline = el("svg", { "data-recording-studio-lists-trigger": "outline", fill: "none" })
       const solid = el("svg", { "data-recording-studio-lists-trigger": "solid", fill: "currentColor", hidden: "" })
-      const trigger = el("button", { "aria-pressed": "false" }, [outline, solid])
+      const trigger = el("button", {
+        "aria-pressed": "false",
+        "data-flat-pack--button-dropdown-target": "trigger"
+      }, [outline, solid])
 
       const empty = el("div", { "data-recording-studio-lists--add-to-list-target": "empty", hidden: "" })
       const divider = el("div", { "data-recording-studio-lists--add-to-list-target": "divider" })
@@ -330,13 +333,20 @@ class AddToListCardTest < Minitest::Test
       create.dataset.blankName = "Name can't be blank."
       create.dataset.saveFailed = "That didn't save. Try again."
       const panel = el("div", { "data-recording-studio-lists--add-to-list-target": "create-panel", hidden: "" }, [create])
-      const menu = el("div", { "data-recording-studio-lists--add-to-list-target": "menu", "data-mcp-skip": "" }, [
+      menuCount += 1
+      const menuId = `add-to-list-menu-${menuCount}`
+      const menu = el("div", {
+        id: menuId,
+        "data-recording-studio-lists--add-to-list-target": "menu",
+        "data-mcp-skip": ""
+      }, [
         empty, divider, reveal, panel
       ])
       const root = el("div", {
         "data-controller": "recording-studio-lists--add-to-list",
         "data-mcp-skip": "",
-        "data-recording-studio-lists--add-to-list-mcp-value": "true"
+        "data-recording-studio-lists--add-to-list-mcp-value": "true",
+        "data-recording-studio-lists--add-to-list-menu-id-value": menuId
       }, [trigger, menu, template, locked])
 
       const document = {
@@ -379,8 +389,7 @@ class AddToListCardTest < Minitest::Test
       controller.mcpValue = mcp
       controller.rowTarget = tree.template
       controller.lockedTarget = tree.locked
-      controller.menuTarget = tree.menu
-      controller.hasMenuTarget = true
+      controller.menuIdValue = tree.menu.id
       controller.recordingIdValue = ""
       return controller
     }
@@ -425,6 +434,8 @@ class AddToListCardTest < Minitest::Test
       if (tree.outline.hasAttribute("hidden") !== on) throw new Error("outline heart")
       if (tree.solid.hasAttribute("hidden") === on) throw new Error("solid heart")
     }
+
+    let menuCount = 0
 
     async function run(scenario) {
       const tree = mount()

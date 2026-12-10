@@ -1,0 +1,520 @@
+const fs = require("node:fs")
+const path = require("node:path")
+const vm = require("node:vm")
+
+const flatpackRoot = process.env.FLATPACK_ROOT
+const controllerPath = process.env.ADD_TO_LIST_CONTROLLER
+if (!flatpackRoot || !controllerPath) {
+  throw new Error("FLATPACK_ROOT and ADD_TO_LIST_CONTROLLER must be set")
+}
+
+function loadDropdownController(globals) {
+  const root = path.join(flatpackRoot, "app", "javascript", "flat_pack")
+  const helper = (name) => fs.readFileSync(path.join(root, name), "utf8").replaceAll("export function ", "function ")
+  const focusTrap = fs.readFileSync(path.join(root, "focus_trap.js"), "utf8")
+    .replaceAll("export function ", "function ")
+    .replaceAll("export const ", "const ")
+  const source = fs.readFileSync(path.join(root, "controllers", "button_dropdown_controller.js"), "utf8")
+    .replace('import { Controller } from "@hotwired/stimulus"', "class Controller {}")
+    .replace(
+      'import { prefersReducedMotion, motionDuration, motionTransition } from "controllers/flat_pack/reduced_motion"',
+      `function prefersReducedMotion() { return false }
+       function motionDuration() { return 0 }
+       function motionTransition() { return "none" }`
+    )
+    .replace('import { onClickOutside } from "flat_pack/click_outside"\n', "")
+    .replace('import { focusableElements } from "flat_pack/focus_trap"\n', "")
+    .replace('import { place, readEdgeOffset, watchViewport } from "flat_pack/positioning"\n', "")
+    .replace("export default class extends Controller", "class ButtonDropdownController extends Controller")
+
+  const context = {
+    module: { exports: {} },
+    exports: {},
+    window: globals.window,
+    document: globals.document,
+    getComputedStyle: globals.getComputedStyle,
+    requestAnimationFrame: globals.requestAnimationFrame || ((fn) => fn()),
+    setTimeout: (...args) => globals.window.setTimeout(...args),
+    MutationObserver: globals.MutationObserver
+  }
+  vm.runInNewContext(
+    `${focusTrap}\n${helper("click_outside.js")}\n${helper("positioning.js")}\n${source}\nmodule.exports = ButtonDropdownController\n`,
+    context,
+    { filename: "button_dropdown_controller.js" }
+  )
+  return context.module.exports
+}
+
+function loadAddToListController() {
+  const source = fs.readFileSync(controllerPath, "utf8")
+    .replace(/^import .+\n+/, "")
+    .replace(
+      "export default class extends Controller",
+      "class Controller {}\nclass AddToListController extends Controller"
+    )
+  const context = {
+    module: { exports: {} },
+    window: globalThis.window,
+    document: globalThis.document,
+    MutationObserver: globalThis.MutationObserver,
+    console,
+    crypto: { randomUUID: () => "test-key" }
+  }
+  vm.runInNewContext(`${source}\nmodule.exports = AddToListController\n`, context, { filename: "add_to_list_controller.js" })
+  return context.module.exports
+}
+
+class MutationObserver {
+  constructor(callback) {
+    this.callback = callback
+    this.target = null
+    this.filter = null
+  }
+
+  observe(target, options) {
+    this.target = target
+    this.filter = options?.attributeFilter || null
+    target.observers = target.observers || []
+    target.observers.push(this)
+  }
+
+  disconnect() {
+    if (!this.target?.observers) return
+    this.target.observers = this.target.observers.filter((observer) => observer !== this)
+  }
+}
+
+class Node {
+  constructor(tag, nodeType = 1) {
+    this.tagName = tag ? String(tag).toUpperCase() : undefined
+    this.nodeType = nodeType
+    this.attrs = {}
+    this.children = []
+    this.parentNode = null
+    this._text = ""
+    this._hidden = false
+    this.disabled = false
+    this.dataset = {}
+    this.listeners = {}
+    this.observers = []
+    this.style = {}
+    this.offsetWidth = 180
+    this.offsetHeight = 80
+    this.classList = {
+      tokens: new Set(),
+      contains: (name) => this.classList.tokens.has(name),
+      add: (name) => this.classList.tokens.add(name),
+      remove: (name) => this.classList.tokens.delete(name),
+      toggle: (name, force) => {
+        if (force === false) this.classList.tokens.delete(name)
+        else if (force === true) this.classList.tokens.add(name)
+        else if (this.classList.tokens.has(name)) this.classList.tokens.delete(name)
+        else this.classList.tokens.add(name)
+      }
+    }
+  }
+
+  get parentElement() {
+    return this.parentNode && this.parentNode.nodeType === 1 ? this.parentNode : null
+  }
+
+  get textContent() {
+    if (this.nodeType === 3) return this._text
+    if (this.children.length) return this.children.map((child) => child.textContent).join("")
+    return this._text
+  }
+
+  set textContent(value) {
+    this.children = []
+    this._text = value == null ? "" : String(value)
+  }
+
+  get hidden() { return this._hidden }
+  set hidden(value) {
+    this._hidden = Boolean(value)
+    if (this._hidden) this.attrs.hidden = ""
+    else delete this.attrs.hidden
+  }
+
+  get id() { return this.attrs.id }
+  set id(value) { this.attrs.id = value }
+
+  getBoundingClientRect() {
+    return { top: 40, right: 80, bottom: 80, left: 40, width: 40, height: 40 }
+  }
+
+  getAttribute(name) {
+    return Object.prototype.hasOwnProperty.call(this.attrs, name) ? this.attrs[name] : null
+  }
+
+  setAttribute(name, value) {
+    const next = String(value)
+    const previous = this.attrs[name]
+    this.attrs[name] = next
+    if (name === "hidden") this._hidden = true
+    if (name === "class") this.classList.tokens = new Set(next.split(/\s+/).filter(Boolean))
+    if (name.startsWith("data-")) {
+      const key = name.slice(5).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())
+      this.dataset[key] = next
+    }
+    if (previous === next) return
+    ;(this.observers || []).forEach((observer) => {
+      if (observer.filter && !observer.filter.includes(name)) return
+      observer.callback([{ type: "attributes", attributeName: name, target: this }])
+    })
+  }
+
+  removeAttribute(name) {
+    delete this.attrs[name]
+    if (name === "hidden") this._hidden = false
+  }
+
+  hasAttribute(name) {
+    return Object.prototype.hasOwnProperty.call(this.attrs, name)
+  }
+
+  appendChild(child) {
+    if (child.parentNode) child.parentNode.removeChild(child)
+    child.parentNode = this
+    this.children.push(child)
+    return child
+  }
+
+  append(...nodes) {
+    nodes.forEach((node) => this.appendChild(node))
+  }
+
+  removeChild(child) {
+    this.children = this.children.filter((node) => node !== child)
+    child.parentNode = null
+    return child
+  }
+
+  insertBefore(child, ref) {
+    if (child.parentNode) child.parentNode.removeChild(child)
+    child.parentNode = this
+    const index = this.children.indexOf(ref)
+    if (index === -1) this.children.push(child)
+    else this.children.splice(index, 0, child)
+    return child
+  }
+
+  remove() {
+    this.parentNode?.removeChild(this)
+  }
+
+  cloneNode(deep) {
+    const copy = new Node(this.tagName, this.nodeType)
+    copy.attrs = { ...this.attrs }
+    copy._text = this._text
+    copy._hidden = this._hidden
+    copy.disabled = this.disabled
+    copy.dataset = { ...this.dataset }
+    copy.classList.tokens = new Set(this.classList.tokens)
+    if (this.content) copy.content = this.content.cloneNode(true)
+    if (deep) this.children.forEach((node) => copy.appendChild(node.cloneNode(true)))
+    return copy
+  }
+
+  matches(selector) { return matchSelector(this, selector) }
+
+  querySelector(selector) {
+    const found = []
+    collect(this, selector, found, true)
+    return found[0] || null
+  }
+
+  querySelectorAll(selector) {
+    const found = []
+    collect(this, selector, found, false)
+    return found
+  }
+
+  closest(selector) {
+    let node = this
+    while (node && node.nodeType === 1) {
+      if (matchSelector(node, selector)) return node
+      node = node.parentNode
+    }
+    return null
+  }
+
+  contains(node) {
+    let current = node
+    while (current) {
+      if (current === this) return true
+      current = current.parentNode
+    }
+    return false
+  }
+
+  addEventListener(type, fn) {
+    this.listeners[type] = this.listeners[type] || []
+    this.listeners[type].push(fn)
+  }
+
+  removeEventListener(type, fn) {
+    this.listeners[type] = (this.listeners[type] || []).filter((listener) => listener !== fn)
+  }
+
+  focus() {}
+}
+
+function collect(node, selector, found, first) {
+  for (const child of node.children) {
+    if (child.nodeType === 1 && matchSelector(child, selector)) {
+      found.push(child)
+      if (first) return
+    }
+    collect(child, selector, found, first)
+    if (first && found.length) return
+  }
+}
+
+function matchSelector(node, selector) {
+  if (selector.startsWith("#")) return node.attrs.id === selector.slice(1)
+  if (!selector.includes("[")) return node.tagName === selector.toUpperCase()
+  const parts = selector.split("]").filter(Boolean).map((part) => part.replace(/^\[/, ""))
+  return parts.every((part) => {
+    const match = part.match(/^([^=]+)(?:=['"]([^'"]*)['"])?/)
+    if (!match) return false
+    const value = node.getAttribute(match[1])
+    if (value == null) return false
+    if (match[2] === undefined) return true
+    return value === match[2]
+  })
+}
+
+function el(tag, attrs = {}, children = []) {
+  const node = new Node(tag)
+  Object.entries(attrs).forEach(([name, value]) => {
+    if (name === "hidden") node.hidden = true
+    else if (name === "class") {
+      node.setAttribute("class", value)
+      String(value).split(/\s+/).filter(Boolean).forEach((token) => node.classList.add(token))
+    } else node.setAttribute(name, value)
+  })
+  children.forEach((child) => node.appendChild(typeof child === "string" ? text(child) : child))
+  return node
+}
+
+function text(value) {
+  const node = new Node(null, 3)
+  node._text = value
+  return node
+}
+
+function templateWith(button) {
+  const form = el("form", { id: "add-to-list-new-row", class: "hidden" })
+  const check = el("svg", { "data-recording-studio-lists--add-to-list-target": "check" })
+  const cloneButton = button.cloneNode(true)
+  const template = el("template", { "data-recording-studio-lists--add-to-list-target": "row" })
+  template.content = el("fragment", {}, [form.cloneNode(true), cloneButton])
+  template.content.nodeType = 11
+  return template
+}
+
+function lockedTemplate() {
+  const button = el("button", {
+    "data-flat-pack-dropdown-item": "",
+    disabled: "",
+    class: "opacity-50 cursor-not-allowed"
+  }, [
+    el("svg", { "data-recording-studio-lists--add-to-list-target": "check", hidden: "" }),
+    el("span", {}, ["Name"])
+  ])
+  button.disabled = true
+  const template = el("template", { "data-recording-studio-lists--add-to-list-target": "locked" })
+  template.content = el("fragment", {}, [button.cloneNode(true)])
+  template.content.nodeType = 11
+  return template
+}
+
+function card(id, recordingId) {
+  const check = el("svg", { "data-recording-studio-lists--add-to-list-target": "check" })
+  const rowButton = el("button", { "data-flat-pack-dropdown-item": "", form: "add-to-list-new-row" }, [
+    check,
+    el("span", {}, ["Name"])
+  ])
+  const outline = el("svg", { "data-recording-studio-lists-trigger": "outline", fill: "none" })
+  const solid = el("svg", { "data-recording-studio-lists-trigger": "solid", fill: "currentColor", hidden: "" })
+  const trigger = el("button", {
+    "aria-expanded": "false",
+    "data-flat-pack--button-dropdown-target": "trigger"
+  }, [outline, solid])
+  const empty = el("div", { "data-recording-studio-lists--add-to-list-target": "empty", hidden: "" })
+  const divider = el("div", { "data-recording-studio-lists--add-to-list-target": "divider" })
+  const reveal = el("button", { "data-recording-studio-lists--add-to-list-target": "reveal", "data-flat-pack-dropdown-item": "" }, ["List"])
+  const name = el("input", { "data-recording-studio-lists--add-to-list-target": "name" })
+  const error = el("p", { "data-recording-studio-lists--add-to-list-target": "error" })
+  const create = el("form", { "data-recording-studio-lists--add-to-list-target": "create" }, [name, error])
+  const panel = el("div", { "data-recording-studio-lists--add-to-list-target": "create-panel", hidden: "" }, [create])
+  const menu = el("div", {
+    id,
+    class: "hidden opacity-0 scale-95",
+    "data-recording-studio-lists--add-to-list-target": "menu",
+    "data-flat-pack--button-dropdown-target": "menu",
+    role: "dialog"
+  }, [empty, divider, reveal, panel])
+  const dropdown = el("div", { "data-controller": "flat-pack--button-dropdown" }, [trigger, menu])
+  const root = el("div", {
+    "data-controller": "recording-studio-lists--add-to-list",
+    "data-recording-studio-lists--add-to-list-mcp-value": "true",
+    "data-recording-studio-lists--add-to-list-recording-id-value": recordingId,
+    "data-recording-studio-lists--add-to-list-menu-id-value": id
+  }, [dropdown, templateWith(rowButton), lockedTemplate()])
+  return { root, dropdown, trigger, menu, recordingId }
+}
+
+function clickEvent() {
+  return {
+    preventDefault() {},
+    stopPropagation() {},
+    target: null
+  }
+}
+
+async function main() {
+  const body = el("body")
+  const first = card("add-to-list-menu-1", "rec-a")
+  const second = card("add-to-list-menu-2", "rec-b")
+  body.appendChild(first.root)
+  body.appendChild(second.root)
+
+  const documentStub = {
+    body,
+    activeElement: null,
+    addEventListener() {},
+    removeEventListener() {},
+    getElementById(id) {
+      const walk = (node) => {
+        if (node.attrs?.id === id) return node
+        for (const child of node.children || []) {
+          const found = walk(child)
+          if (found) return found
+        }
+        return null
+      }
+      return walk(body)
+    },
+    createElement(tag) { return el(tag) }
+  }
+  const windowStub = {
+    innerWidth: 800,
+    innerHeight: 600,
+    setTimeout(fn) { fn(); return 0 },
+    clearTimeout() {},
+    addEventListener() {},
+    removeEventListener() {}
+  }
+  globalThis.document = documentStub
+  globalThis.window = windowStub
+  globalThis.MutationObserver = MutationObserver
+  globalThis.requestAnimationFrame = (fn) => fn()
+  globalThis.getComputedStyle = () => ({ getPropertyValue() { return "8px" } })
+
+  const lists = {
+    "rec-a": [{ id: "list-a", name: "Alpha shelf", contains: false, editable: true }],
+    "rec-b": [{ id: "list-b", name: "Bravo shelf", contains: false, editable: true }]
+  }
+  const calls = []
+  globalThis.window.mcpUI = {
+    data() { return { id: "unused" } },
+    async callTool(alias, payload) {
+      calls.push({ alias, payload })
+      if (alias !== "list_lists") throw new Error(`unexpected ${alias}`)
+      return { records: lists[payload.recording_id] }
+    }
+  }
+
+  body.appendChild(first.menu)
+  body.appendChild(second.menu)
+  if (first.root.contains(first.menu)) throw new Error("first menu should already be portaled")
+  if (second.root.contains(second.menu)) throw new Error("second menu should already be portaled")
+  if (documentStub.getElementById("add-to-list-menu-1") !== first.menu) throw new Error("getElementById missed first menu")
+
+  const AddToListController = loadAddToListController()
+  const ButtonDropdownController = loadDropdownController({
+    window: windowStub,
+    document: documentStub,
+    getComputedStyle: globalThis.getComputedStyle,
+    MutationObserver,
+    requestAnimationFrame: globalThis.requestAnimationFrame
+  })
+
+  function bindAddToList(card) {
+    const add = new AddToListController()
+    add.element = card.root
+    add.mcpValue = true
+    add.recordingIdValue = card.recordingId
+    add.menuIdValue = card.menu.id
+    add.rowTarget = card.root.querySelector("[data-recording-studio-lists--add-to-list-target='row']")
+    add.lockedTarget = card.root.querySelector("[data-recording-studio-lists--add-to-list-target='locked']")
+    add.connect()
+    if (add.menu !== card.menu) throw new Error(`${card.recordingId} bound the wrong menu`)
+    if (add.hasMenuTarget) throw new Error("must not use a Stimulus menu target")
+    return add
+  }
+
+  function bindDropdown(card, { menuAlreadyInBody }) {
+    const dropdown = new ButtonDropdownController()
+    dropdown.element = card.dropdown
+    dropdown.menuTarget = card.menu
+    dropdown.triggerTarget = card.trigger
+    dropdown.placementValue = "bottom_right"
+    dropdown.hasChevronTarget = false
+    dropdown.hasMaxHeightValue = false
+    dropdown.hasTriggerStateTarget = false
+    dropdown.connect()
+    if (menuAlreadyInBody && card.menu.parentElement !== body) {
+      throw new Error("expected the panel to stay on document.body before open")
+    }
+    return dropdown
+  }
+
+  async function flush() {
+    for (let i = 0; i < 15; i += 1) await Promise.resolve()
+  }
+
+  const mover = card("add-to-list-menu-mover", "rec-move")
+  body.appendChild(mover.root)
+  const movingDropdown = bindDropdown(mover, { menuAlreadyInBody: false })
+  if (mover.menu.parentElement === body) throw new Error("panel should start inside the dropdown")
+  movingDropdown.toggle(clickEvent())
+  if (mover.menu.parentElement !== body) throw new Error("FlatPack open() did not move the panel to document.body")
+
+  bindAddToList(first)
+  bindAddToList(second)
+  const left = bindDropdown(first, { menuAlreadyInBody: true })
+  const right = bindDropdown(second, { menuAlreadyInBody: true })
+  if (calls.length) throw new Error(`list_lists on connect: ${calls.map((call) => call.alias)}`)
+
+  left.toggle(clickEvent())
+  await flush()
+  if (first.menu.parentElement !== body) throw new Error("FlatPack did not keep the first panel on document.body")
+  if (first.menu.classList.contains("hidden")) throw new Error("first heart did not open its menu")
+  if (!second.menu.classList.contains("hidden")) throw new Error("first heart opened the second menu")
+  if (!first.menu.textContent.includes("Alpha shelf")) throw new Error("first menu missing its lists")
+  if (first.menu.textContent.includes("Bravo shelf")) throw new Error("first menu received the second card's lists")
+  if (second.menu.textContent.includes("Alpha shelf")) throw new Error("second menu received the first card's lists")
+  if (JSON.stringify(calls.map((call) => [call.alias, call.payload.recording_id])) !== JSON.stringify([["list_lists", "rec-a"]])) {
+    throw new Error(`open calls: ${JSON.stringify(calls)}`)
+  }
+
+  right.toggle(clickEvent())
+  await flush()
+  if (second.menu.parentElement !== body) throw new Error("FlatPack did not keep the second panel on document.body")
+  if (second.menu.classList.contains("hidden")) throw new Error("second heart did not open its menu")
+  if (!second.menu.textContent.includes("Bravo shelf")) throw new Error("second menu missing its lists")
+  if (second.menu.textContent.includes("Alpha shelf")) throw new Error("second menu received the first card's lists")
+  if (JSON.stringify(calls.map((call) => call.payload.recording_id)) !== JSON.stringify(["rec-a", "rec-b"])) {
+    throw new Error(`two-card calls: ${JSON.stringify(calls)}`)
+  }
+
+  console.log("ok")
+}
+
+main().catch((error) => {
+  console.error(error.stack || error)
+  process.exit(1)
+})

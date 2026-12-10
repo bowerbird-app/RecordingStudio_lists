@@ -22,6 +22,7 @@ module RecordingStudioLists
         new_list_href: nil,
         recording_id: KIT_RECORDING_ID,
         return_to: nil,
+        sequence: @sequence,
         mcp: true
       }
     end

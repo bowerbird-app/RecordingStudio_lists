@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-* MCP add-to-list binds each heart to its own menu. The Stimulus `menu` target is required; the controller no longer falls back to `document.querySelector`. Lists load when the dropdown opens, not in `connect()`. The partial writes `data-recording-studio-lists--add-to-list-recording-id-value` from the kit `$record.id` (web still uses the recording id). `data-mcp-skip` is also on the FlatPack trigger. MCP "New list" is a button, not `href="#"`.
+* MCP add-to-list binds each heart to its own menu by a unique panel id written in the partial and resolved with `document.getElementById`. That lookup still works after FlatPack moves the panel to `document.body` on open, which Stimulus `menu` targets cannot see. Lists load when the dropdown opens, not in `connect()`. The partial writes `data-recording-studio-lists--add-to-list-recording-id-value` from the kit `$record.id` (web still uses the recording id). `data-mcp-skip` is also on the FlatPack trigger. MCP "New list" is a button, not `href="#"`. The heart still opens through FlatPack's own dropdown toggle.
 
 ### Upgrade notes
 

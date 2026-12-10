@@ -293,6 +293,8 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[role=separator]", count: 2
     assert_select "[data-controller='recording-studio-lists--add-to-list']"
     assert_select "[data-recording-studio-lists--add-to-list-recording-id-value=?]", @page.id
+    assert_select "[data-recording-studio-lists--add-to-list-menu-id-value]"
+    assert_select "[data-flat-pack--button-dropdown-target=menu][id^='add-to-list-menu-']"
     assert_select "button[disabled]", text: "Alpha", count: 0
     assert_select "[role=dialog][aria-modal=false]"
     assert_select "button[aria-haspopup=dialog]", text: "Add to list"

@@ -8,19 +8,23 @@ const TOOLS = {
 }
 
 export default class extends Controller {
-  static targets = ["row", "locked", "menu"]
-  static values = { mcp: { type: Boolean, default: false }, recordingId: { type: String, default: "" } }
+  static targets = ["row", "locked"]
+  static values = {
+    mcp: { type: Boolean, default: false },
+    recordingId: { type: String, default: "" },
+    menuId: { type: String, default: "" }
+  }
 
   connect() {
-    if (!this.hasMenuTarget) return
-    this.menu = this.menuTarget
-    this.revealButton = this.element.querySelector("[data-recording-studio-lists--add-to-list-target='reveal']")
-    this.createPanel = this.element.querySelector("[data-recording-studio-lists--add-to-list-target='create-panel']")
-    this.createForm = this.element.querySelector("[data-recording-studio-lists--add-to-list-target='create']")
+    this.menu = this.menuIdValue ? document.getElementById(this.menuIdValue) : null
+    if (!this.menu) return
+    this.revealButton = this.menu.querySelector("[data-recording-studio-lists--add-to-list-target='reveal']")
+    this.createPanel = this.menu.querySelector("[data-recording-studio-lists--add-to-list-target='create-panel']")
+    this.createForm = this.menu.querySelector("[data-recording-studio-lists--add-to-list-target='create']")
     this.nameInput = this.createForm?.querySelector("[data-recording-studio-lists--add-to-list-target='name']")
     this.errorMessage = this.createForm?.querySelector("[data-recording-studio-lists--add-to-list-target='error']")
-    this.divider = this.element.querySelector("[data-recording-studio-lists--add-to-list-target='divider']")
-    this.emptyMessage = this.element.querySelector("[data-recording-studio-lists--add-to-list-target='empty']")
+    this.divider = this.menu.querySelector("[data-recording-studio-lists--add-to-list-target='divider']")
+    this.emptyMessage = this.menu.querySelector("[data-recording-studio-lists--add-to-list-target='empty']")
     this.boundReveal = (event) => this.reveal(event)
     this.boundCreate = (event) => this.create(event)
     this.boundClearError = () => this.clearError()
