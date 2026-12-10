@@ -50,8 +50,32 @@ class AddToListCardTest < Minitest::Test
     assert_script("ownmenu")
   end
 
-  def test_card_loads_lists_on_open_not_on_connect
+  def test_card_preloads_lists_on_connect_and_refreshes_on_open
     assert_script("open")
+  end
+
+  def test_card_flips_the_check_before_add_resolves
+    assert_script("optimistic")
+  end
+
+  def test_card_rolls_back_the_check_when_add_rejects
+    assert_script("rollback")
+  end
+
+  def test_card_rolls_back_the_check_on_an_error_result
+    assert_script("errorresult")
+  end
+
+  def test_card_rolls_back_the_check_on_form_error
+    assert_script("formerror")
+  end
+
+  def test_card_paints_preloaded_lists_before_list_lists_resolves
+    assert_script("preload")
+  end
+
+  def test_card_shows_loading_instead_of_empty_while_the_first_fetch_is_pending
+    assert_script("loading")
   end
 
   def test_card_unchecks_when_list_lists_does_not_confirm_add
@@ -340,6 +364,7 @@ class AddToListCardTest < Minitest::Test
         "data-flat-pack--button-dropdown-target": "trigger"
       }, [outline, solid])
 
+      const loading = el("div", { "data-recording-studio-lists--add-to-list-target": "loading", hidden: "" })
       const empty = el("div", { "data-recording-studio-lists--add-to-list-target": "empty", hidden: "" })
       const divider = el("div", { "data-recording-studio-lists--add-to-list-target": "divider" })
       const reveal = el("button", { "data-recording-studio-lists--add-to-list-target": "reveal", "data-flat-pack-dropdown-item": "" }, ["List"])
@@ -356,7 +381,7 @@ class AddToListCardTest < Minitest::Test
         "data-recording-studio-lists--add-to-list-target": "menu",
         "data-mcp-skip": ""
       }, [
-        empty, divider, reveal, panel
+        loading, empty, divider, reveal, panel
       ])
       const root = el("div", {
         "data-controller": "recording-studio-lists--add-to-list",
@@ -396,7 +421,7 @@ class AddToListCardTest < Minitest::Test
 
       globalThis.document = document
       globalThis.window = globalThis
-      return { root, menu, template, locked, trigger, outline, solid, name, error, panel, create, empty, divider, reveal }
+      return { root, menu, template, locked, trigger, outline, solid, name, error, panel, create, empty, loading, divider, reveal }
     }
 
     function controllerFor(tree, mcp = true) {
@@ -479,11 +504,13 @@ class AddToListCardTest < Minitest::Test
         const controller = controllerFor(tree)
         controller.connect()
         await flush()
-        if (calls.length) throw new Error(`loaded on connect: ${aliases(calls)}`)
+        if (JSON.stringify(aliases(calls)) !== JSON.stringify(["list_lists"])) {
+          throw new Error(`loaded on connect: ${aliases(calls)}`)
+        }
         await controller.onMenuOpen()
         await flush()
-        if (JSON.stringify(aliases(calls)) !== JSON.stringify(["list_lists"])) {
-          throw new Error(`loaded on open: ${aliases(calls)}`)
+        if (JSON.stringify(aliases(calls)) !== JSON.stringify(["list_lists", "list_lists"])) {
+          throw new Error(`refresh on open: ${aliases(calls)}`)
         }
         console.log("ok")
         return
@@ -498,10 +525,62 @@ class AddToListCardTest < Minitest::Test
         const later = fakeUi([{ id: "list-1", name: "Launch coverage", contains: false }])
         document.dispatchEvent({ type: "mcp-ui:ready" })
         await flush()
-        if (later.length) throw new Error("must not load until the menu opens")
+        if (aliases(later)[0] !== "list_lists") throw new Error("list_lists after ready")
         await controller.onMenuOpen()
         await flush()
-        if (aliases(later)[0] !== "list_lists") throw new Error("list_lists after ready and open")
+        if (JSON.stringify(aliases(later)) !== JSON.stringify(["list_lists", "list_lists"])) {
+          throw new Error(`list_lists after ready and open: ${aliases(later)}`)
+        }
+        console.log("ok")
+        return
+      }
+
+      if (scenario === "preload") {
+        let finishList
+        const preloaded = [{ id: "list-1", name: "Launch coverage", contains: true, editable: true }]
+        const calls = fakeUi(preloaded)
+        window.mcpUI.data = () => ({ id: "rec-1", lists: preloaded })
+        window.mcpUI.callTool = async (alias, payload, options) => {
+          calls.push({ alias, payload, options })
+          if (alias !== "list_lists") throw new Error(`unexpected ${alias}`)
+          await new Promise((resolve) => { finishList = resolve })
+          return { records: preloaded }
+        }
+        const controller = controllerFor(tree)
+        controller.connect()
+        await flush()
+        if (!tree.menu.textContent.includes("Launch coverage")) throw new Error("preloaded lists missing before fetch")
+        const item = [...tree.menu.querySelectorAll("[data-flat-pack-dropdown-item]")].find((row) => {
+          return row.textContent.includes("Launch coverage")
+        })
+        const mark = item.querySelector("[data-recording-studio-lists--add-to-list-target='check']")
+        if (mark.hasAttribute("hidden")) throw new Error("preloaded contains true should be checked")
+        if (!tree.empty.hidden) throw new Error("preloaded lists must not show the empty state")
+        if (!tree.loading.hidden) throw new Error("preloaded lists must not show loading")
+        finishList()
+        await flush()
+        console.log("ok")
+        return
+      }
+
+      if (scenario === "loading") {
+        let finishList
+        const calls = fakeUi([])
+        window.mcpUI.callTool = async (alias, payload, options) => {
+          calls.push({ alias, payload, options })
+          if (alias !== "list_lists") throw new Error(`unexpected ${alias}`)
+          await new Promise((resolve) => { finishList = resolve })
+          return { records: [] }
+        }
+        const controller = controllerFor(tree)
+        controller.connect()
+        await flush()
+        if (tree.empty.hidden !== true) throw new Error("must not show no lists yet while loading")
+        if (tree.loading.hidden) throw new Error("first fetch should show loading")
+        finishList()
+        await flush()
+        if (tree.loading.hidden !== true) throw new Error("loading should hide after fetch")
+        if (tree.empty.hidden) throw new Error("empty lists should show after fetch")
         console.log("ok")
         return
       }
@@ -575,7 +654,9 @@ class AddToListCardTest < Minitest::Test
         const item = tree.menu.querySelector("[data-flat-pack-dropdown-item][form]")
         item.dataset.listId = "list-1"
         await controller.toggle(eventStub(), item)
-        const expected = scenario === "remove" ? ["list_lists", "remove_from_list", "list_lists"] : ["list_lists", "add_to_list", "list_lists"]
+        const expected = scenario === "remove"
+          ? ["list_lists", "list_lists", "remove_from_list", "list_lists"]
+          : ["list_lists", "list_lists", "add_to_list", "list_lists"]
         if (JSON.stringify(aliases(calls)) !== JSON.stringify(expected)) {
           throw new Error(aliases(calls).join(","))
         }
@@ -599,7 +680,7 @@ class AddToListCardTest < Minitest::Test
           }
         }
         await controller.create(eventStub())
-        if (JSON.stringify(aliases(calls)) !== JSON.stringify(["list_lists", "create_list", "add_to_list", "list_lists"])) {
+        if (JSON.stringify(aliases(calls)) !== JSON.stringify(["list_lists", "list_lists", "create_list", "add_to_list", "list_lists"])) {
           throw new Error(aliases(calls).join(","))
         }
         const addCall = calls.find((call) => call.alias === "add_to_list")
@@ -647,6 +728,89 @@ class AddToListCardTest < Minitest::Test
         mark.removeAttribute("hidden")
         await controller.refreshLists()
         if (!mark.hasAttribute("hidden")) throw new Error("same list_lists payload must clear a stale check")
+        console.log("ok")
+        return
+      }
+
+      if (scenario === "optimistic") {
+        let finishAdd
+        window.mcpUI.callTool = async (alias, payload, options) => {
+          calls.push({ alias, payload, options })
+          if (alias === "add_to_list") {
+            await new Promise((resolve) => { finishAdd = resolve })
+            return { contains: true }
+          }
+          if (alias === "list_lists") {
+            return { records: [{ id: "list-1", name: "Launch coverage", contains: true, editable: true }] }
+          }
+          throw new Error(`Unknown action: ${alias}`)
+        }
+        const item = tree.menu.querySelector("[data-flat-pack-dropdown-item][form]")
+        item.dataset.listId = "list-1"
+        const mark = item.querySelector("[data-recording-studio-lists--add-to-list-target='check']")
+        const done = controller.toggle(eventStub(), item)
+        await flush()
+        if (mark.hasAttribute("hidden")) throw new Error("optimistic check should show before add returns")
+        if (!item.disabled) throw new Error("row should be disabled while the call is in flight")
+        finishAdd()
+        await done
+        if (mark.hasAttribute("hidden")) throw new Error("successful add should stay checked")
+        console.log("ok")
+        return
+      }
+
+      if (scenario === "rollback") {
+        window.mcpUI.callTool = async (alias, payload, options) => {
+          calls.push({ alias, payload, options })
+          if (alias === "add_to_list") throw new Error("Nope")
+          return { records: [{ id: "list-1", name: "Launch coverage", contains: false, editable: true }] }
+        }
+        const item = tree.menu.querySelector("[data-flat-pack-dropdown-item][form]")
+        item.dataset.listId = "list-1"
+        const mark = item.querySelector("[data-recording-studio-lists--add-to-list-target='check']")
+        await controller.toggle(eventStub(), item)
+        if (!mark.hasAttribute("hidden")) throw new Error("rejected add should roll the check back")
+        if (tree.error.textContent !== "Nope") throw new Error(`rejection message: ${tree.error.textContent}`)
+        console.log("ok")
+        return
+      }
+
+      if (scenario === "errorresult") {
+        window.mcpUI.callTool = async (alias, payload, options) => {
+          calls.push({ alias, payload, options })
+          if (alias === "add_to_list") return { isError: true, error: "List is full" }
+          return { records: [{ id: "list-1", name: "Launch coverage", contains: false, editable: true }] }
+        }
+        const item = tree.menu.querySelector("[data-flat-pack-dropdown-item][form]")
+        item.dataset.listId = "list-1"
+        const mark = item.querySelector("[data-recording-studio-lists--add-to-list-target='check']")
+        await controller.toggle(eventStub(), item)
+        if (!mark.hasAttribute("hidden")) throw new Error("error result should roll the check back")
+        if (tree.error.textContent !== "List is full") throw new Error(`error result message: ${tree.error.textContent}`)
+        console.log("ok")
+        return
+      }
+
+      if (scenario === "formerror") {
+        let finishAdd
+        window.mcpUI.callTool = async (alias, payload, options) => {
+          calls.push({ alias, payload, options })
+          if (alias === "add_to_list") {
+            await new Promise((resolve) => { finishAdd = resolve })
+            throw new Error("Nope")
+          }
+          return { records: [{ id: "list-1", name: "Launch coverage", contains: false, editable: true }] }
+        }
+        const item = tree.menu.querySelector("[data-flat-pack-dropdown-item][form]")
+        item.dataset.listId = "list-1"
+        const mark = item.querySelector("[data-recording-studio-lists--add-to-list-target='check']")
+        const done = controller.toggle(eventStub(), item)
+        await flush()
+        document.dispatchEvent({ type: "mcp-ui:form-error", detail: { message: "Nope" } })
+        finishAdd()
+        await done
+        if (!mark.hasAttribute("hidden")) throw new Error("form-error should roll the check back")
+        if (tree.error.textContent !== "Nope") throw new Error(`form-error message: ${tree.error.textContent}`)
         console.log("ok")
         return
       }

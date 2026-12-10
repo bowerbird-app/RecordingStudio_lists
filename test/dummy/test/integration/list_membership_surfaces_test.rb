@@ -60,6 +60,22 @@ class ListMembershipSurfacesTest < ActionDispatch::IntegrationTest
     get "/lists/#{@shelf.id}"
     assert_response :success
     assert_includes response.body, @page.name
+
+    get "/"
+    assert_response :success
+    member_ids = RecordingStudio::Lists.member_list_ids(lists: [@holding, @shelf], recording: @page)
+    html = Nokogiri::HTML(response.body)
+    [@holding, @shelf].each do |list|
+      button = html.css("button").find { |node| node.text.include?(list.name) }
+      assert button, "web menu missing #{list.name}"
+      check = button.at_css("svg")
+      if member_ids.include?(list.id.to_s)
+        assert_nil check["hidden"], "#{list.name} should be checked on the web menu"
+      else
+        assert check["hidden"], "#{list.name} should be unchecked on the web menu"
+      end
+      assert_equal true, rows.fetch(list.id).fetch("contains")
+    end
   end
 
   private

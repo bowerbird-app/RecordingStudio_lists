@@ -406,6 +406,7 @@ function card(id, recordingId) {
     "data-flat-pack--button-dropdown-target": "trigger",
     "data-action": "click->flat-pack--button-dropdown#toggle"
   }, [outline, solid])
+  const loading = el("div", { "data-recording-studio-lists--add-to-list-target": "loading", hidden: "" })
   const empty = el("div", { "data-recording-studio-lists--add-to-list-target": "empty", hidden: "" })
   const divider = el("div", { "data-recording-studio-lists--add-to-list-target": "divider" })
   const reveal = el("button", { "data-recording-studio-lists--add-to-list-target": "reveal", "data-flat-pack-dropdown-item": "" }, ["List"])
@@ -420,7 +421,7 @@ function card(id, recordingId) {
     "data-flat-pack--button-dropdown-target": "menu",
     "data-mcp-skip": "",
     role: "dialog"
-  }, [empty, divider, reveal, panel])
+  }, [loading, empty, divider, reveal, panel])
   const dropdown = el("div", { "data-controller": "flat-pack--button-dropdown" }, [trigger, menu])
   const root = el("div", {
     "data-controller": "recording-studio-lists--add-to-list",
@@ -507,9 +508,12 @@ async function main() {
     "rec-a": [{ id: "list-a", name: "Alpha shelf", contains: false, editable: true }],
     "rec-b": [{ id: "list-b", name: "Bravo shelf", contains: false, editable: true }],
     "rec-stay": [{ id: "list-stay", name: "Stay shelf", contains: true, editable: true }],
-    "rec-add": [{ id: "list-add", name: "Add shelf", contains: false, editable: true }]
+    "rec-add": [{ id: "list-add", name: "Add shelf", contains: false, editable: true }],
+    "rec-pre": [{ id: "list-pre", name: "Preloaded shelf", contains: true, editable: true }],
+    "rec-opt": [{ id: "list-opt", name: "Optimistic shelf", contains: false, editable: true }]
   }
   const calls = []
+  const holds = {}
   globalThis.window.mcpUI = {
     data() { return { id: "rec-a" } },
     onData() {},
@@ -517,6 +521,7 @@ async function main() {
     async callTool(alias, payload) {
       calls.push({ alias, payload })
       if (alias === "add_to_list") {
+        if (holds.add) await holds.add.promise
         const rows = lists[payload.recording_id] || []
         lists[payload.recording_id] = rows.map((row) => (
           row.id === payload.id ? { ...row, contains: true } : row
@@ -524,6 +529,7 @@ async function main() {
         return { contains: true }
       }
       if (alias !== "list_lists") throw new Error(`unexpected ${alias}`)
+      if (holds.list) await holds.list.promise
       return { records: lists[payload.recording_id] }
     }
   }
@@ -592,7 +598,13 @@ async function main() {
   bindAddToList(second)
   bindDropdown(first, { menuAlreadyInBody: true })
   bindDropdown(second, { menuAlreadyInBody: true })
-  if (calls.length) throw new Error(`list_lists on connect: ${calls.map((call) => call.alias)}`)
+  await flush()
+  if (JSON.stringify(calls.map((call) => [call.alias, call.payload.recording_id])) !== JSON.stringify([
+    ["list_lists", "rec-a"],
+    ["list_lists", "rec-b"]
+  ])) {
+    throw new Error(`connect preload: ${JSON.stringify(calls)}`)
+  }
 
   function clickHeart(card) {
     const action = card.trigger.getAttribute("data-action") || ""
@@ -613,7 +625,11 @@ async function main() {
   if (!first.menu.textContent.includes("Alpha shelf")) throw new Error("first menu missing its lists")
   if (first.menu.textContent.includes("Bravo shelf")) throw new Error("first menu received the second card's lists")
   if (second.menu.textContent.includes("Alpha shelf")) throw new Error("second menu received the first card's lists")
-  if (JSON.stringify(calls.map((call) => [call.alias, call.payload.recording_id])) !== JSON.stringify([["list_lists", "rec-a"]])) {
+  if (JSON.stringify(calls.map((call) => [call.alias, call.payload.recording_id])) !== JSON.stringify([
+    ["list_lists", "rec-a"],
+    ["list_lists", "rec-b"],
+    ["list_lists", "rec-a"]
+  ])) {
     throw new Error(`open calls: ${JSON.stringify(calls)}`)
   }
 
@@ -623,7 +639,9 @@ async function main() {
   if (second.menu.classList.contains("hidden")) throw new Error("second heart did not open its menu")
   if (!second.menu.textContent.includes("Bravo shelf")) throw new Error("second menu missing its lists")
   if (second.menu.textContent.includes("Alpha shelf")) throw new Error("second menu received the first card's lists")
-  if (JSON.stringify(calls.map((call) => call.payload.recording_id)) !== JSON.stringify(["rec-a", "rec-b"])) {
+  if (JSON.stringify(calls.map((call) => call.payload.recording_id)) !== JSON.stringify([
+    "rec-a", "rec-b", "rec-a", "rec-b"
+  ])) {
     throw new Error(`two-card calls: ${JSON.stringify(calls)}`)
   }
 
@@ -686,6 +704,59 @@ async function main() {
   if (!calls.some((call) => call.alias === "add_to_list" && call.payload.id === "list-add")) {
     throw new Error(`add was not called: ${JSON.stringify(calls)}`)
   }
+
+  function hold() {
+    let release
+    const promise = new Promise((resolve) => { release = resolve })
+    return { promise, release }
+  }
+
+  holds.list = hold()
+  const previousData = windowStub.mcpUI.data
+  windowStub.mcpUI.data = () => ({
+    id: "rec-pre",
+    lists: lists["rec-pre"]
+  })
+  const preloaded = card("add-to-list-menu-pre", "rec-pre")
+  body.appendChild(preloaded.root)
+  body.appendChild(preloaded.menu)
+  bindAddToList(preloaded)
+  bindDropdown(preloaded, { menuAlreadyInBody: true })
+  await flush()
+  clickHeart(preloaded)
+  await flush()
+  assertMenuOpen(preloaded, "preloaded open before list_lists")
+  const preRow = listRow(preloaded.menu, "Preloaded shelf")
+  assertRowState(preRow, { checked: true, enabled: true })
+  holds.list.release()
+  holds.list = null
+  windowStub.mcpUI.data = previousData
+  await flush()
+  assertMenuOpen(preloaded, "preloaded still open after list_lists")
+
+  holds.add = hold()
+  const optimistic = card("add-to-list-menu-opt", "rec-opt")
+  body.appendChild(optimistic.root)
+  body.appendChild(optimistic.menu)
+  bindAddToList(optimistic)
+  bindDropdown(optimistic, { menuAlreadyInBody: true })
+  clickHeart(optimistic)
+  await flush()
+  assertMenuOpen(optimistic, "optimistic before toggle")
+  const optRow = listRow(optimistic.menu, "Optimistic shelf")
+  assertRowState(optRow, { checked: false, enabled: true })
+  optRow.focus()
+  const optClick = clickEvent(optRow)
+  const optDone = optimistic.dropdown._addToList.onMenuClick(optClick)
+  await flush()
+  assertMenuOpen(optimistic, "optimistic while add is in flight")
+  assertRowState(optRow, { checked: true, enabled: false })
+  holds.add.release()
+  holds.add = null
+  await optDone
+  await flush()
+  assertMenuOpen(optimistic, "optimistic after add")
+  assertRowState(listRow(optimistic.menu, "Optimistic shelf"), { checked: true, enabled: true })
 
   console.log("ok")
 }

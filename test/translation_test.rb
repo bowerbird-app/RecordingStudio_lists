@@ -21,7 +21,8 @@ class TranslationTest < ActiveSupport::TestCase
     "recording_studio.lists.flashes.created" => "List created.",
     "recording_studio.lists.flashes.updated" => "List updated.",
     "recording_studio.lists.errors.blank_name" => "Name can't be blank.",
-    "recording_studio.lists.js.save_failed" => "That didn't save. Try again."
+    "recording_studio.lists.js.save_failed" => "That didn't save. Try again.",
+    "recording_studio.lists.add_to_list.loading" => "Looking for lists…"
   }.freeze
 
   setup do

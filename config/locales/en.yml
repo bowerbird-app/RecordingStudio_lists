@@ -36,6 +36,7 @@ en:
         new_list: "List"
         name: "Name"
         save: "Save"
+        loading: "Looking for lists…"
       flashes:
         created: "List created."
         updated: "List updated."

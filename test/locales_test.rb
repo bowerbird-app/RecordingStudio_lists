@@ -45,7 +45,8 @@ class LocalesTest < ActiveSupport::TestCase
     "icon_only" => "Add to list",
     "new_list" => "List",
     "name" => "Name",
-    "save" => "Save"
+    "save" => "Save",
+    "loading" => "Looking for lists…"
   }.freeze
 
   FLASH_KEYS = {

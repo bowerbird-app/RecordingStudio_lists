@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.4] - 2026-12-10
+
+### Changed
+
+* MCP add-to-list flips a row's check as soon as you press it, then calls `add_to_list` or `remove_from_list`. A rejected call, an error result (`isError` or an error payload), or `mcp-ui:form-error` rolls that check back and uses the existing error line. Success still refreshes from `list_lists`. The open menu stays open. The pressed row is disabled until the call settles.
+* MCP add-to-list preloads lists on connect (and paints `window.mcpUI.data().lists` when that array is present), then still refreshes `list_lists` when the menu opens. A first open with no preload shows "Looking for lists…" instead of "No lists yet."
+
+### Upgrade notes
+
+- Pin `v0.20.4`. No database migration is required.
+- Web callers of `recording_studio_add_to_list` stay the same.
+- Hosts do not need a Presskits, MCP, or mcp_ui change. Optional: put `lists` (`id`, `name`, `contains`, `editable`) on the widget's initial `mcpUI.data()` to paint rows before `list_lists` returns.
+- See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0204).
+
 ## [0.20.3] - 2026-12-10
 
 ### Fixed
@@ -784,7 +798,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.20.3...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.20.4...HEAD
+[0.20.4]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.20.3...v0.20.4
 [0.20.3]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.20.2...v0.20.3
 [0.20.2]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.20.1...v0.20.2
 [0.20.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.20.0...v0.20.1
