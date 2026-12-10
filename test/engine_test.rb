@@ -255,6 +255,13 @@ class EngineTest < Minitest::Test
     assert_equal true, target.instance_variable_get(:@recording_studio_lists_applied_extensions).compare_by_identity?
   end
 
+  def test_api_initializer_registers_mcp_ui_controllers
+    source = File.read(File.expand_path("../lib/recording_studio_lists/engine.rb", __dir__))
+
+    assert find_initializer("recording_studio_lists.api")
+    assert_includes source, "McpUi.register!"
+  end
+
   def test_apply_extensions_returns_without_target
     assert_nil RecordingStudioLists::Engine.send(:apply_extensions, nil, [])
   end

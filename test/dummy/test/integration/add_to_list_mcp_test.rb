@@ -91,9 +91,13 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
     assert_nil locked["form"]
 
     empty_state = empty.at_css("[data-recording-studio-lists--add-to-list-target='empty']")
+    loading_state = empty.at_css("[data-recording-studio-lists--add-to-list-target='loading']")
     assert_includes empty.text, "No lists yet."
-    assert_nil empty_state["hidden"]
+    assert_includes empty.text, "Looking for lists…"
+    assert empty_state.key?("hidden")
+    assert_nil loading_state["hidden"]
     assert section("add-to-list-in").at_css("[data-recording-studio-lists--add-to-list-target='empty']")["hidden"]
+    assert section("add-to-list-in").at_css("[data-recording-studio-lists--add-to-list-target='loading']")["hidden"]
   end
 
   test "web mode output has no mcp attributes" do
@@ -174,8 +178,11 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
     assert plain.at_css("[data-mcp-skip]")
     assert_nil plain.at_css("[data-mcp-pressed-any]")
     empty = plain.at_css("[data-recording-studio-lists--add-to-list-target='empty']")
+    loading = plain.at_css("[data-recording-studio-lists--add-to-list-target='loading']")
     assert_includes empty.text, "No lists yet."
-    assert_nil empty["hidden"]
+    assert empty.key?("hidden")
+    assert_includes loading.text, "Looking for lists…"
+    assert_nil loading["hidden"]
   end
 
   private

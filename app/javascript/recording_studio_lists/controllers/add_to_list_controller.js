@@ -17,7 +17,11 @@ export default class extends Controller {
 
   connect() {
     this.bindMenu()
-    if (this.mcpValue) this.watchDropdown()
+    if (this.mcpValue) {
+      this.watchDropdown()
+      this.watchFormError()
+      this.preloadLists()
+    }
   }
 
   bindMenu() {
@@ -36,6 +40,7 @@ export default class extends Controller {
     this.errorMessage = this.createForm?.querySelector("[data-recording-studio-lists--add-to-list-target='error']")
     this.divider = this.menu.querySelector("[data-recording-studio-lists--add-to-list-target='divider']")
     this.emptyMessage = this.menu.querySelector("[data-recording-studio-lists--add-to-list-target='empty']")
+    this.loadingMessage = this.menu.querySelector("[data-recording-studio-lists--add-to-list-target='loading']")
     this.boundReveal = (event) => this.reveal(event)
     this.boundCreate = (event) => this.create(event)
     this.boundClearError = () => this.clearError()
@@ -52,6 +57,7 @@ export default class extends Controller {
     this.nameInput?.removeEventListener("input", this.boundClearError)
     this.menu?.removeEventListener("click", this.boundMenuClick, true)
     this.openObserver?.disconnect()
+    this.unwatchFormError()
   }
 
   blankNameMessage() {
@@ -168,7 +174,7 @@ export default class extends Controller {
 
     event.preventDefault()
     event.stopPropagation()
-    this.toggle(event, item)
+    return this.toggle(event, item)
   }
 
   async toggle(event, item) {
@@ -180,12 +186,31 @@ export default class extends Controller {
     try {
       if (this.mcpValue) {
         if (!item.dataset.listId) return
-        const pressed = !item.querySelector("[data-recording-studio-lists--add-to-list-target='check']")?.hasAttribute("hidden")
-        await this.send(pressed ? TOOLS.remove : TOOLS.add, {
-          id: item.dataset.listId,
-          recording_id: this.recordingId()
-        })
-        await this.refreshLists()
+        const checked = this.rowChecked(item)
+        this.lockRow(item)
+        this.setRowChecked(item, !checked)
+        this.syncTrigger(this.anyChecked())
+        this.inflightToggle = { item, checked }
+        let committed = false
+        try {
+          await this.send(checked ? TOOLS.remove : TOOLS.add, {
+            id: item.dataset.listId,
+            recording_id: this.recordingId()
+          })
+          committed = true
+          if (this.inflightToggle?.item !== item) return
+          this.unlockRow(item)
+          delete item.dataset.pending
+          await this.refreshLists()
+        } catch (error) {
+          if (!committed && this.inflightToggle?.item === item) {
+            this.rollbackToggle(item, checked, error)
+          } else if (this.errorMessage) {
+            this.errorMessage.textContent = this.toolResultError(error).message
+          }
+        } finally {
+          if (this.inflightToggle?.item === item) this.inflightToggle = null
+        }
         return
       }
 
@@ -202,6 +227,7 @@ export default class extends Controller {
       if (!this.mcpValue) throw error
       this.errorMessage.textContent = error.message
     } finally {
+      this.unlockRow(item)
       delete item.dataset.pending
     }
   }
@@ -229,7 +255,9 @@ export default class extends Controller {
 
   async send(urlOrAlias, body, headers) {
     if (this.mcpValue) {
-      return window.mcpUI.callTool(urlOrAlias, body, { applyRecord: false })
+      const result = await window.mcpUI.callTool(urlOrAlias, body, { applyRecord: false })
+      if (this.failedToolResult(result)) throw this.toolResultError(result)
+      return result
     }
 
     return fetch(urlOrAlias, {
@@ -262,12 +290,20 @@ export default class extends Controller {
     this.prepareCard()
   }
 
+  preloadLists() {
+    this.prepareCard()
+  }
+
   async prepareCard() {
     try {
       await this.whenMcpUiReady()
+      this.bindMenu()
+      this.paintFromWidgetData()
+      this.showLoadingIfWaiting()
       await this.refreshLists()
     } catch (error) {
       if (this.errorMessage) this.errorMessage.textContent = error.message
+      this.showLoadingIfWaiting()
     }
   }
 
@@ -285,7 +321,10 @@ export default class extends Controller {
   }
 
   async refreshLists() {
+    const token = (this.fetchToken = (this.fetchToken || 0) + 1)
     const payload = await this.send(TOOLS.list, { recording_id: this.recordingId() })
+    if (token !== this.fetchToken) return
+    this.listsLoaded = true
     this.paintLists(this.listRecords(payload))
   }
 
@@ -293,6 +332,24 @@ export default class extends Controller {
     if (Array.isArray(payload?.records)) return payload.records
     if (Array.isArray(payload?.result?.records)) return payload.result.records
     return []
+  }
+
+  paintFromWidgetData() {
+    const data = window.mcpUI?.data?.()
+    const rows = this.widgetListRecords(data)
+    if (!rows.length) return
+    this.listsLoaded = true
+    this.paintLists(rows)
+  }
+
+  widgetListRecords(data) {
+    if (!data || typeof data !== "object") return []
+    if (Array.isArray(data.lists)) return data.lists.filter((row) => this.listRecordShape(row))
+    return []
+  }
+
+  listRecordShape(row) {
+    return !!(row && typeof row === "object" && row.id != null && row.name != null)
   }
 
   paintLists(records) {
@@ -322,9 +379,10 @@ export default class extends Controller {
 
     this.orderListRows(rows.map((record) => items.get(String(record.id))))
     const empty = rows.length === 0
+    if (this.loadingMessage) this.loadingMessage.hidden = true
     if (this.emptyMessage) this.emptyMessage.hidden = !empty
     this.divider?.classList.toggle("hidden", empty)
-    this.syncTrigger(rows.some((record) => this.contains(record)))
+    this.syncTrigger(this.anyChecked() || rows.some((record) => this.contains(record)))
     if (focused && this.menu.contains(focused)) focused.focus()
   }
 
@@ -345,7 +403,7 @@ export default class extends Controller {
   }
 
   orderListRows(items) {
-    const anchor = this.emptyMessage || this.divider || this.revealButton
+    const anchor = this.loadingMessage || this.emptyMessage || this.divider || this.revealButton
     const parent = anchor.parentElement
     items.forEach((item) => {
       if (item.nextSibling !== anchor) parent.insertBefore(item, anchor)
@@ -360,7 +418,7 @@ export default class extends Controller {
     this.applyListState(button, form, record)
     if (editable && form) this.element.append(form)
     else form?.remove()
-    const anchor = this.emptyMessage || this.divider || this.revealButton
+    const anchor = this.loadingMessage || this.emptyMessage || this.divider || this.revealButton
     anchor.parentElement.insertBefore(button, anchor)
     return button
   }
@@ -386,15 +444,19 @@ export default class extends Controller {
     const label = button.querySelector("span")
     const mark = button.querySelector("[data-recording-studio-lists--add-to-list-target='check']")
     if (label) label.textContent = record.name == null ? "" : String(record.name)
-    if (this.contains(record)) mark?.removeAttribute("hidden")
-    else mark?.setAttribute("hidden", "")
+    if (button.dataset.pending !== "true") {
+      if (this.contains(record)) mark?.removeAttribute("hidden")
+      else mark?.setAttribute("hidden", "")
+    }
     button.dataset.listId = record.id
     if (editable && form) {
       form.id = formId
       button.setAttribute("form", formId)
-      button.disabled = false
-      button.removeAttribute("disabled")
-      button.classList.remove("opacity-50", "cursor-not-allowed")
+      if (button.dataset.pending !== "true") {
+        button.disabled = false
+        button.removeAttribute("disabled")
+        button.classList.remove("opacity-50", "cursor-not-allowed")
+      }
     } else {
       button.removeAttribute("form")
       button.disabled = true
@@ -429,6 +491,74 @@ export default class extends Controller {
 
   contains(record) {
     return record?.contains === true
+  }
+
+  rowChecked(item) {
+    return !item.querySelector("[data-recording-studio-lists--add-to-list-target='check']")?.hasAttribute("hidden")
+  }
+
+  setRowChecked(item, on) {
+    const mark = item.querySelector("[data-recording-studio-lists--add-to-list-target='check']")
+    if (on) mark?.removeAttribute("hidden")
+    else mark?.setAttribute("hidden", "")
+  }
+
+  lockRow(item) {
+    item.disabled = true
+    item.setAttribute("disabled", "")
+  }
+
+  unlockRow(item) {
+    if (!item || item.dataset.pending !== "true") return
+    item.disabled = false
+    item.removeAttribute("disabled")
+  }
+
+  anyChecked() {
+    return this.rowItems().some((item) => this.rowChecked(item))
+  }
+
+  rollbackToggle(item, checked, error) {
+    this.setRowChecked(item, checked)
+    this.syncTrigger(this.anyChecked())
+    if (this.errorMessage) this.errorMessage.textContent = this.toolResultError(error).message
+  }
+
+  failedToolResult(result) {
+    if (result == null || typeof result !== "object") return false
+    if (result.isError === true) return true
+    if (result.ok === false) return true
+    return typeof result.error === "string" && result.error !== ""
+  }
+
+  toolResultError(result) {
+    if (result instanceof Error) return result
+    if (result && typeof result.message === "string" && result.message) return new Error(result.message)
+    if (result && typeof result.error === "string" && result.error) return new Error(result.error)
+    return new Error(this.saveFailedMessage())
+  }
+
+  showLoadingIfWaiting() {
+    const waiting = this.mcpValue && !this.listsLoaded && this.rowItems().length === 0
+    if (this.loadingMessage) this.loadingMessage.hidden = !waiting
+    if (waiting && this.emptyMessage) this.emptyMessage.hidden = true
+  }
+
+  watchFormError() {
+    this.boundFormError = (event) => this.onFormError(event)
+    document.addEventListener("mcp-ui:form-error", this.boundFormError)
+  }
+
+  unwatchFormError() {
+    if (!this.boundFormError) return
+    document.removeEventListener("mcp-ui:form-error", this.boundFormError)
+  }
+
+  onFormError(event) {
+    const pending = this.inflightToggle
+    if (!pending) return
+    this.inflightToggle = null
+    this.rollbackToggle(pending.item, pending.checked, event?.detail || event)
   }
 
   membershipForms() {

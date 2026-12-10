@@ -2,6 +2,7 @@
 
 require_relative "api"
 require_relative "mcp_copy"
+require_relative "mcp_ui"
 require_relative "metrics"
 
 module RecordingStudioLists
@@ -118,18 +119,15 @@ module RecordingStudioLists
     end
 
     initializer "recording_studio_lists.api" do
-      config.to_prepare { Api.register! }
+      config.to_prepare do
+        Api.register!
+        McpCopy.register!
+        McpUi.register!
+        Metrics.register!
+      end
     end
 
-    initializer "recording_studio_lists.mcp", after: "recording_studio_lists.api" do
-      config.to_prepare { McpCopy.register! }
-    end
-
-    initializer "recording_studio_lists.metrics", after: "recording_studio_lists.mcp" do
-      config.to_prepare { Metrics.register! }
-    end
-
-    initializer "recording_studio_lists.admin", after: "recording_studio_lists.metrics" do
+    initializer "recording_studio_lists.admin", after: "recording_studio_lists.api" do
       config.to_prepare do
         next unless defined?(::RecordingStudioAdmin)
 

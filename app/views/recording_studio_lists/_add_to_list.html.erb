@@ -1,5 +1,6 @@
 <% mcp = local_assigns[:mcp] == true %>
 <% menu_id = "add-to-list-menu-#{sequence}" %>
+<% waiting = mcp && rows.empty? %>
 <div data-controller="recording-studio-lists--add-to-list"
      data-recording-studio-lists--add-to-list-mcp-value="<%= mcp %>"
      data-recording-studio-lists--add-to-list-recording-id-value="<%= recording_id %>"
@@ -29,8 +30,19 @@
     <% end %>
     <% menu.menu_html capture { %>
       <div class="px-[var(--dropdown-item-padding-x)] py-[var(--dropdown-item-padding-y)]"
+           data-recording-studio-lists--add-to-list-target="loading"
+           <%= "hidden" unless waiting %>>
+        <%= render FlatPack::Text::Component.new(
+              text: RecordingStudio.t("recording_studio.lists.add_to_list.loading"),
+              size: :sm,
+              style: :muted
+            ) %>
+      </div>
+    <% } %>
+    <% menu.menu_html capture { %>
+      <div class="px-[var(--dropdown-item-padding-x)] py-[var(--dropdown-item-padding-y)]"
            data-recording-studio-lists--add-to-list-target="empty"
-           <%= "hidden" unless mcp && rows.empty? %>>
+           <%= "hidden" unless mcp && rows.empty? && !waiting %>>
         <%= render FlatPack::Text::Component.new(
               text: RecordingStudio.t("recording_studio.lists.index.empty"),
               size: :sm,
