@@ -1,5 +1,22 @@
 # Migration Notes
 
+## Upgrading To 0.20.1
+
+No database migration is needed.
+
+### What Changed
+
+- Each add-to-list menu panel has a unique id (`add-to-list-menu-N`). The controller stores that id on the component root and finds the panel with `document.getElementById` after FlatPack moves it to `document.body`. It does not use a Stimulus `menu` target or a class-wide `querySelector`.
+- Card mode calls `list_lists` when the dropdown opens, not when the controller connects.
+- The component root sets `data-recording-studio-lists--add-to-list-recording-id-value` from `$record.id` in MCP mode and from the recording id on the web. Card calls replace that kit placeholder with `window.mcpUI.data().id`.
+- `data-mcp-skip` is on the component root and the menu panel. It is not on the FlatPack trigger. MCP UI boot ignores bind and document click delegation inside skip. It does not call `preventDefault`.
+- MCP "New list" is a button. Web still links to the new-list screen.
+- MCP create calls `create_list`, then `add_to_list` with the new list's id and the current recording id (`window.mcpUI.data().id` when the Stimulus value is `$record.id`). A failed add still leaves the list. Web menu create already added the recording.
+
+### Upgrade Steps
+
+Pin `v0.20.1`. No migration is required. Web callers stay the same.
+
 ## Upgrading To 0.20.0
 
 No database migration is needed.

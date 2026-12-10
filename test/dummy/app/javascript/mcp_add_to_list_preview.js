@@ -57,7 +57,7 @@ if (document.querySelector("[data-recording-studio-lists--add-to-list-mcp-value=
           editable: true
         }
         stores[recordingId] = [...(stores[recordingId] || []), row]
-        return row
+        return { id: row.id, name: row.name }
       }
       throw new Error(`Unknown action: ${alias}`)
     }

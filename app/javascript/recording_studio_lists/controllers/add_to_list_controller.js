@@ -9,29 +9,41 @@ const TOOLS = {
 
 export default class extends Controller {
   static targets = ["row", "locked"]
-  static values = { mcp: { type: Boolean, default: false }, recordingId: { type: String, default: "" } }
+  static values = {
+    mcp: { type: Boolean, default: false },
+    recordingId: { type: String, default: "" },
+    menuId: { type: String, default: "" }
+  }
 
   connect() {
-    const menuSelector = "[data-recording-studio-lists--add-to-list-target='menu']"
-    this.menu = this.element.querySelector(menuSelector) || document.querySelector(menuSelector)
+    this.bindMenu()
+    if (this.mcpValue) this.watchDropdown()
+  }
+
+  bindMenu() {
+    const found = this.menuIdValue ? document.getElementById(this.menuIdValue) : null
+    if (found === this.menu && this.menu) return
+    this.menu?.removeEventListener("click", this.boundMenuClick, true)
+    this.revealButton?.removeEventListener("click", this.boundReveal)
+    this.createForm?.removeEventListener("submit", this.boundCreate)
+    this.nameInput?.removeEventListener("input", this.boundClearError)
+    this.menu = found
     if (!this.menu) return
-    this.revealButton = this.element.querySelector("[data-recording-studio-lists--add-to-list-target='reveal']")
-    this.createPanel = this.element.querySelector("[data-recording-studio-lists--add-to-list-target='create-panel']")
-    this.createForm = this.element.querySelector("[data-recording-studio-lists--add-to-list-target='create']")
+    this.revealButton = this.menu.querySelector("[data-recording-studio-lists--add-to-list-target='reveal']")
+    this.createPanel = this.menu.querySelector("[data-recording-studio-lists--add-to-list-target='create-panel']")
+    this.createForm = this.menu.querySelector("[data-recording-studio-lists--add-to-list-target='create']")
     this.nameInput = this.createForm?.querySelector("[data-recording-studio-lists--add-to-list-target='name']")
     this.errorMessage = this.createForm?.querySelector("[data-recording-studio-lists--add-to-list-target='error']")
-    this.divider = this.element.querySelector("[data-recording-studio-lists--add-to-list-target='divider']")
-    this.emptyMessage = this.element.querySelector("[data-recording-studio-lists--add-to-list-target='empty']")
+    this.divider = this.menu.querySelector("[data-recording-studio-lists--add-to-list-target='divider']")
+    this.emptyMessage = this.menu.querySelector("[data-recording-studio-lists--add-to-list-target='empty']")
     this.boundReveal = (event) => this.reveal(event)
     this.boundCreate = (event) => this.create(event)
     this.boundClearError = () => this.clearError()
     this.boundMenuClick = (event) => this.onMenuClick(event)
-
     this.revealButton?.addEventListener("click", this.boundReveal)
     this.createForm?.addEventListener("submit", this.boundCreate)
     this.nameInput?.addEventListener("input", this.boundClearError)
-    this.menu?.addEventListener("click", this.boundMenuClick, true)
-    if (this.mcpValue) this.prepareCard()
+    this.menu.addEventListener("click", this.boundMenuClick, true)
   }
 
   disconnect() {
@@ -39,6 +51,7 @@ export default class extends Controller {
     this.createForm?.removeEventListener("submit", this.boundCreate)
     this.nameInput?.removeEventListener("input", this.boundClearError)
     this.menu?.removeEventListener("click", this.boundMenuClick, true)
+    this.openObserver?.disconnect()
   }
 
   blankNameMessage() {
@@ -81,11 +94,16 @@ export default class extends Controller {
     this.clearError()
     try {
       if (this.mcpValue) {
-        await this.send(TOOLS.create, { name })
-        await this.refreshLists()
+        const created = await this.send(TOOLS.create, { name })
         this.nameInput.value = ""
-        this.errorMessage.textContent = ""
-        this.createPanel.hidden = true
+        try {
+          await this.addCreatedList(created)
+          this.errorMessage.textContent = ""
+          this.createPanel.hidden = true
+        } catch (error) {
+          this.errorMessage.textContent = error.message
+        }
+        await this.refreshLists()
         return
       }
 
@@ -113,6 +131,16 @@ export default class extends Controller {
     } finally {
       delete this.createForm.dataset.pending
     }
+  }
+
+  addCreatedList(created) {
+    const listId = created && created.id
+    if (!listId) throw new Error(this.saveFailedMessage())
+
+    return this.send(TOOLS.add, {
+      id: listId,
+      recording_id: this.recordingId()
+    })
   }
 
   insertList(list) {
@@ -213,7 +241,25 @@ export default class extends Controller {
   }
 
   recordingId() {
-    return this.recordingIdValue || window.mcpUI.data()?.id
+    const written = this.recordingIdValue
+    if (written && written !== "$record.id") return written
+    return window.mcpUI?.data()?.id
+  }
+
+  watchDropdown() {
+    this.triggerButton = this.element.querySelector("[data-flat-pack--button-dropdown-target='trigger']")
+    if (!this.triggerButton || typeof MutationObserver !== "function") return
+
+    this.openObserver = new MutationObserver(() => {
+      if (this.triggerButton.getAttribute("aria-expanded") === "true") this.onMenuOpen()
+    })
+    this.openObserver.observe(this.triggerButton, { attributes: true, attributeFilter: ["aria-expanded"] })
+  }
+
+  onMenuOpen() {
+    if (!this.mcpValue) return
+    this.bindMenu()
+    this.prepareCard()
   }
 
   async prepareCard() {

@@ -2,6 +2,9 @@
 
 module RecordingStudioLists
   class AddToListMcpLocals
+    KIT_RECORDING_ID = "$record.id"
+    private_constant :KIT_RECORDING_ID
+
     def self.build(view, options, sequence)
       new(view, options, sequence).to_h
     end
@@ -16,9 +19,10 @@ module RecordingStudioLists
       {
         trigger: trigger,
         rows: rows,
-        new_list_href: "#",
-        recording_id: nil,
+        new_list_href: nil,
+        recording_id: KIT_RECORDING_ID,
         return_to: nil,
+        sequence: @sequence,
         mcp: true
       }
     end

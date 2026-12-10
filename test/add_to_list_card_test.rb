@@ -18,8 +18,12 @@ class AddToListCardTest < Minitest::Test
     assert_script("remove")
   end
 
-  def test_card_create_clears_field_and_closes_panel
+  def test_card_create_adds_the_recording_then_reloads_lists
     assert_script("create")
+  end
+
+  def test_card_create_keeps_the_list_when_add_fails
+    assert_script("createaddfail")
   end
 
   def test_card_rejection_shows_message_in_error_line
@@ -40,6 +44,14 @@ class AddToListCardTest < Minitest::Test
 
   def test_card_trigger_fills_after_add_and_clears_after_remove
     assert_script("heart")
+  end
+
+  def test_two_cards_each_keep_their_own_menu
+    assert_script("ownmenu")
+  end
+
+  def test_card_loads_lists_on_open_not_on_connect
+    assert_script("open")
   end
 
   private
@@ -311,7 +323,10 @@ class AddToListCardTest < Minitest::Test
       locked.content.nodeType = 11
       const outline = el("svg", { "data-recording-studio-lists-trigger": "outline", fill: "none" })
       const solid = el("svg", { "data-recording-studio-lists-trigger": "solid", fill: "currentColor", hidden: "" })
-      const trigger = el("button", { "aria-pressed": "false" }, [outline, solid])
+      const trigger = el("button", {
+        "aria-pressed": "false",
+        "data-flat-pack--button-dropdown-target": "trigger"
+      }, [outline, solid])
 
       const empty = el("div", { "data-recording-studio-lists--add-to-list-target": "empty", hidden: "" })
       const divider = el("div", { "data-recording-studio-lists--add-to-list-target": "divider" })
@@ -322,13 +337,20 @@ class AddToListCardTest < Minitest::Test
       create.dataset.blankName = "Name can't be blank."
       create.dataset.saveFailed = "That didn't save. Try again."
       const panel = el("div", { "data-recording-studio-lists--add-to-list-target": "create-panel", hidden: "" }, [create])
-      const menu = el("div", { "data-recording-studio-lists--add-to-list-target": "menu", "data-mcp-skip": "" }, [
+      menuCount += 1
+      const menuId = `add-to-list-menu-${menuCount}`
+      const menu = el("div", {
+        id: menuId,
+        "data-recording-studio-lists--add-to-list-target": "menu",
+        "data-mcp-skip": ""
+      }, [
         empty, divider, reveal, panel
       ])
       const root = el("div", {
         "data-controller": "recording-studio-lists--add-to-list",
         "data-mcp-skip": "",
-        "data-recording-studio-lists--add-to-list-mcp-value": "true"
+        "data-recording-studio-lists--add-to-list-mcp-value": "true",
+        "data-recording-studio-lists--add-to-list-menu-id-value": menuId
       }, [trigger, menu, template, locked])
 
       const document = {
@@ -371,6 +393,8 @@ class AddToListCardTest < Minitest::Test
       controller.mcpValue = mcp
       controller.rowTarget = tree.template
       controller.lockedTarget = tree.locked
+      controller.menuIdValue = tree.menu.id
+      controller.recordingIdValue = ""
       return controller
     }
 
@@ -415,20 +439,57 @@ class AddToListCardTest < Minitest::Test
       if (tree.solid.hasAttribute("hidden") === on) throw new Error("solid heart")
     }
 
+    let menuCount = 0
+
     async function run(scenario) {
       const tree = mount()
-      if (scenario === "ready") {
-        delete globalThis.mcpUI
-        delete globalThis.window.mcpUI
-        const calls = []
+      if (scenario === "ownmenu") {
+        const first = mount()
+        const second = mount()
+        document.body = el("body", {}, [first.root, second.root])
+        const left = controllerFor(first)
+        const right = controllerFor(second)
+        left.connect()
+        right.connect()
+        if (left.menu !== first.menu) throw new Error("first card bound the wrong menu")
+        if (right.menu !== second.menu) throw new Error("second card bound the wrong menu")
+        fakeUi([{ id: "list-1", name: "Launch coverage", contains: false, editable: true }])
+        await left.onMenuOpen()
+        await flush()
+        if (!first.menu.textContent.includes("Launch coverage")) throw new Error("first menu missing row")
+        if (second.menu.textContent.includes("Launch coverage")) throw new Error("second menu received the first card's rows")
+        console.log("ok")
+        return
+      }
+
+      if (scenario === "open") {
+        const calls = fakeUi([{ id: "list-1", name: "Launch coverage", contains: false }])
         const controller = controllerFor(tree)
         controller.connect()
         await flush()
-        if (calls.length) throw new Error("must wait for ready")
+        if (calls.length) throw new Error(`loaded on connect: ${aliases(calls)}`)
+        await controller.onMenuOpen()
+        await flush()
+        if (JSON.stringify(aliases(calls)) !== JSON.stringify(["list_lists"])) {
+          throw new Error(`loaded on open: ${aliases(calls)}`)
+        }
+        console.log("ok")
+        return
+      }
+
+      if (scenario === "ready") {
+        delete globalThis.mcpUI
+        delete globalThis.window.mcpUI
+        const controller = controllerFor(tree)
+        controller.connect()
+        await flush()
         const later = fakeUi([{ id: "list-1", name: "Launch coverage", contains: false }])
         document.dispatchEvent({ type: "mcp-ui:ready" })
         await flush()
-        if (aliases(later)[0] !== "list_lists") throw new Error("list_lists after ready")
+        if (later.length) throw new Error("must not load until the menu opens")
+        await controller.onMenuOpen()
+        await flush()
+        if (aliases(later)[0] !== "list_lists") throw new Error("list_lists after ready and open")
         console.log("ok")
         return
       }
@@ -443,6 +504,7 @@ class AddToListCardTest < Minitest::Test
       const controller = controllerFor(tree)
       if (scenario === "reject") {
         controller.connect()
+        await controller.onMenuOpen()
         await flush()
         window.mcpUI.callTool = async () => { throw new Error("Nope") }
         const item = tree.menu.querySelector("[data-flat-pack-dropdown-item][form]")
@@ -453,6 +515,7 @@ class AddToListCardTest < Minitest::Test
       }
 
       controller.connect()
+      await controller.onMenuOpen()
       await flush()
       if (scenario === "viewonly") {
         const locked = [...tree.menu.querySelectorAll("[data-flat-pack-dropdown-item]")].find((item) => {
@@ -509,16 +572,42 @@ class AddToListCardTest < Minitest::Test
         return
       }
 
-      if (scenario === "create") {
+      if (scenario === "create" || scenario === "createaddfail") {
         tree.name.value = "Shelf"
         tree.panel.hidden = false
+        controller.recordingIdValue = "$record.id"
+        if (scenario === "createaddfail") {
+          const original = window.mcpUI.callTool
+          window.mcpUI.callTool = async (alias, payload, options) => {
+            if (alias === "add_to_list") {
+              calls.push({ alias, payload, options })
+              throw new Error("Nope")
+            }
+            return original(alias, payload, options)
+          }
+        }
         await controller.create(eventStub())
-        if (JSON.stringify(aliases(calls)) !== JSON.stringify(["list_lists", "create_list", "list_lists"])) {
+        if (JSON.stringify(aliases(calls)) !== JSON.stringify(["list_lists", "create_list", "add_to_list", "list_lists"])) {
           throw new Error(aliases(calls).join(","))
         }
+        const addCall = calls.find((call) => call.alias === "add_to_list")
+        if (addCall.payload.id !== "list-new") throw new Error(`add id ${addCall.payload.id}`)
+        if (addCall.payload.recording_id !== "rec-1") throw new Error(`add recording ${addCall.payload.recording_id}`)
         if (tree.name.value !== "") throw new Error("cleared name")
-        if (tree.panel.hidden !== true) throw new Error("closed panel")
         if (!tree.menu.textContent.includes("Shelf")) throw new Error("created row")
+        if (scenario === "createaddfail") {
+          if (tree.error.textContent !== "Nope") throw new Error(`add failure message: ${tree.error.textContent}`)
+          if (tree.panel.hidden !== false) throw new Error("keep panel open after add failure")
+          console.log("ok")
+          return
+        }
+        if (tree.panel.hidden !== true) throw new Error("closed panel")
+        const created = [...tree.menu.querySelectorAll("[data-flat-pack-dropdown-item]")].find((item) => {
+          return item.textContent.includes("Shelf")
+        })
+        if (created.querySelector("[data-recording-studio-lists--add-to-list-target='check']")?.hasAttribute("hidden")) {
+          throw new Error("new list should be checked")
+        }
         console.log("ok")
         return
       }

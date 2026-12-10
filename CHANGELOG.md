@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.1] - 2026-12-10
+
+### Fixed
+
+* MCP add-to-list binds each heart to its own menu by a unique panel id written in the partial and resolved with `document.getElementById`. That lookup still works after FlatPack moves the panel to `document.body` on open. Lists load when the dropdown opens, not in `connect()`. The kit still writes `data-recording-studio-lists--add-to-list-recording-id-value="$record.id"`. The controller sends `window.mcpUI.data().id` for that placeholder, not the literal string. `data-mcp-skip` stays on the component root and the menu panel, not on the FlatPack trigger. MCP UI documents skip on those two nodes so boot ignores bind and document click delegation. Skip does not call `preventDefault`, and skip on the trigger is not required for FlatPack's toggle. MCP "New list" is a button, not `href="#"`. MCP create calls `create_list`, then `add_to_list` with the new list id and that recording id, then redraws from `list_lists` so the new row is checked. If add fails, the list stays, the error line shows the failure, and the create panel stays open. Web create from the menu already adds through `RecordingStudio::Lists.add`.
+
+### Upgrade notes
+
+- Pin `v0.20.1`. No database migration is required.
+- Web callers of `recording_studio_add_to_list` stay the same.
+- See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0201).
+
 ## [0.20.0] - 2026-12-09
 
 ### Changed
@@ -748,7 +760,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.20.0...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.20.1...HEAD
+[0.20.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.19.1...v0.20.0
 [0.19.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.19.0...v0.19.1
 [0.19.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.18.2...v0.19.0
