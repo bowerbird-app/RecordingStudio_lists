@@ -355,6 +355,23 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     assert_select "button", text: "Add to list", count: 0
   end
 
+  test "add to list popover stretches the name field and still offers save" do
+    get "/"
+
+    assert_response :success
+    panel = ".fp-button-dropdown__form[data-recording-studio-lists--add-to-list-target=create-panel]"
+    form = "form[data-recording-studio-lists--add-to-list-target=create]"
+    assert_select "#{panel} #{form}" do
+      assert_select "[class~=items-stretch]" do
+        assert_select ".flat-pack-input-wrapper" do
+          assert_select "label", text: "Name"
+          assert_select "input[name='list[name]'][data-recording-studio-lists--add-to-list-target=name]"
+        end
+        assert_select "[class~=items-start] button[type=submit]", text: "Save"
+      end
+    end
+  end
+
   test "icon only trigger uses copy or custom text and its menu adds" do
     list = create_list("Heart Shelf")
 

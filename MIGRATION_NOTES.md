@@ -1,5 +1,18 @@
 # Migration Notes
 
+## Upgrading To 0.21.2
+
+No database migration is needed.
+
+### What Changed
+
+- The add-to-list name field stretches to the menu. A long list name no longer leaves Name at the input's intrinsic width.
+- Save stays a compact button at the start of that stack.
+
+### Upgrade Steps
+
+Pin `v0.21.2`. No migration is required. Web callers stay the same. No widget rebuild. Hosts that copied `_add_to_list.html.erb` should lay the create form out with `FlatPack::Stack` (`gap: :sm`, `align: :stretch`) and keep Save in a nested stack with `align: :start`.
+
 ## Upgrading To 0.21.1
 
 No database migration is needed.
