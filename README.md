@@ -145,7 +145,7 @@ The default layout draws the title and subtitle from `content_for`. List screens
 <%= recording_studio_add_to_list(page, icon: "heart", icon_only: true, round: true) %>
 ```
 
-The menu lists names under the current root that the actor can edit. It reads that actor from `Current.actor` through `add_to_list_actor`, so a host `current_actor` helper is left alone. Each name is rendered with a check icon. The check is hidden until the recording is on that list, then it sits to the right of the name so the name stays put. Choosing a name shows or hides that check. The page stays put. List opens a name field in the menu. Saving creates the list, adds the recording, and shows the check on the new name. The lists page still uses the new-list form when a description is needed.
+The menu lists names under the current root that the actor can edit. It reads that actor from `Current.actor` through `add_to_list_actor`, so a host `current_actor` helper is left alone. Each name is rendered with a check icon. The check is hidden until the recording is on that list, then it sits to the right of the name so the name stays put. Choosing a name shows or hides that check. The page stays put. List opens a name field in the menu. That field sits in a FlatPack stack aligned to stretch, so Name fills the menu when a long list name widens it. Save stays at the start of a nested stack. Saving creates the list, adds the recording, and shows the check on the new name. The lists page still uses the new-list form when a description is needed.
 
 A widget that has no saved recording yet uses the same helper:
 

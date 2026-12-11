@@ -69,7 +69,6 @@
          data: { recording_studio_lists__add_to_list_target: "create-panel" }
        ) do %>
       <%= form_with url: recording_studio_lists.lists_path, method: :post, html: {
-            class: "flex flex-col items-start gap-2",
             data: {
               recording_studio_lists__add_to_list_target: "create",
               blank_name: RecordingStudio.t("recording_studio.lists.js.blank_name"),
@@ -80,14 +79,18 @@
         <%= hidden_field_tag :idempotency_key, SecureRandom.uuid %>
         <%= hidden_field_tag :recording_id, recording_id %>
         <%= hidden_field_tag :return_to, return_to if return_to.present? %>
-        <%= render FlatPack::TextInput::Component.new(
-          name: "list[name]",
-          label: RecordingStudio.t("recording_studio.lists.add_to_list.name"),
-          autocomplete: "off",
-          data: { recording_studio_lists__add_to_list_target: "name" }
-        ) %>
-        <p class="text-sm text-[var(--color-error)]" role="alert" data-recording-studio-lists--add-to-list-target="error"></p>
-        <%= render FlatPack::Button::Component.new(text: RecordingStudio.t("recording_studio.lists.add_to_list.save"), type: "submit", style: :primary, size: :sm) %>
+        <%= render FlatPack::Stack::Component.new(gap: :sm, align: :stretch) do %>
+          <%= render FlatPack::TextInput::Component.new(
+            name: "list[name]",
+            label: RecordingStudio.t("recording_studio.lists.add_to_list.name"),
+            autocomplete: "off",
+            data: { recording_studio_lists__add_to_list_target: "name" }
+          ) %>
+          <p class="text-sm text-[var(--color-error)]" role="alert" data-recording-studio-lists--add-to-list-target="error"></p>
+          <%= render FlatPack::Stack::Component.new(align: :start) do %>
+            <%= render FlatPack::Button::Component.new(text: RecordingStudio.t("recording_studio.lists.add_to_list.save"), type: "submit", style: :primary, size: :sm) %>
+          <% end %>
+        <% end %>
       <% end %>
     <% end %>
   <% end %>

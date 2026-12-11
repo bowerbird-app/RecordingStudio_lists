@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.21.2] - 2026-12-11
+
+### Fixed
+
+* The add-to-list name field stretches with the menu. A long list name no longer leaves the Name input at its intrinsic width. Save stays a compact button at the start of that stack.
+
+### Upgrade notes
+
+- Pin `v0.21.2`. No database migration is required.
+- Web callers of `recording_studio_add_to_list` stay the same. No widget rebuild.
+- Hosts that copied `_add_to_list.html.erb` should lay the create form out with `FlatPack::Stack` (`gap: :sm`, `align: :stretch`) and keep Save in a nested stack with `align: :start`.
+- See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0212).
+
 ## [0.21.1] - 2026-12-10
 
 ### Changed
@@ -826,7 +839,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.21.1...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.21.2...HEAD
+[0.21.2]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.21.1...v0.21.2
 [0.21.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.21.0...v0.21.1
 [0.21.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.20.4...v0.21.0
 [0.20.4]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.20.3...v0.20.4
