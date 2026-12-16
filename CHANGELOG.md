@@ -7,13 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-16
+
 ### Changed
 
 * Development and dummy Gemfiles pin `recording_studio_api` `v1.31.0` (`~> 1.31`). List `name` and `description` types live on `output_keys`. `contains` and `editable` declare `type: "boolean"` on the field. The gemspec does not depend on the API gem.
 
 ### Upgrade notes
 
-- Hosts that load Recording Studio API with this gem need `recording_studio_api` `>= 1.31.0` and `< 2`. No database migration.
+- Pin `v0.22.0`. No database migration is required.
+- Hosts that load Recording Studio API with this gem need `recording_studio_api` `>= 1.31.0` and `< 2`.
 - Create and update input stays on `details_schema`. Response types are no longer read from a field `openapi` hash.
 
 ## [0.21.2] - 2026-12-11
@@ -848,7 +851,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.21.2...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.21.2...v0.22.0
 [0.21.2]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.21.1...v0.21.2
 [0.21.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.21.0...v0.21.1
 [0.21.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.20.4...v0.21.0
