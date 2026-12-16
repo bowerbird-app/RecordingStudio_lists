@@ -149,7 +149,7 @@ class ListsMetricsTest < ActionDispatch::IntegrationTest
       api: :operations,
       operations: %i[show],
       serializer: ->(workspace, **) { { name: workspace.name } },
-      output_keys: %i[name]
+      output_keys: { name: { type: "string" } }
     )
   end
 
