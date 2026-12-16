@@ -1,6 +1,6 @@
 # Migration Notes
 
-## Unreleased
+## Upgrading To 0.22.0
 
 No database migration is needed.
 
@@ -12,7 +12,7 @@ No database migration is needed.
 
 ### Upgrade Steps
 
-Hosts that load Recording Studio API with this gem need `recording_studio_api` `>= 1.31.0` and `< 2`. No migration is required. Response bodies stay the same.
+Pin `v0.22.0`. No migration is required. Hosts that load Recording Studio API with this gem need `recording_studio_api` `>= 1.31.0` and `< 2`. Response bodies stay the same.
 
 ## Upgrading To 0.21.2
 
