@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-16
+
+### Changed
+
+* List on the lists index opens the new-list form in a dialog. `/lists/new` still renders the full page, and a successful full-page create still redirects. `X-Lists-Menu` create still returns JSON.
+* A blank name submitted from the dialog stays in the dialog with "Name can't be blank." A saved list closes the dialog, shows "List created.", and the new name is on the index.
+* Create list starts in the default button style. After a field changes it turns primary. The same form does this on the dialog and on `/lists/new`.
+* The gemspec requires `flat_pack >= 0.2.27`. Development and dummy apps pin Flatpack `v0.2.27`.
+
+### Upgrade notes
+
+- Pin `v0.23.0`. No database migration is required.
+- Hosts need `flat_pack >= 0.2.27`. The dialog close stream is not in older Flatpack releases.
+- Hosts that replaced `lists/index` or `lists/new` keep their own screens. The gem views are the ones that open the dialog.
+- `POST /lists` without the dialog frame, and `POST /lists` with `X-Lists-Menu: 1`, behave as before.
+- See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0230).
+
 ## [0.22.0] - 2026-12-16
 
 ### Changed
@@ -851,7 +868,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.22.0...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.23.0...HEAD
+[0.23.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.21.2...v0.22.0
 [0.21.2]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.21.1...v0.21.2
 [0.21.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.21.0...v0.21.1

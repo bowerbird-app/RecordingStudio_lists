@@ -1,0 +1,30 @@
+<%= form_with url: lists_path, method: :post, class: "flex flex-col gap-(--stack-gap-md)", data: { controller: "flat-pack--unsaved-changes" } do %>
+  <%= hidden_field_tag :idempotency_key, @idempotency_key %>
+  <%= hidden_field_tag :recording_id, @recording_id if @recording_id.present? %>
+  <%= hidden_field_tag :return_to, @return_to if @return_to.present? %>
+
+  <% if @list_error.present? %>
+    <%= render FlatPack::Alert::Component.new(description: @list_error, style: :danger) %>
+  <% end %>
+
+  <%= render FlatPack::TextInput::Component.new(
+    name: "list[name]",
+    label: RecordingStudio.t("recording_studio.lists.new.name"),
+    value: @name,
+    required: true,
+    error: @name_error
+  ) %>
+
+  <%= render FlatPack::TextArea::Component.new(
+    name: "list[description]",
+    label: RecordingStudio.t("recording_studio.lists.new.description"),
+    value: @description
+  ) %>
+
+  <%= render FlatPack::Button::Component.new(
+    text: RecordingStudio.t("recording_studio.lists.new.create"),
+    type: "submit",
+    style: :default,
+    data: { "flat-pack--unsaved-changes-target": "submit" }
+  ) %>
+<% end %>

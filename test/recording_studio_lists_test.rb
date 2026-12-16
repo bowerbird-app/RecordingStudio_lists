@@ -7,7 +7,7 @@ class RecordingStudioListsTest < Minitest::Test
     RecordingStudioLists.send(:remove_const, :VERSION)
     load File.expand_path("../lib/recording_studio_lists/version.rb", __dir__)
 
-    assert_equal "0.22.0", ::RecordingStudioLists::VERSION
+    assert_equal "0.23.0", ::RecordingStudioLists::VERSION
   end
 
   def test_engine_exists
@@ -45,7 +45,7 @@ class RecordingStudioListsTest < Minitest::Test
     assert_includes gemspec, 'spec.add_dependency "recording_studio", ">= 7.0", "< 8.0"'
     assert_includes gemspec, 'spec.add_dependency "recording_studio_accessible", ">= 0.44.0", "< 1.0"'
     assert_includes gemspec, 'spec.add_dependency "recording_studio_orderable", ">= 0.10.0", "< 1.0"'
-    assert_includes gemspec, 'spec.add_dependency "flat_pack", ">= 0.2.0"'
+    assert_includes gemspec, 'spec.add_dependency "flat_pack", ">= 0.2.27"'
     assert_includes gemspec, 'spec.add_dependency "recording_studio_mcp_ui", ">= 0.15.2"'
     refute_includes gemspec, "recording_studio_admin"
   end
@@ -131,8 +131,8 @@ class RecordingStudioListsTest < Minitest::Test
       [root_gemfile, "recording_studio_moveable", "~> 6.1", "RecordingStudio_moveable", "v6.1.0"],
       [gemfile, "recording_studio_icons", "~> 0.5", "RecordingStudio_icons", "v0.5.0"],
       [root_gemfile, "recording_studio_icons", "~> 0.5", "RecordingStudio_icons", "v0.5.0"],
-      [gemfile, "flat_pack", "~> 0.2", "flatpack", "v0.2.0"],
-      [root_gemfile, "flat_pack", "~> 0.2", "flatpack", "v0.2.0"]
+      [gemfile, "flat_pack", "~> 0.2", "flatpack", "v0.2.27"],
+      [root_gemfile, "flat_pack", "~> 0.2", "flatpack", "v0.2.27"]
     ].each do |source, name, requirement, repo, tag|
       line = %(gem "#{name}", "#{requirement}", github: "bowerbird-app/#{repo}", tag: "#{tag}")
       assert_includes source, line
@@ -425,7 +425,7 @@ class RecordingStudioListsTest < Minitest::Test
     assert_includes readme, "/lists/:id"
     assert_includes readme, "/lists/:id/edit"
     assert_includes readme, "recording_studio_add_to_list"
-    assert_includes readme, "v0.2.0"
+    assert_includes readme, "v0.2.27"
     refute_includes readme, "GemTemplate"
     refute_includes readme, "addon template"
     refute_includes readme, "this is a template"
@@ -488,10 +488,15 @@ class RecordingStudioListsTest < Minitest::Test
   end
 
   def test_index_and_show_lists_use_flatpack_spacing_none
-    %w[index show].each do |name|
-      source = File.read(File.expand_path("../app/views/recording_studio_lists/lists/#{name}.html.erb", __dir__))
+    sources = {
+      "index" => "../app/views/recording_studio_lists/lists/_index_items.html.erb",
+      "show" => "../app/views/recording_studio_lists/lists/show.html.erb"
+    }
 
-      assert_includes source, "spacing: :none"
+    sources.each do |name, relative|
+      source = File.read(File.expand_path(relative, __dir__))
+
+      assert_includes source, "spacing: :none", "#{name} list should use Flatpack spacing"
       refute_includes source, "!space-y-0"
     end
   end

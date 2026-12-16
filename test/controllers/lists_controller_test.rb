@@ -37,10 +37,17 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "Lists", count: 1
     assert_select "h3", text: "No lists yet."
     assert_includes response.body, "Home"
-    assert_equal %w[h1 a], css_select("h1, a[href='/lists/new']").map(&:name)
     assert_select "nav.flat-pack-page-nav a[href='/lists/new']", count: 0
-    assert_select "a[href='/lists/new']", text: "List", count: 1 do |links|
-      assert_heroicon(links.first, "plus")
+    assert_select "a[href='/lists/new']", count: 0
+    assert_select "button[type=button][data-modal-id=new-list]", text: "List", count: 1 do |buttons|
+      assert_equal "New list", buttons.first["data-modal-title"]
+      assert_heroicon(buttons.first, "plus")
+    end
+    assert_select "#new-list[data-controller*='flat-pack--navigable']" do
+      assert_select "turbo-frame#new-list-screen[src='/lists/new'][loading=lazy]"
+    end
+    assert_select "#lists-index" do
+      assert_select "h3", text: "No lists yet."
     end
     assert_select "a", text: "New list", count: 0
 
@@ -56,8 +63,93 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_select "input[name='list[name]']"
     assert_select "textarea[name='list[description]']"
-    assert_select "button", text: "Create list"
+    assert_create_list_waits_for_edits
     assert_select "input[name='idempotency_key']"
+    assert_select "turbo-frame#new-list-screen", count: 0
+  end
+
+  test "new list dialog stays on the index" do
+    get "/lists/new", headers: { "Turbo-Frame" => "new-list-screen" }
+
+    assert_response :success
+    assert_select "turbo-frame#new-list-screen" do
+      assert_select "[data-fp-screen][data-title='New list']"
+      assert_select "input[name='list[name]']"
+      assert_select "textarea[name='list[description]']"
+      assert_select "input[name='idempotency_key']"
+      assert_create_list_waits_for_edits
+    end
+    assert_select "nav.flat-pack-page-nav", count: 0
+
+    post "/lists",
+         params: { list: { name: "  " }, idempotency_key: "dialog-blank-#{SecureRandom.hex(4)}" },
+         headers: { "Turbo-Frame" => "new-list-screen" }
+
+    assert_response :unprocessable_entity
+    assert_equal "text/html", response.media_type
+    assert_select "turbo-frame#new-list-screen" do
+      assert_select "p", text: "Name can't be blank."
+      assert_select "input[name='list[name]']"
+      assert_create_list_waits_for_edits
+    end
+    refute_includes response.body, "Choose a place for this list first."
+
+    post "/lists",
+         params: {
+           list: { name: "Dialog Shelf", description: "Kept" },
+           idempotency_key: "dialog-create-#{SecureRandom.hex(4)}"
+         },
+         headers: { "Turbo-Frame" => "new-list-screen" }
+
+    assert_response :success
+    assert_equal "text/vnd.turbo-stream.html", response.media_type
+    assert_includes response.body, 'target="lists-index"'
+    assert_includes response.body, "Dialog Shelf"
+    assert_includes response.body, 'action="flat_pack_modal_close"'
+    assert_includes response.body, 'target="new-list"'
+    assert_includes response.body, "List created."
+    refute_includes response.headers["Location"].to_s, "/lists"
+
+    get "/lists"
+
+    assert_response :success
+    assert_select "#lists-index a", text: "Dialog Shelf"
+    assert_select "h3", text: "No lists yet.", count: 0
+  end
+
+  test "a dialog create with no current root stays in the dialog" do
+    RecordingStudio::RootSwitchable.stub(:current_root_recording, nil) do
+      post "/lists",
+           params: {
+             list: { name: "Homeless Shelf" },
+             idempotency_key: "dialog-no-root-#{SecureRandom.hex(4)}"
+           },
+           headers: { "Turbo-Frame" => "new-list-screen" }
+    end
+
+    assert_response :unprocessable_entity
+    assert_equal "text/html", response.media_type
+    assert_select "turbo-frame#new-list-screen" do
+      assert_select "[role=alert]", text: /Choose a place for this list first/
+      assert_select "input[name='list[name]'][value='Homeless Shelf']"
+    end
+    refute(RecordingStudio::Lists.lists(@root).any? { |item| item.name == "Homeless Shelf" })
+  end
+
+  test "menu create stays JSON when a list dialog frame is also set" do
+    post "/lists",
+         params: {
+           list: { name: "Menu Shelf" },
+           idempotency_key: "menu-frame-#{SecureRandom.hex(4)}",
+           recording_id: @page.id
+         },
+         headers: { "X-Lists-Menu" => "1", "Turbo-Frame" => "new-list-screen" }
+
+    assert_response :created
+    assert_equal "application/json", response.media_type
+    body = JSON.parse(response.body)
+    assert_equal "Menu Shelf", body["name"]
+    refute_includes response.body, "flat_pack_modal_close"
   end
 
   test "empty list show renders empty copy without a delete control" do
@@ -143,6 +235,7 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :unprocessable_entity
     assert_select "p", text: "Name can't be blank."
+    assert_create_list_waits_for_edits
 
     key = "create-#{SecureRandom.hex(4)}"
     post "/lists", params: {
@@ -945,6 +1038,14 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     yield
   ensure
     Rails.application.reload_routes!
+  end
+
+  def assert_create_list_waits_for_edits
+    assert_select "form[data-controller='flat-pack--unsaved-changes']" do
+      assert_select "button[type=submit][data-fp-style=default][data-flat-pack--unsaved-changes-target=submit]",
+                    text: "Create list",
+                    count: 1
+    end
   end
 
   def card_with_visible_frame

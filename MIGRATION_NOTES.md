@@ -1,5 +1,21 @@
 # Migration Notes
 
+## Upgrading To 0.23.0
+
+No database migration is needed.
+
+### What Changed
+
+- List on the lists index opens the new-list form in a dialog. `/lists/new` is still the full-page form.
+- Saving from the dialog closes it, shows "List created.", and the new name is on the index. A blank name stays in the dialog.
+- Create list starts in the default button style and turns primary after a field changes, on the dialog and on `/lists/new`.
+- Full-page create still redirects. `X-Lists-Menu: 1` still returns JSON.
+- The gem requires Flatpack `>= 0.2.27`. Development and dummy apps pin tag `v0.2.27`.
+
+### Upgrade Steps
+
+Pin `v0.23.0` and Flatpack `>= 0.2.27`. No migration is required. Hosts that replaced the lists index or new-list views keep those overrides. Web add-to-list and the menu create API stay the same.
+
 ## Upgrading To 0.22.0
 
 No database migration is needed.
