@@ -11,7 +11,10 @@ module RecordingStudioLists
     CAPABILITY_ACTIONS = %i[list_add list_remove list_items].freeze
     ADDABLE_ACTION = :list_addable
     OPERATIONS_API = "operations"
-    OUTPUT_KEYS = %i[name description].freeze
+    OUTPUT_KEYS = {
+      name: { type: "string" },
+      description: { type: "string", nullable: true }
+    }.freeze
     WRITABLE_ATTRIBUTES = %i[name description].freeze
 
     module_function
@@ -53,7 +56,7 @@ module RecordingStudioLists
     end
 
     def membership_field(description)
-      { resolver: ->(*) {}, include: true, openapi: { type: "boolean", description: description } }
+      { resolver: ->(*) {}, include: true, type: "boolean", description: description }
     end
 
     def install_index_input_contract!

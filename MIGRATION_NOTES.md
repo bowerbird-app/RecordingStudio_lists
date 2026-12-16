@@ -1,5 +1,19 @@
 # Migration Notes
 
+## Unreleased
+
+No database migration is needed.
+
+### What Changed
+
+- Development and dummy Gemfiles pin `recording_studio_api` `v1.31.0` (`~> 1.31`). The gemspec does not depend on it.
+- `name` and `description` types are declared on `output_keys`. `description` is nullable. `contains` and `editable` declare `type: "boolean"` on the field.
+- `details_schema` stays the create and update input. A field `openapi` hash is no longer an output type.
+
+### Upgrade Steps
+
+Hosts that load Recording Studio API with this gem need `recording_studio_api` `>= 1.31.0` and `< 2`. No migration is required. Response bodies stay the same.
+
 ## Upgrading To 0.21.2
 
 No database migration is needed.

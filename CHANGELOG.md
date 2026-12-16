@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+* Development and dummy Gemfiles pin `recording_studio_api` `v1.31.0` (`~> 1.31`). List `name` and `description` types live on `output_keys`. `contains` and `editable` declare `type: "boolean"` on the field. The gemspec does not depend on the API gem.
+
+### Upgrade notes
+
+- Hosts that load Recording Studio API with this gem need `recording_studio_api` `>= 1.31.0` and `< 2`. No database migration.
+- Create and update input stays on `details_schema`. Response types are no longer read from a field `openapi` hash.
+
 ## [0.21.2] - 2026-12-11
 
 ### Fixed

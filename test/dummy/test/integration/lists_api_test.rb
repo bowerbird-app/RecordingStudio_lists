@@ -399,8 +399,7 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     refute show.input_contract.key?(:recording_id)
     refute show.input_contract.key?("recording_id")
 
-    properties = schema_properties(lookup.output_schema)
-    contains_field = properties.fetch("contains")
+    contains_field = index_lookup_record_properties(lookup.output_schema).fetch("contains")
     assert_includes schema_value(contains_field, "description"), "recording_id"
 
     document = RecordingStudioApi.openapi_document(version: "v1")
@@ -414,6 +413,61 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     refute_includes contains["description"] || contains[:description], "null"
     refute_equal true, contains["nullable"] || contains[:nullable]
     refute_equal true, contains["required"] || contains[:required]
+  end
+
+  test "list responses match the declared output schema" do
+    type = "RecordingStudio::Lists::List"
+    blank = RecordingStudio::Lists.create(parent: @root, name: "Untitled", description: nil, actor: @user)
+
+    get "/recording_studio_api/api/v1/lists/#{@list.id}", headers: json_headers(@edit_token)
+    assert_response :success
+    assert_output_schema(type, :show)
+
+    get "/recording_studio_api/api/v1/lists/#{blank.id}", headers: json_headers(@edit_token)
+    assert_response :success
+    assert_nil response.parsed_body.fetch("description")
+    assert_output_schema(type, :show)
+
+    post "/recording_studio_api/api/v1/lists",
+         headers: json_headers(@edit_token),
+         params: { parent_id: @root.id, name: "Shelf", description: "Notes" },
+         as: :json
+    assert_response :created
+    created_id = response.parsed_body.fetch("id")
+    assert_output_schema(type, :create)
+
+    patch "/recording_studio_api/api/v1/lists/#{created_id}",
+          headers: json_headers(@edit_token),
+          params: { name: "Edited", description: "Kept" },
+          as: :json
+    assert_response :success
+    assert_output_schema(type, :update)
+
+    get "/recording_studio_api/api/v1/lists",
+        headers: json_headers(@edit_token),
+        params: { parent_id: @root.id }
+    assert_response :success
+    untitled = response.parsed_body.fetch("records").find { |row| row.fetch("id") == blank.id }
+    assert_nil untitled.fetch("description")
+    refute untitled.key?("contains")
+    refute untitled.key?("editable")
+    assert_output_schema(type, :index)
+
+    get "/recording_studio_api/api/v1/lists",
+        headers: json_headers(@edit_token),
+        params: { parent_id: @root.id, recording_id: @page.id }
+    assert_response :success
+    member = response.parsed_body.fetch("records").find { |row| row.fetch("id") == @list.id }
+    assert_includes [ true, false ], member.fetch("contains")
+    assert_includes [ true, false ], member.fetch("editable")
+    assert_output_schema(type, :index)
+
+    get "/recording_studio_api/api/v1/lists",
+        headers: json_headers(@edit_token),
+        params: { parent_id: @root.id, count: true }
+    assert_response :success
+    assert_kind_of Integer, response.parsed_body.fetch("total_count")
+    assert_output_schema(type, :index, count: true)
   end
 
   test "index excludes a list the actor cannot view" do
@@ -762,7 +816,7 @@ class ListsApiTest < ActionDispatch::IntegrationTest
       api: :operations,
       operations: %i[show],
       serializer: ->(workspace, **) { { name: workspace.name } },
-      output_keys: %i[name]
+      output_keys: { name: { type: "string" } }
     )
   end
 
@@ -875,6 +929,12 @@ class ListsApiTest < ActionDispatch::IntegrationTest
         params: { parent_id: @root.id, recording_id: recording_id }
     assert_response :success
     response.parsed_body.fetch("records").index_by { |row| row.fetch("id") }
+  end
+
+  def index_lookup_record_properties(schema)
+    list_schema = Array(schema[:oneOf] || schema["oneOf"]).find { |entry| schema_properties(entry).key?("records") }
+    records = schema_properties(list_schema).fetch("records")
+    schema_properties(schema_value(records, "items"))
   end
 
   def index_record_properties(index)
