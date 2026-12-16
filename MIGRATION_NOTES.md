@@ -8,6 +8,7 @@ No database migration is needed.
 
 - List on the lists index opens the new-list form in a dialog. `/lists/new` is still the full-page form.
 - Saving from the dialog closes it, shows "List created.", and the new name is on the index. A blank name stays in the dialog.
+- Create list starts in the default button style and turns primary after a field changes, on the dialog and on `/lists/new`.
 - Full-page create still redirects. `X-Lists-Menu: 1` still returns JSON.
 - The gem requires Flatpack `>= 0.2.27`. Development and dummy apps pin tag `v0.2.27`.
 

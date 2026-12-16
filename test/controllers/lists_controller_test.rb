@@ -63,7 +63,7 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_select "input[name='list[name]']"
     assert_select "textarea[name='list[description]']"
-    assert_select "button", text: "Create list"
+    assert_create_list_waits_for_edits
     assert_select "input[name='idempotency_key']"
     assert_select "turbo-frame#new-list-screen", count: 0
   end
@@ -77,7 +77,7 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
       assert_select "input[name='list[name]']"
       assert_select "textarea[name='list[description]']"
       assert_select "input[name='idempotency_key']"
-      assert_select "button", text: "Create list"
+      assert_create_list_waits_for_edits
     end
     assert_select "nav.flat-pack-page-nav", count: 0
 
@@ -90,7 +90,7 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#new-list-screen" do
       assert_select "p", text: "Name can't be blank."
       assert_select "input[name='list[name]']"
-      assert_select "button", text: "Create list"
+      assert_create_list_waits_for_edits
     end
     refute_includes response.body, "Choose a place for this list first."
 
@@ -235,6 +235,7 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :unprocessable_entity
     assert_select "p", text: "Name can't be blank."
+    assert_create_list_waits_for_edits
 
     key = "create-#{SecureRandom.hex(4)}"
     post "/lists", params: {
@@ -1037,6 +1038,14 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     yield
   ensure
     Rails.application.reload_routes!
+  end
+
+  def assert_create_list_waits_for_edits
+    assert_select "form[data-controller='flat-pack--unsaved-changes']" do
+      assert_select "button[type=submit][data-fp-style=default][data-flat-pack--unsaved-changes-target=submit]",
+                    text: "Create list",
+                    count: 1
+    end
   end
 
   def card_with_visible_frame

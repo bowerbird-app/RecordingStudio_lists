@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * List on the lists index opens the new-list form in a dialog. `/lists/new` still renders the full page, and a successful full-page create still redirects. `X-Lists-Menu` create still returns JSON.
 * A blank name submitted from the dialog stays in the dialog with "Name can't be blank." A saved list closes the dialog, shows "List created.", and the new name is on the index.
+* Create list starts in the default button style. After a field changes it turns primary. The same form does this on the dialog and on `/lists/new`.
 * The gemspec requires `flat_pack >= 0.2.27`. Development and dummy apps pin Flatpack `v0.2.27`.
 
 ### Upgrade notes
