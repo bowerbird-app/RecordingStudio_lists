@@ -2,6 +2,9 @@
 
 module RecordingStudioLists
   module MenuResponses
+    NEW_LIST_MODAL_ID = "new-list"
+    LISTS_INDEX_ID = "lists-index"
+
     ERROR_COPY_KEYS = {
       RecordingStudio::Lists::BlankName => "blank_name",
       RecordingStudio::Lists::InvalidList => "invalid_list",
@@ -19,6 +22,7 @@ module RecordingStudioLists
 
     def respond_created(list)
       return render json: menu_list_payload(list), status: :created if menu_request?
+      return respond_created_in_dialog if new_list_dialog?
 
       redirect_to safe_return_path || list_path(list),
                   notice: Copy.t("flashes.created")
@@ -32,7 +36,7 @@ module RecordingStudioLists
       @idempotency_key = params[:idempotency_key].presence || SecureRandom.uuid
       @name_error = Copy.t("errors.blank_name")
       assign_add_context
-      render :new, status: :unprocessable_entity
+      render :new, status: :unprocessable_entity, formats: [:html]
     end
 
     def respond_blank_edit
@@ -43,6 +47,7 @@ module RecordingStudioLists
     def respond_list_error(error)
       message = list_error_copy(error)
       return render json: { error: message }, status: :unprocessable_entity if menu_request?
+      return render_new_in_dialog(message) if new_list_dialog?
 
       redirect_to safe_return_path || lists_path, alert: message
     end
@@ -91,11 +96,39 @@ module RecordingStudioLists
     def menu_request?
       request.headers["X-Lists-Menu"] == "1"
     end
+
+    def new_list_modal_id
+      NEW_LIST_MODAL_ID
+    end
+
+    def lists_index_id
+      LISTS_INDEX_ID
+    end
+
+    def new_list_dialog?
+      request.headers["Turbo-Frame"].to_s == "#{NEW_LIST_MODAL_ID}-screen"
+    end
+
+    def respond_created_in_dialog
+      @lists = lists_for(parent_recording, minimum_role: :view)
+      render :create, formats: [:turbo_stream]
+    end
+
+    def render_new_in_dialog(message)
+      @name = list_params[:name]
+      @description = list_params[:description]
+      @idempotency_key = params[:idempotency_key].presence || SecureRandom.uuid
+      @list_error = message
+      assign_add_context
+      render :new, status: :unprocessable_entity, formats: [:html]
+    end
   end
 
   class ListsController < ApplicationController
     include ListAccess
     include MenuResponses
+
+    helper_method :new_list_modal_id, :lists_index_id, :new_list_dialog?
 
     def index
       @lists = lists_for(parent_recording, minimum_role: :view)

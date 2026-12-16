@@ -1,0 +1,7 @@
+<%= turbo_stream.replace(lists_index_id) do %>
+  <%= render "index_items" %>
+<% end %>
+<%= turbo_stream.flat_pack_modal_close(
+      new_list_modal_id,
+      toast: { text: RecordingStudioLists::Copy.t("flashes.created"), style: :success }
+    ) %>
