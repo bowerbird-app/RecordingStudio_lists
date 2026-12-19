@@ -1,13 +1,9 @@
-<% content_for :title, RecordingStudio.t("recording_studio.lists.edit.title") %>
-<% flat_pack_page_nav(
-     round: true,
-     style: :default,
-     back_href: lists_path,
-     back_tooltip: RecordingStudio.t("recording_studio.lists.edit.back")
-   ) %>
-
-<%= render FlatPack::Stack::Component.new(gap: :lg) do %>
-  <%= render FlatPack::Grid::Component.new(cols: 2, align: :start) do %>
+<%= render layout: "screen", locals: {
+      title: RecordingStudio.t("recording_studio.lists.edit.title"),
+      back_href: lists_path,
+      back_tooltip: RecordingStudio.t("recording_studio.lists.edit.back")
+    } do %>
+  <% form = capture do %>
     <%= form_with url: list_path(@list), method: :patch, class: "flex flex-col gap-(--stack-gap-md)" do %>
       <%= hidden_field_tag :return_to, @return_to if @return_to.present? %>
 
@@ -26,6 +22,15 @@
       ) %>
 
       <%= render FlatPack::Button::Component.new(text: RecordingStudio.t("recording_studio.lists.edit.save"), type: "submit", style: :primary) %>
+    <% end %>
+  <% end %>
+  <% if modal_screen? %>
+    <%= form %>
+  <% else %>
+    <%= render FlatPack::Stack::Component.new(gap: :lg) do %>
+      <%= render FlatPack::Grid::Component.new(cols: 2, align: :start) do %>
+        <%= form %>
+      <% end %>
     <% end %>
   <% end %>
 <% end %>

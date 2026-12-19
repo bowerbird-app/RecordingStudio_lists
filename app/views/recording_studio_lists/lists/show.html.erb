@@ -2,51 +2,58 @@
 <% count_label = RecordingStudio.t("recording_studio.lists.show.item_count", count: item_count) %>
 <% description = @list.recordable.description.presence %>
 <% subtitle = [description, count_label].compact.join(" · ") %>
-<% content_for :title, @list.name %>
-<% content_for :subtitle, subtitle %>
-<% flat_pack_page_nav(
-     round: true,
-     style: :default,
-     back_href: lists_path,
-     back_tooltip: RecordingStudio.t("recording_studio.lists.show.back")
-   ) %>
-
-<%= render FlatPack::Stack::Component.new(gap: :lg) do %>
-  <% if @items.empty? %>
-    <%= render FlatPack::EmptyState::Component.new(title: RecordingStudio.t("recording_studio.lists.show.empty")) %>
-  <% else %>
-    <%= render FlatPack::Grid::Component.new(cols: 2, align: :start) do %>
-      <%= render FlatPack::Card::Component.new(border: :default) do |card| %>
-        <% card.body do %>
-          <%= render FlatPack::List::Component.new(divider: true, align: :center, spacing: :none) do %>
-            <% @items.each do |item| %>
-              <% trailing = nil %>
-              <% if item %>
-                <% trailing = capture do %>
-                  <%= form_with url: item_list_path(@list, recording_id: item.id), method: :delete do %>
-                    <%= render FlatPack::Button::Component.new(
-                      text: RecordingStudio.t("recording_studio.lists.show.remove"),
-                      icon: "trash",
-                      icon_only: true,
-                      type: "submit",
-                      style: :ghost,
-                      size: :sm
-                    ) %>
+<%= render layout: "screen", locals: {
+      title: @list.name,
+      subtitle: subtitle,
+      back_href: lists_path,
+      back_tooltip: RecordingStudio.t("recording_studio.lists.show.back")
+    } do %>
+  <%= render FlatPack::Stack::Component.new(gap: :lg) do %>
+    <% if @items.empty? %>
+      <%= render FlatPack::EmptyState::Component.new(title: RecordingStudio.t("recording_studio.lists.show.empty")) %>
+    <% else %>
+      <% list = capture do %>
+        <%= render FlatPack::Card::Component.new(border: :default) do |card| %>
+          <% card.body do %>
+            <%= render FlatPack::List::Component.new(divider: true, align: :center, spacing: :none) do %>
+              <% @items.each do |item| %>
+                <% trailing = nil %>
+                <% if item %>
+                  <% trailing = capture do %>
+                    <%= form_with url: item_list_path(@list, recording_id: item.id), method: :delete do %>
+                      <%= render FlatPack::Button::Component.new(
+                        text: RecordingStudio.t("recording_studio.lists.show.remove"),
+                        icon: "trash",
+                        icon_only: true,
+                        type: "submit",
+                        style: :ghost,
+                        size: :sm
+                      ) %>
+                    <% end %>
                   <% end %>
                 <% end %>
-              <% end %>
-              <% href = list_member_href(item) %>
-              <%= render FlatPack::List::Item.new(trailing: trailing) do %>
-                <% if href %>
-                  <%= render FlatPack::Link::Component.new(href: href) do %>
-                    <%= item.name %>
+                <% href = list_member_href(item) %>
+                <%= render FlatPack::List::Item.new(trailing: trailing) do %>
+                  <% if href %>
+                    <% link_options = { href: href } %>
+                    <% link_options[:data] = { turbo_frame: "_top" } if modal_screen? %>
+                    <%= render FlatPack::Link::Component.new(**link_options) do %>
+                      <%= item.name %>
+                    <% end %>
+                  <% else %>
+                    <%= item&.name.presence || RecordingStudio.t("recording_studio.lists.show.missing") %>
                   <% end %>
-                <% else %>
-                  <%= item&.name.presence || RecordingStudio.t("recording_studio.lists.show.missing") %>
                 <% end %>
               <% end %>
             <% end %>
           <% end %>
+        <% end %>
+      <% end %>
+      <% if modal_screen? %>
+        <%= list %>
+      <% else %>
+        <%= render FlatPack::Grid::Component.new(cols: 2, align: :start) do %>
+          <%= list %>
         <% end %>
       <% end %>
     <% end %>

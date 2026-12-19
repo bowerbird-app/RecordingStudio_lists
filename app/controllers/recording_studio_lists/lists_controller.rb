@@ -47,7 +47,7 @@ module RecordingStudioLists
     def respond_list_error(error)
       message = list_error_copy(error)
       return render json: { error: message }, status: :unprocessable_entity if menu_request?
-      return render_new_in_dialog(message) if new_list_dialog?
+      return render_new_with_error(message) if modal_screen? && action_name == "create"
 
       redirect_to safe_return_path || lists_path, alert: message
     end
@@ -106,7 +106,7 @@ module RecordingStudioLists
     end
 
     def new_list_dialog?
-      request.headers["Turbo-Frame"].to_s == "#{NEW_LIST_MODAL_ID}-screen"
+      modal_screen_id == NEW_LIST_MODAL_ID
     end
 
     def respond_created_in_dialog
@@ -114,7 +114,7 @@ module RecordingStudioLists
       render :create, formats: [:turbo_stream]
     end
 
-    def render_new_in_dialog(message)
+    def render_new_with_error(message)
       @name = list_params[:name]
       @description = list_params[:description]
       @idempotency_key = params[:idempotency_key].presence || SecureRandom.uuid
@@ -126,9 +126,10 @@ module RecordingStudioLists
 
   class ListsController < ApplicationController
     include ListAccess
+    include ModalScreen
     include MenuResponses
 
-    helper_method :new_list_modal_id, :lists_index_id, :new_list_dialog?
+    helper_method :new_list_modal_id, :lists_index_id
 
     def index
       @lists = lists_for(parent_recording, minimum_role: :view)

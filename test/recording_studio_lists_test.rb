@@ -7,7 +7,7 @@ class RecordingStudioListsTest < Minitest::Test
     RecordingStudioLists.send(:remove_const, :VERSION)
     load File.expand_path("../lib/recording_studio_lists/version.rb", __dir__)
 
-    assert_equal "0.23.0", ::RecordingStudioLists::VERSION
+    assert_equal "0.24.0", ::RecordingStudioLists::VERSION
   end
 
   def test_engine_exists
@@ -459,10 +459,16 @@ class RecordingStudioListsTest < Minitest::Test
     refute File.exist?(File.expand_path("dummy/config/initializers/page_nav_close.rb", __dir__))
 
     rejected = %w[show_back right_slot back_label anchor_label secondary_anchor]
-    callers = Dir[
-      File.expand_path("../app/views/recording_studio_lists/lists/{edit,new,index,show}.html.erb", __dir__),
+    screen = File.expand_path("../app/views/recording_studio_lists/lists/_screen.html.erb", __dir__)
+    callers = [
+      screen,
       File.expand_path("dummy/app/helpers/application_helper.rb", __dir__)
     ]
+    Dir[
+      File.expand_path("../app/views/recording_studio_lists/lists/{edit,new,index,show}.html.erb", __dir__)
+    ].each do |path|
+      assert_includes File.read(path), 'layout: "screen"', "#{path} should render the shared screen"
+    end
     callers.each do |path|
       source = File.read(path)
       nav_calls = source.scan(/(?:flat_pack_page_nav|recording_studio_page_nav)\([\s\S]*?\)/)

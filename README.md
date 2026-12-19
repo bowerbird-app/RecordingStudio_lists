@@ -120,6 +120,34 @@ end
 
 The index lists names. List opens the new-list form in a dialog on that page. `/lists/new` is still the full-page form, including when add-to-list sends someone there for a description. Each row has an Actions menu. Edit list opens the edit form. Delete list deletes the list. New list and edit list ask for a name and an optional description. Create list stays quiet until a field changes, then turns solid. The list page removes a member. A member name is a link when the host can route that record, and plain text otherwise.
 
+## Open a list screen in a modal
+
+A host can open the index, the new-list form, a list, or the edit form inside a Flatpack navigable modal. Set `navigable: true` and point `src` at that path. Flatpack requests the path with `Turbo-Frame` set to `<modal id>-screen`. The screen comes back in that frame, without the page title or the page back nav.
+
+```erb
+<%= render FlatPack::Button::Component.new(
+  text: "Lists",
+  data: { modal_id: "lists-browser" }
+) %>
+
+<%= render FlatPack::Modal::Component.new(
+  id: "lists-browser",
+  title: "Lists",
+  navigable: true,
+  src: lists_path
+) %>
+```
+
+`src` can be `lists_path`, `new_list_path`, `list_path(list)`, or `edit_list_path(list)`. Links from one list screen to another stay in the frame. The modal back button returns to the previous screen. On the full page, List still opens the `new-list` dialog. Saving there closes the dialog, shows "List created.", and puts the name on the index. Inside any other modal, List opens the new-list form in that same modal, and saving stays there.
+
+On the full page, each row keeps an Actions menu. Inside a modal, Edit list and Delete list sit on the row. Flatpack draws that menu on the document, outside the modal, so a link in the menu would leave the frame and the back button would not record the visit.
+
+Use a modal id other than `new-list`. That id belongs to the dialog on the full-page index.
+
+Flatpack 0.2.27 modal screens take a title and have no subtitle slot. On the list page, the description and the item count render in the screen body. A member name that can open a record leaves the modal and loads that record on the full page.
+
+A blank name stays on the form with "Name can't be blank." Other create errors stay on the form inside the modal. The same errors on the full page still redirect. `X-Lists-Menu: 1` still returns JSON when a modal frame header is also present. Add to list is unchanged.
+
 Static interface copy on these screens (and the add-to-list menu), controller flashes, error messages, and JS client strings resolve through `RecordingStudio.t` under `recording_studio.lists` at the render site. When the active locale has no value, fallback comes from the loaded English (host overrides included), then a caller `default:`, then the gem-shipped `config/locales/en.yml` registered at boot. Only this gem’s `recording_studio.lists.*` keys use `RecordingStudio.t`; host or other-namespace keys stay on `I18n.t` with their original `default:`. A plain `default:` with no interpolation is returned as a plain (non-html_safe) String, so views will escape it. Interpolating caller `default:` on a missing `_html` key is stricter than view `t` (args escaped, result html_safe). Public model defaults stay English. Hosts can override or translate those keys; there is no dependency on `recording_studio_internationalization`. Requires Recording Studio `>= 7.0`, `< 8.0`. The gemspec requires `flat_pack >= 0.2.27` so a saved list can close that dialog. The dummy app and the development Gemfile pin Recording Studio `v7.8.0` and Flatpack `v0.2.27`. Create a root with `RecordingStudio.create_root_recording!(recordable, actor:)`. `root_recording_for` only finds one.
 
 ## Layout
@@ -134,7 +162,7 @@ RecordingStudioLists.configure do |config|
 end
 ```
 
-The default layout draws the title and subtitle from `content_for`. List screens do not render a second page title. List sits in the page body, under the title, and opens the dialog. The dialog loads `/lists/new` into a frame. A blank name stays in the dialog. A saved list closes the dialog, shows "List created.", and puts the name on the index. Opening `/lists/new` on its own still uses the page. Each list row has an Actions menu. Edit list links to the edit form. Delete list posts to the list. The list page does not show a delete control. Item remove stays on the row.
+The default layout draws the title and subtitle from `content_for`. List screens do not render a second page title. List sits in the page body, under the title, and opens the dialog. The dialog loads `/lists/new` into a frame. A blank name stays in the dialog. A saved list closes the dialog, shows "List created.", and puts the name on the index. Opening `/lists/new` on its own still uses the page. A request whose `Turbo-Frame` header is `<modal id>-screen` skips this layout and renders that screen in the frame. See [Open a list screen in a modal](#open-a-list-screen-in-a-modal). Each list row has an Actions menu. Edit list links to the edit form. Delete list posts to the list. The list page does not show a delete control. Item remove stays on the row.
 
 ## Add to a list
 

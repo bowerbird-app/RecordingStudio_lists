@@ -1,0 +1,28 @@
+<% body = yield %>
+<% subtitle = local_assigns[:subtitle] %>
+<% if modal_screen? %>
+  <%= flat_pack_modal_screen(modal_id: modal_screen_id, title: title) do %>
+    <%= render FlatPack::Stack::Component.new(gap: :md) do %>
+      <% if flash[:notice].present? %>
+        <%= render FlatPack::Alert::Component.new(description: flash[:notice], style: :success) %>
+      <% end %>
+      <% if flash[:alert].present? %>
+        <%= render FlatPack::Alert::Component.new(description: flash[:alert], style: :danger) %>
+      <% end %>
+      <% if subtitle.present? %>
+        <%= render FlatPack::Text::Component.new(text: subtitle, style: :muted) %>
+      <% end %>
+      <%= body %>
+    <% end %>
+  <% end %>
+<% else %>
+  <% content_for :title, title %>
+  <% content_for :subtitle, subtitle if subtitle.present? %>
+  <% flat_pack_page_nav(
+       round: true,
+       style: :default,
+       back_href: back_href,
+       back_tooltip: back_tooltip
+     ) %>
+  <%= body %>
+<% end %>
