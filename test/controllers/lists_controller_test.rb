@@ -152,6 +152,233 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "flat_pack_modal_close"
   end
 
+  test "a frame that is not a modal screen stays a full page" do
+    get "/lists", headers: { "Turbo-Frame" => "lists-index" }
+
+    assert_response :success
+    assert_select "h1", text: "Lists", count: 1
+    assert_select "nav.flat-pack-page-nav", count: 1
+    assert_select "#new-list[data-controller*='flat-pack--navigable']"
+    assert_select "a[href='/lists/new']", count: 0
+    assert_includes response.body, "data-recording-studio-default-layout"
+  end
+
+  test "index new show and edit render inside any navigable modal" do
+    list = create_list("Shelf")
+    %w[team-lists library].each do |modal_id|
+      frame = "#{modal_id}-screen"
+
+      get "/lists", headers: { "Turbo-Frame" => frame }
+
+      assert_response :success
+      assert_modal_screen frame, title: "Lists"
+      assert_select "a[href='/lists/new'][data-fp-nav=push]", text: "List"
+      assert_select "a[href='/lists/#{list.id}'][data-fp-nav=push]", text: "Shelf"
+      assert_select "a[href='/lists/#{list.id}/edit'][data-fp-nav=push]", text: "Edit list"
+      assert_select "form[action='/lists/#{list.id}'] button[aria-label='Delete list']"
+      assert_select "[data-controller='flat-pack--button-dropdown']", count: 0
+      assert_select "div[class*='md:grid-cols-2']", count: 0
+      assert_select "#new-list", count: 0
+      assert_select "button[data-modal-id=new-list]", count: 0
+
+      get "/lists/new", headers: { "Turbo-Frame" => frame }
+
+      assert_response :success
+      assert_modal_screen frame, title: "New list"
+      assert_select "input[name='list[name]']"
+      assert_select "textarea[name='list[description]']"
+      assert_create_list_waits_for_edits
+      assert_select "div[class*='md:grid-cols-2']", count: 0
+
+      get "/lists/#{list.id}", headers: { "Turbo-Frame" => frame }
+
+      assert_response :success
+      assert_modal_screen frame, title: "Shelf"
+      assert_includes css_select("turbo-frame##{frame}").first.to_html, "0 items"
+      assert_select "nav.flat-pack-page-nav", count: 0
+
+      get "/lists/#{list.id}/edit", headers: { "Turbo-Frame" => frame }
+
+      assert_response :success
+      assert_modal_screen frame, title: "Edit list"
+      assert_select "input[name='list[name]'][value=Shelf]"
+      assert_select "form[action='/lists/#{list.id}']"
+      assert_select "div[class*='md:grid-cols-2']", count: 0
+    end
+  end
+
+  test "a modal show links a member out of the frame" do
+    list = create_list("Linked")
+    RecordingStudio::Lists.add(list, @page, actor: @user)
+    frame = "team-lists-screen"
+
+    with_appended_routes(proc { get "/pages/:id", to: "pages#show", as: :page }) do
+      get "/lists/#{list.id}", headers: { "Turbo-Frame" => frame }
+
+      assert_select "turbo-frame##{frame} a[href=?][data-turbo-frame=_top]",
+                    "/pages/#{@page.recordable.id}",
+                    text: @page.name
+      assert_select "a[data-fp-nav=push][href=?]", "/pages/#{@page.recordable.id}", count: 0
+    end
+  end
+
+  test "create update destroy and remove stay inside a host modal" do
+    frame = "team-lists-screen"
+    headers = { "Turbo-Frame" => frame }
+
+    post "/lists",
+         params: { list: { name: "  " }, idempotency_key: "modal-blank-#{SecureRandom.hex(4)}" },
+         headers: headers
+
+    assert_response :unprocessable_entity
+    assert_modal_screen frame, title: "New list"
+    assert_select "p", text: "Name can't be blank."
+
+    post "/lists",
+         params: {
+           list: { name: "Modal Shelf", description: "Kept" },
+           idempotency_key: "modal-create-#{SecureRandom.hex(4)}"
+         },
+         headers: headers
+
+    assert_response :redirect
+    show_path = URI.parse(response.headers["Location"]).path
+    get show_path, headers: headers
+
+    assert_response :success
+    assert_modal_screen frame, title: "Modal Shelf"
+    assert_modal_flash frame, "List created."
+    assert_includes css_select("turbo-frame##{frame}").first.to_html, "Kept"
+    assert_includes css_select("turbo-frame##{frame}").first.to_html, "0 items"
+    list_id = show_path.split("/").last
+
+    RecordingStudio::Lists.add(RecordingStudio::Lists.find(list_id), @page, actor: @user)
+    delete "#{show_path}/items/#{@page.id}", headers: headers
+
+    assert_redirected_to show_path
+    get show_path, headers: headers
+
+    assert_modal_screen frame, title: "Modal Shelf"
+    assert_modal_flash frame, "Removed."
+    refute_includes css_select("turbo-frame##{frame}").first.to_html, @page.name
+
+    get "#{show_path}/edit", headers: headers
+
+    assert_modal_screen frame, title: "Edit list"
+
+    patch show_path,
+          params: { list: { name: "  ", description: "Kept" } },
+          headers: headers
+
+    assert_response :unprocessable_entity
+    assert_modal_screen frame, title: "Edit list"
+    assert_select "p", text: "Name can't be blank."
+    assert_equal "Modal Shelf", RecordingStudio::Lists.find(list_id).name
+
+    patch show_path,
+          params: { list: { name: "Renamed", description: "Notes" }, return_to: show_path },
+          headers: headers
+
+    assert_redirected_to show_path
+    get show_path, headers: headers
+
+    assert_modal_screen frame, title: "Renamed"
+    assert_modal_flash frame, "List updated."
+
+    delete show_path, headers: headers
+
+    assert_redirected_to "/lists"
+    refute RecordingStudio::Recording.exists?(list_id)
+    get "/lists", headers: headers
+
+    assert_modal_screen frame, title: "Lists"
+    assert_modal_flash frame, "List deleted."
+    assert_select "a", text: "Renamed", count: 0
+    assert_select "a[href='/lists/new'][data-fp-nav=push]", text: "List"
+  end
+
+  test "a host modal create with no current root stays on the form" do
+    frame = "team-lists-screen"
+    RecordingStudio::RootSwitchable.stub(:current_root_recording, nil) do
+      post "/lists",
+           params: {
+             list: { name: "Homeless Shelf" },
+             idempotency_key: "modal-no-root-#{SecureRandom.hex(4)}"
+           },
+           headers: { "Turbo-Frame" => frame }
+    end
+
+    assert_response :unprocessable_entity
+    assert_equal "text/html", response.media_type
+    assert_modal_screen frame, title: "New list"
+    assert_select "[role=alert]", text: /Choose a place for this list first/
+    assert_select "input[name='list[name]'][value='Homeless Shelf']"
+    refute_includes response.headers["Location"].to_s, "/lists"
+  end
+
+  test "a host modal index with no current root stays in the frame" do
+    frame = "library-screen"
+    RecordingStudio::RootSwitchable.stub(:current_root_recording, nil) do
+      get "/lists", headers: { "Turbo-Frame" => frame }
+    end
+
+    assert_response :success
+    assert_modal_screen frame, title: "Lists"
+    assert_select "[role=alert]", text: /Choose a place for this list first/
+    assert_select "h3", text: "No lists yet."
+  end
+
+  test "menu create stays JSON for a host modal frame" do
+    post "/lists",
+         params: {
+           list: { name: "Menu Shelf" },
+           idempotency_key: "menu-host-frame-#{SecureRandom.hex(4)}",
+           recording_id: @page.id
+         },
+         headers: { "X-Lists-Menu" => "1", "Turbo-Frame" => "team-lists-screen" }
+
+    assert_response :created
+    assert_equal "application/json", response.media_type
+    assert_equal "Menu Shelf", JSON.parse(response.body)["name"]
+    refute_includes response.body, "flat_pack_modal_close"
+    refute_includes response.body, "turbo-frame"
+  end
+
+  test "modal frames keep the same access denials as full pages" do
+    list = create_list("Reading")
+    other_list, = list_in_another_root
+    frame = { "Turbo-Frame" => "team-lists-screen" }
+    viewer = create_user("viewer")
+    grant_access!(actor: viewer, recording: @root, role: :view, manager: @user)
+
+    get "/lists/#{other_list.id}", headers: frame
+    assert_response :not_found
+
+    get "/lists/#{other_list.id}/edit", headers: frame
+    assert_response :not_found
+
+    sign_in viewer
+    select_root(@root)
+
+    get "/lists/#{list.id}", headers: frame
+    assert_response :success
+    assert_modal_screen "team-lists-screen", title: "Reading"
+
+    get "/lists/new", headers: frame
+    assert_response :not_found
+
+    get "/lists/#{list.id}/edit", headers: frame
+    assert_response :not_found
+
+    patch "/lists/#{list.id}", params: { list: { name: "Taken" } }, headers: frame
+    assert_redirected_to "/lists"
+    assert_equal "Reading", list.reload.name
+
+    delete "/lists/#{other_list.id}", headers: frame
+    assert_redirected_to "/lists"
+    assert RecordingStudio::Recording.exists?(other_list.id)
+  end
+
   test "empty list show renders empty copy without a delete control" do
     list = create_list("Bare Shelf")
 
@@ -1007,6 +1234,19 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
       root_switch: { root_recording_id: root.id, return_to: "/" }
     }
     follow_redirect!
+  end
+
+  def assert_modal_screen(frame, title:)
+    assert_select "turbo-frame##{frame}" do
+      assert_select "[data-fp-screen][data-title=?]", title
+    end
+    assert_select "nav.flat-pack-page-nav", count: 0
+    assert_select "h1", count: 0
+    refute_includes response.body, "data-recording-studio-default-layout"
+  end
+
+  def assert_modal_flash(frame, text)
+    assert_select "turbo-frame##{frame} [role=alert]", text: text
   end
 
   def create_list(name)

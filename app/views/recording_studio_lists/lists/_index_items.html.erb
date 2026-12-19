@@ -1,45 +1,78 @@
+<% in_modal = local_assigns[:in_modal] %>
 <%= render FlatPack::Stack::Component.new(id: lists_index_id) do %>
   <% if @lists.empty? %>
     <%= render FlatPack::EmptyState::Component.new(title: RecordingStudio.t("recording_studio.lists.index.empty")) %>
   <% else %>
-    <%= render FlatPack::Grid::Component.new(cols: 2, align: :start) do %>
+    <% list_card = capture do %>
       <%= render FlatPack::Card::Component.new(border: :default) do |card| %>
         <% card.body do %>
           <%= render FlatPack::List::Component.new(divider: true, align: :center, spacing: :none) do %>
             <% @lists.each do |list| %>
-              <% form_id = "delete-list-#{list.id}" %>
               <% trailing = capture do %>
-                <%= form_with url: list_path(list), method: :delete, html: { id: form_id, class: "hidden" } do %>
-                <% end %>
-                <%= render FlatPack::Button::Dropdown::Component.new(
-                      text: RecordingStudio.t("recording_studio.lists.index.menu"),
-                      icon: "ellipsis-vertical",
-                      icon_only: true,
-                      style: :ghost,
-                      size: :sm
-                    ) do |menu| %>
-                  <% menu.menu_item(
-                       text: RecordingStudio.t("recording_studio.lists.index.edit"),
-                       icon: "pencil",
-                       href: edit_list_path(list)
-                     ) %>
-                  <% menu.menu_item(
-                       text: RecordingStudio.t("recording_studio.lists.show.delete"),
-                       icon: "trash",
-                       destructive: true,
-                       form: form_id,
-                       type: "submit"
-                     ) %>
+                <% if in_modal %>
+                  <%= render FlatPack::Cluster::Component.new(gap: :sm) do %>
+                    <%= render FlatPack::Button::Component.new(
+                          text: RecordingStudio.t("recording_studio.lists.index.edit"),
+                          icon: "pencil",
+                          href: edit_list_path(list),
+                          style: :ghost,
+                          size: :sm,
+                          data: { fp_nav: "push" }
+                        ) %>
+                    <%= form_with url: list_path(list), method: :delete do %>
+                      <%= render FlatPack::Button::Component.new(
+                            text: RecordingStudio.t("recording_studio.lists.show.delete"),
+                            icon: "trash",
+                            icon_only: true,
+                            type: "submit",
+                            style: :ghost,
+                            size: :sm
+                          ) %>
+                    <% end %>
+                  <% end %>
+                <% else %>
+                  <% form_id = "delete-list-#{list.id}" %>
+                  <%= form_with url: list_path(list), method: :delete, html: { id: form_id, class: "hidden" } do %>
+                  <% end %>
+                  <%= render FlatPack::Button::Dropdown::Component.new(
+                        text: RecordingStudio.t("recording_studio.lists.index.menu"),
+                        icon: "ellipsis-vertical",
+                        icon_only: true,
+                        style: :ghost,
+                        size: :sm
+                      ) do |menu| %>
+                    <% menu.menu_item(
+                         text: RecordingStudio.t("recording_studio.lists.index.edit"),
+                         icon: "pencil",
+                         href: edit_list_path(list)
+                       ) %>
+                    <% menu.menu_item(
+                         text: RecordingStudio.t("recording_studio.lists.show.delete"),
+                         icon: "trash",
+                         destructive: true,
+                         form: form_id,
+                         type: "submit"
+                       ) %>
+                  <% end %>
                 <% end %>
               <% end %>
               <%= render FlatPack::List::Item.new(trailing: trailing) do %>
-                <%= render FlatPack::Link::Component.new(href: list_path(list)) do %>
+                <% link_options = { href: list_path(list) } %>
+                <% link_options[:data] = { fp_nav: "push" } if in_modal %>
+                <%= render FlatPack::Link::Component.new(**link_options) do %>
                   <%= list.name %>
                 <% end %>
               <% end %>
             <% end %>
           <% end %>
         <% end %>
+      <% end %>
+    <% end %>
+    <% if in_modal %>
+      <%= list_card %>
+    <% else %>
+      <%= render FlatPack::Grid::Component.new(cols: 2, align: :start) do %>
+        <%= list_card %>
       <% end %>
     <% end %>
   <% end %>

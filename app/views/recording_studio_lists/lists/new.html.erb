@@ -1,19 +1,15 @@
-<% if new_list_dialog? %>
-  <%= flat_pack_modal_screen(modal_id: new_list_modal_id, title: RecordingStudio.t("recording_studio.lists.new.title")) do %>
+<%= render layout: "screen", locals: {
+      title: RecordingStudio.t("recording_studio.lists.new.title"),
+      back_href: lists_path,
+      back_tooltip: RecordingStudio.t("recording_studio.lists.new.back")
+    } do %>
+  <% if modal_screen? %>
     <%= render "form" %>
-  <% end %>
-<% else %>
-  <% content_for :title, RecordingStudio.t("recording_studio.lists.new.title") %>
-  <% flat_pack_page_nav(
-       round: true,
-       style: :default,
-       back_href: lists_path,
-       back_tooltip: RecordingStudio.t("recording_studio.lists.new.back")
-     ) %>
-
-  <%= render FlatPack::Stack::Component.new(gap: :lg) do %>
-    <%= render FlatPack::Grid::Component.new(cols: 2, align: :start) do %>
-      <%= render "form" %>
+  <% else %>
+    <%= render FlatPack::Stack::Component.new(gap: :lg) do %>
+      <%= render FlatPack::Grid::Component.new(cols: 2, align: :start) do %>
+        <%= render "form" %>
+      <% end %>
     <% end %>
   <% end %>
 <% end %>

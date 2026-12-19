@@ -1,5 +1,22 @@
 # Migration Notes
 
+## Upgrading To 0.24.0
+
+No database migration is needed.
+
+### What Changed
+
+- The lists index, new list form, list page, and edit form render inside a Flatpack navigable modal when the request `Turbo-Frame` header is `<modal id>-screen`.
+- Full-page screens stay the same. List on the full-page index still opens the `new-list` dialog. A save there still closes it, shows "List created.", and puts the name on the index.
+- Inside any other modal, List opens the new-list form in that modal. A save stays in the modal and opens the new list.
+- On the list page inside a modal, the description and item count render in the screen body. Flatpack 0.2.27 has no subtitle slot on a modal screen. A member name leaves the modal and opens that record on the full page.
+- Inside a modal, Edit list and Delete list sit on the row. The full page still uses the Actions menu.
+- `X-Lists-Menu: 1` still returns JSON.
+
+### Upgrade Steps
+
+Pin `v0.24.0`. No migration is required. The Flatpack floor stays `>= 0.2.27`. Pick a modal id other than `new-list`. That id is the dialog on the full-page index. Hosts that replaced the list views keep those overrides. See the README section "Open a list screen in a modal".
+
 ## Upgrading To 0.23.0
 
 No database migration is needed.

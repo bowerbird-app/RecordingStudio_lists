@@ -5,10 +5,26 @@
 ) %>
 
 <div class="flex w-full flex-col gap-6">
-  <%= render FlatPack::Button::Component.new(
-    text: "Open lists",
-    href: recording_studio_lists.lists_path,
-    style: :primary
+  <%= render FlatPack::Cluster::Component.new(gap: :sm) do %>
+    <%= render FlatPack::Button::Component.new(
+      text: "Open lists",
+      href: recording_studio_lists.lists_path,
+      style: :primary
+    ) %>
+    <%= render FlatPack::Button::Component.new(
+      text: "Browse lists",
+      type: "button",
+      style: :secondary,
+      data: { modal_id: "lists-browser" }
+    ) %>
+  <% end %>
+
+  <%= render FlatPack::Modal::Component.new(
+    id: "lists-browser",
+    title: "Lists",
+    size: :lg,
+    navigable: true,
+    src: recording_studio_lists.lists_path
   ) %>
 
   <% if @featured_recording %>

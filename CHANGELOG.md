@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-19
+
+### Added
+
+* The lists index, new list form, list page, and edit form render inside a Flatpack navigable modal. A request whose `Turbo-Frame` header is `<modal id>-screen` returns that screen in the frame. Links between those screens stay in the frame.
+
+### Changed
+
+* The full-page index still opens List in the `new-list` dialog. A save there still closes the dialog and updates the index. The same save inside a different modal stays in that modal.
+* Inside a modal, Edit list and Delete list sit on the row. The full page still uses the Actions menu. Flatpack draws that menu outside the modal, so a link there would leave the frame.
+* On the list page inside a modal, the description and item count render in the screen body. Flatpack 0.2.27 modal screens have a title and no subtitle slot. A member name leaves the modal and opens that record on the full page.
+
+### Upgrade notes
+
+- Pin `v0.24.0`. No database migration is required.
+- The Flatpack floor stays `flat_pack >= 0.2.27`.
+- Hosts that replaced the list views keep those overrides. The gem views are the ones that detect the modal frame.
+- `POST /lists` without a modal frame, and `POST /lists` with `X-Lists-Menu: 1`, behave as before.
+- See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0240).
+
 ## [0.23.0] - 2026-12-16
 
 ### Changed
@@ -868,7 +888,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.23.0...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.24.0...HEAD
+[0.24.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.21.2...v0.22.0
 [0.21.2]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.21.1...v0.21.2

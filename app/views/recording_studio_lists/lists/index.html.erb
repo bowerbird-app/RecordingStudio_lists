@@ -1,31 +1,39 @@
-<% content_for :title, RecordingStudio.t("recording_studio.lists.index.title") %>
-<% flat_pack_page_nav(
-     round: true,
-     style: :default,
-     back_href: main_app.root_path,
-     back_tooltip: RecordingStudio.t("recording_studio.lists.index.home")
-   ) %>
+<%= render layout: "screen", locals: {
+      title: RecordingStudio.t("recording_studio.lists.index.title"),
+      back_href: main_app.root_path,
+      back_tooltip: RecordingStudio.t("recording_studio.lists.index.home")
+    } do %>
+  <%= render FlatPack::Stack::Component.new(gap: :lg) do %>
+    <% if modal_screen? %>
+      <%= render FlatPack::Button::Component.new(
+            text: RecordingStudio.t("recording_studio.lists.index.new_button"),
+            icon: "plus",
+            href: new_list_path,
+            style: :primary,
+            data: { fp_nav: "push" }
+          ) %>
+    <% else %>
+      <%= render FlatPack::Stack::Component.new(align: :start) do %>
+        <%= render FlatPack::Button::Component.new(
+              text: RecordingStudio.t("recording_studio.lists.index.new_button"),
+              icon: "plus",
+              type: "button",
+              style: :primary,
+              data: {
+                modal_id: new_list_modal_id,
+                modal_title: RecordingStudio.t("recording_studio.lists.new.title")
+              }
+            ) %>
+      <% end %>
 
-<%= render FlatPack::Stack::Component.new(gap: :lg) do %>
-  <div class="flex items-center">
-    <%= render FlatPack::Button::Component.new(
-          text: RecordingStudio.t("recording_studio.lists.index.new_button"),
-          icon: "plus",
-          type: "button",
-          style: :primary,
-          data: {
-            modal_id: new_list_modal_id,
-            modal_title: RecordingStudio.t("recording_studio.lists.new.title")
-          }
-        ) %>
-  </div>
+      <%= render FlatPack::Modal::Component.new(
+            id: new_list_modal_id,
+            title: RecordingStudio.t("recording_studio.lists.new.title"),
+            navigable: true,
+            src: new_list_path
+          ) %>
+    <% end %>
 
-  <%= render FlatPack::Modal::Component.new(
-        id: new_list_modal_id,
-        title: RecordingStudio.t("recording_studio.lists.new.title"),
-        navigable: true,
-        src: new_list_path
-      ) %>
-
-  <%= render "index_items" %>
+    <%= render "index_items", in_modal: modal_screen? %>
+  <% end %>
 <% end %>
