@@ -26,8 +26,7 @@ module RecordingStudioLists
 
     def trigger_locals
       {
-        trigger: AddToListTrigger.new(@options, view: @view, pressed: saved?).to_h,
-        saved: saved?,
+        trigger: AddToListTrigger.new(@options).to_h,
         lazy: true,
         mcp: false
       }
@@ -43,11 +42,6 @@ module RecordingStudioLists
         frame_id: frame_id,
         menu_src: menu_src
       }
-    end
-
-    def saved?
-      lists = @view.send(:add_to_list_accessible_lists, @place)
-      @view.send(:add_to_list_saved?, lists, @target)
     end
 
     def return_path

@@ -599,7 +599,7 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     membership_queries = queries.count { |sql| sql.include?("recording_studio_list_items") }
-    assert_equal 1, membership_queries
+    assert_equal 0, membership_queries
     assert_select "button", text: "Add to list" do |buttons|
       assert_heroicon(buttons.first, "chevron-down")
       refute_includes buttons.first["class"], "fp-hit-target"
@@ -612,9 +612,9 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
       assert_includes button["class"], "h-[var(--button-round-size-md)]"
       assert_includes button["class"], "w-[var(--button-round-size-md)]"
       assert_heroicon(button, "heart")
-      assert_equal 2, css_select(button, "svg").size
-      assert_equal "true", button["aria-pressed"]
-      assert_equal "", button.text.strip
+      assert_equal 1, css_select(button, "svg").size
+      assert_nil button["aria-pressed"]
+      assert_select button, "span", count: 0
     end
     assert_includes response.body, "controllers/recording_studio_lists/add_to_list_controller"
     assert_select "[data-controller='recording-studio-lists--add-to-list']"
@@ -784,12 +784,13 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     assert_operator access_queries, :<=, 4
   end
 
-  test "lazy add to list menu toggles membership and the heart follows" do
+  test "lazy add to list menu toggles membership and the heart stays the same" do
     list = create_list("Heart Shelf")
 
     get "/"
     heart = css_select("button.fp-hit-target[aria-label='Add to list']").first
-    assert_equal "false", heart["aria-pressed"]
+    assert_equal 1, css_select(heart, "svg").size
+    assert_nil heart["aria-pressed"]
 
     get_add_to_list_menu(@page, sequence: 2)
     assert_select "form#add-to-list-2-#{list.id}[action=?]", "/lists/#{list.id}/items"
@@ -802,7 +803,8 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
 
     get "/"
     heart = css_select("button.fp-hit-target[aria-label='Add to list']").first
-    assert_equal "true", heart["aria-pressed"]
+    assert_equal 1, css_select(heart, "svg").size
+    assert_nil heart["aria-pressed"]
 
     get_add_to_list_menu(@page, sequence: 2)
     assert_select "form#add-to-list-2-#{list.id}[action=?]", "/lists/#{list.id}/items/#{@page.id}"
@@ -816,7 +818,18 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
 
     get "/"
     heart = css_select("button.fp-hit-target[aria-label='Add to list']").first
-    assert_equal "false", heart["aria-pressed"]
+    assert_equal 1, css_select(heart, "svg").size
+    assert_nil heart["aria-pressed"]
+  end
+
+  test "web add to list menu hides the empty copy when there are no lists" do
+    get_add_to_list_menu(@page, sequence: 1)
+
+    assert_response :success
+    empty = css_select("[data-recording-studio-lists--add-to-list-target=empty]").first
+    refute_nil empty
+    refute_nil empty["hidden"]
+    assert_select "[data-recording-studio-lists--add-to-list-target=reveal]", text: "List"
   end
 
   test "add to list menu rejects a missing recording" do

@@ -10,7 +10,7 @@ class AddToListLazyHeartTest < Minitest::Test
     __dir__
   )
 
-  def test_lazy_menu_rebinds_after_frame_load_and_clears_the_heart_on_remove
+  def test_lazy_menu_rebinds_after_frame_load_and_hides_the_check_on_remove
     source = File.read(CONTROLLER)
     source = source.sub(/\Aimport .+\n+/, "")
     source = source.sub(
@@ -136,13 +136,10 @@ class AddToListLazyHeartTest < Minitest::Test
 
     const menu = el("div", { id: "add-to-list-menu-1" })
     const trigger = el("button", {
-      "data-flat-pack--button-dropdown-target": "trigger",
-      "aria-pressed": "true"
+      "data-flat-pack--button-dropdown-target": "trigger"
     })
-    const outline = el("svg", { "data-recording-studio-lists-trigger": "outline", hidden: "" })
-    const solid = el("svg", { "data-recording-studio-lists-trigger": "solid" })
-    trigger.append(outline)
-    trigger.append(solid)
+    const heart = el("svg")
+    trigger.append(heart)
 
     const root = new Node("div")
     root.menuIdValue = "add-to-list-menu-1"
@@ -171,17 +168,6 @@ class AddToListLazyHeartTest < Minitest::Test
       "data-recording-studio-lists--add-to-list-target": "reveal"
     })
 
-    const sibling = new Node("div")
-    sibling.setAttribute("data-controller", "recording-studio-lists--add-to-list")
-    sibling.setAttribute("data-recording-studio-lists--add-to-list-recording-id-value", "rec")
-    const siblingTrigger = el("button", { "aria-pressed": "true" })
-    const siblingOutline = el("svg", { "data-recording-studio-lists-trigger": "outline", hidden: "" })
-    const siblingSolid = el("svg", { "data-recording-studio-lists-trigger": "solid" })
-    siblingTrigger.append(siblingOutline)
-    siblingTrigger.append(siblingSolid)
-    sibling.append(siblingTrigger)
-    sibling.querySelector = Node.prototype.querySelector
-
     root.setAttribute("data-controller", "recording-studio-lists--add-to-list")
     root.setAttribute("data-recording-studio-lists--add-to-list-recording-id-value", "rec")
 
@@ -189,10 +175,7 @@ class AddToListLazyHeartTest < Minitest::Test
     globalThis.document = {
       getElementById(id) { return nodes[id] || null },
       querySelector() { return null },
-      querySelectorAll(selector) {
-        if (selector === "[data-controller~='recording-studio-lists--add-to-list']") return [root, sibling]
-        return []
-      },
+      querySelectorAll() { return [] },
       addEventListener() {},
       removeEventListener() {}
     }
@@ -219,15 +202,7 @@ class AddToListLazyHeartTest < Minitest::Test
     await controller.toggle({ preventDefault() {}, stopPropagation() {} }, row)
 
     if (!check.hasAttribute("hidden")) throw new Error("remove should hide the check")
-    if (trigger.getAttribute("aria-pressed") !== "false") {
-      throw new Error(`heart stayed pressed: ${trigger.getAttribute("aria-pressed")}`)
-    }
-    if (outline.hasAttribute("hidden")) throw new Error("outline heart should show after remove")
-    if (!solid.hasAttribute("hidden")) throw new Error("solid heart should hide after remove")
-    if (siblingTrigger.getAttribute("aria-pressed") !== "false") {
-      throw new Error("sibling heart stayed pressed after remove")
-    }
-    if (siblingOutline.hasAttribute("hidden")) throw new Error("sibling outline heart should show after remove")
+    if (trigger.hasAttribute("aria-pressed")) throw new Error("web heart should stay unpressed")
     console.log("ok")
   JS
 end

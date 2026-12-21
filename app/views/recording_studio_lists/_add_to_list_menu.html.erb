@@ -20,7 +20,7 @@
 </div>
 <div class="px-[var(--dropdown-item-padding-x)] py-[var(--dropdown-item-padding-y)]"
      data-recording-studio-lists--add-to-list-target="empty"
-     <%= "hidden" unless rows.empty? %>>
+     hidden>
   <%= render FlatPack::Text::Component.new(
         text: RecordingStudio.t("recording_studio.lists.index.empty"),
         size: :sm,

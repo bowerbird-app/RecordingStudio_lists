@@ -38,8 +38,10 @@ class AddToListHeartsTest < ActionDispatch::IntegrationTest
 
     saved_heart = heart_for(@saved.name)
     open_heart = heart_for(@open.name)
-    assert_equal "true", saved_heart["aria-pressed"]
-    assert_equal "false", open_heart["aria-pressed"]
+    assert_equal 1, saved_heart.css("svg").size
+    assert_equal 1, open_heart.css("svg").size
+    assert_nil saved_heart["aria-pressed"]
+    assert_nil open_heart["aria-pressed"]
 
     frame = css_select("turbo-frame[id$='-#{@saved.id}']").first
     get frame["src"], headers: { "Turbo-Frame" => frame["id"] }

@@ -168,7 +168,6 @@ export default class extends Controller {
     anchor.parentElement.insertBefore(button, anchor)
     this.divider?.classList.remove("hidden")
     if (this.emptyMessage) this.emptyMessage.hidden = true
-    this.syncTrigger(true)
   }
 
   onMenuClick(event) {
@@ -226,7 +225,6 @@ export default class extends Controller {
       if (!response.ok) return
 
       this.flip(item, form)
-      this.syncTrigger(this.anyChecked())
     } catch (error) {
       if (!this.mcpValue) throw error
       this.errorMessage.textContent = error.message
@@ -505,23 +503,10 @@ export default class extends Controller {
   }
 
   syncTrigger(on) {
-    this.paintTrigger(this.element, on)
-    this.siblingRoots().forEach((root) => this.paintTrigger(root, on))
-  }
+    if (!this.mcpValue) return
 
-  siblingRoots() {
-    const recordingId = this.recordingId()
-    if (!recordingId) return []
-
-    return [...document.querySelectorAll("[data-controller~='recording-studio-lists--add-to-list']")].filter((root) => {
-      return root !== this.element &&
-        root.getAttribute("data-recording-studio-lists--add-to-list-recording-id-value") === recordingId
-    })
-  }
-
-  paintTrigger(root, on) {
-    const outline = root.querySelector("[data-recording-studio-lists-trigger='outline']")
-    const solid = root.querySelector("[data-recording-studio-lists-trigger='solid']")
+    const outline = this.element.querySelector("[data-recording-studio-lists-trigger='outline']")
+    const solid = this.element.querySelector("[data-recording-studio-lists-trigger='solid']")
     const trigger = outline?.closest("button") || solid?.closest("button")
     if (trigger) trigger.setAttribute("aria-pressed", on ? "true" : "false")
     if (!outline || !solid) return
@@ -567,7 +552,7 @@ export default class extends Controller {
   }
 
   anyChecked() {
-    return this.rowItems().some((item) => item.hasAttribute("form") && this.rowChecked(item))
+    return this.rowItems().some((item) => this.rowChecked(item))
   }
 
   rollbackToggle(item, checked, error) {

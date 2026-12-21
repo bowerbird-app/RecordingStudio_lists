@@ -10,7 +10,7 @@ No database migration is needed.
 
 - Accessible lists and membership lookups are memoized for the request. A write through `RecordingStudio::Lists` clears that request state.
 - `recording_studio_preload_add_to_list(recordings)` loads membership for several recordings in one query.
-- The web add-to-list menu loads in a lazy Turbo Frame from `GET /lists/add_to_list_menu`. The first paint is the trigger. A heart fills when the recording is already on a list.
+- The web add-to-list menu loads in a lazy Turbo Frame from `GET /lists/add_to_list_menu`. The first paint is the same trigger as before.
 - MCP add-to-list still paints rows on the card.
 
 ### Upgrade Steps

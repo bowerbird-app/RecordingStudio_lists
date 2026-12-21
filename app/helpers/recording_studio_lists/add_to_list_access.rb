@@ -12,10 +12,6 @@ module RecordingStudioLists
       Current.actor if defined?(Current)
     end
 
-    def add_to_list_saved?(lists, recording)
-      add_to_list_member_ids(lists, recording).any?
-    end
-
     public
 
     def add_to_list_menu_rows(lists, recording, sequence)

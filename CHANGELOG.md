@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Add to list looks up accessible lists and membership once per request, then reuses that result for every heart on the page. Creating, renaming, adding, removing, or deleting a list clears that request state.
 * Hosts that render several hearts can call `recording_studio_preload_add_to_list` so membership for those recordings loads in one query.
-* The web add-to-list menu loads in a lazy Turbo Frame when the dropdown opens. The first paint is the trigger, and a heart fills when the recording is already on a list.
+* The web add-to-list menu loads in a lazy Turbo Frame when the dropdown opens. The first paint is the same trigger as before.
 
 ### Upgrade notes
 
