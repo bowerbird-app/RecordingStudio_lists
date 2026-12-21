@@ -1,0 +1,3 @@
+<%= turbo_frame_tag @menu.fetch(:frame_id) do %>
+  <%= render "recording_studio_lists/add_to_list_menu", **@menu.except(:frame_id) %>
+<% end %>

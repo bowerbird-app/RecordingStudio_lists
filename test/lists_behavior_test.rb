@@ -348,6 +348,53 @@ class ListsBehaviorTest < ActiveSupport::TestCase
     refute_includes RecordingStudio::Lists.items(holding).map(&:id), page.id
   end
 
+  test "accessible lists and membership lookups reuse request state until a write" do
+    root = workspace_root
+    page = page_under(root, "Cached member")
+    other = page_under(root, "Other member")
+    holding = RecordingStudio::Lists.create(parent: root, name: "Holding")
+    RecordingStudio::Lists.add(holding, page)
+    actor = user_for("lists-writer")
+
+    grant_owner_access!(actor:, recording: root)
+    first = RecordingStudioLists::AccessibleLists.for(actor:, parent: root, minimum_role: :edit)
+    second = RecordingStudioLists::AccessibleLists.for(actor:, parent: root, minimum_role: :edit)
+    assert_equal first.map(&:id), second.map(&:id)
+    assert_same first, second
+    refute_empty first
+
+    RecordingStudio::Lists.preload_memberships(lists: first, recordings: [page, other])
+    queries = sql_during do
+      assert_equal Set[holding.id.to_s], RecordingStudio::Lists.member_list_ids(lists: first, recording: page)
+      assert_equal Set.new, RecordingStudio::Lists.member_list_ids(lists: first, recording: other)
+    end
+    membership_queries = queries.count { |sql| sql.include?("recording_studio_list_items") }
+    assert_equal 0, membership_queries
+
+    RecordingStudio::Lists.add(holding, other)
+    third = RecordingStudioLists::AccessibleLists.for(actor:, parent: root, minimum_role: :edit)
+    refute_same first, third
+    assert_equal Set[holding.id.to_s], RecordingStudio::Lists.member_list_ids(lists: third, recording: other)
+  end
+
+  test "batched membership lookup returns each recording's lists" do
+    root = workspace_root
+    page = page_under(root, "Batch one")
+    other = page_under(root, "Batch two")
+    holding = RecordingStudio::Lists.create(parent: root, name: "Holding")
+    shelf = RecordingStudio::Lists.create(parent: root, name: "Shelf")
+    RecordingStudio::Lists.add(holding, page)
+    RecordingStudio::Lists.add(shelf, other)
+
+    grouped = RecordingStudio::Lists.member_list_ids_by_recording(
+      lists: [holding, shelf],
+      recordings: [page, other]
+    )
+
+    assert_equal Set[holding.id.to_s], grouped.fetch(page.id.to_s)
+    assert_equal Set[shelf.id.to_s], grouped.fetch(other.id.to_s)
+  end
+
   test "lists are ordered by name and addable skips members and list records" do
     root = workspace_root
     kept = page_under(root, "Kept Page")
@@ -525,6 +572,11 @@ class ListsBehaviorTest < ActiveSupport::TestCase
 
   def unique_name(prefix)
     "#{prefix} #{SecureRandom.hex(4)}"
+  end
+
+  def grant_owner_access!(actor:, recording:)
+    result = RecordingStudioAccessible.bootstrap_owner_access!(recording: recording, actor: actor)
+    raise result.error if result.failure?
   end
 
   def user_for(label)

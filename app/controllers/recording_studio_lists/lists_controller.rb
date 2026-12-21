@@ -128,6 +128,7 @@ module RecordingStudioLists
     include ListAccess
     include ModalScreen
     include MenuResponses
+    include AddToListMenu
 
     helper_method :new_list_modal_id, :lists_index_id
 

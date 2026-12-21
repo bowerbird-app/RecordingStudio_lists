@@ -5,6 +5,7 @@ require "test_helper"
 class RecordingStudioTemplateTest < ActiveSupport::TestCase
   test "host views include the add to list helper" do
     assert_respond_to ApplicationController.helpers, :recording_studio_add_to_list
+    assert_respond_to ApplicationController.helpers, :recording_studio_preload_add_to_list
   end
 
   test "orderable no longer ships the removed default layout module" do

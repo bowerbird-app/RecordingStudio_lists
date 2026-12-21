@@ -21,6 +21,14 @@ module RecordingStudioLists
       nil
     end
 
+    def recording_studio_preload_add_to_list(recordings, parent: nil)
+      place = add_to_list_parent(parent)
+      return if place.nil?
+
+      lists = add_to_list_accessible_lists(place)
+      RecordingStudio::Lists.preload_memberships(lists:, recordings:)
+    end
+
     private
 
     def add_to_list_recording(recording)
@@ -68,7 +76,8 @@ module RecordingStudioLists
     end
 
     def render_add_to_list(target, place, options)
-      render("recording_studio_lists/add_to_list", **add_to_list_locals(target, place, options))
+      locals = AddToListWebLocals.build(self, target, place, options, next_add_to_list_sequence)
+      render("recording_studio_lists/add_to_list", **locals)
     end
 
     def checked_add_to_list_options(**)
@@ -89,19 +98,6 @@ module RecordingStudioLists
 
     def render_mcp_add_to_list(options)
       render("recording_studio_lists/add_to_list", **AddToListMcpLocals.build(self, options, next_add_to_list_sequence))
-    end
-
-    def add_to_list_locals(target, place, options)
-      return_path = add_to_list_return_path(options[:return_to])
-      {
-        trigger: AddToListTrigger.new(options).to_h,
-        rows: add_to_list_rows(add_to_list_accessible_lists(place), target, sequence = next_add_to_list_sequence),
-        new_list_href: add_to_list_new_href(target, return_path),
-        recording_id: target.id,
-        return_to: return_path,
-        sequence:,
-        mcp: false
-      }
     end
 
     # Each keyword is a button or menu setting on the public helper.

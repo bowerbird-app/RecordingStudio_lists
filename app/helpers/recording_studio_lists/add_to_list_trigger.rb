@@ -34,7 +34,7 @@ module RecordingStudioLists
     def attributes(text)
       attributes = { type: "button" }
       attributes[:aria] = { label: RecordingStudio.t("recording_studio.lists.add_to_list.trigger") } if text.blank?
-      attributes[:aria] = (attributes[:aria] || {}).merge(pressed: @pressed) if @mcp
+      attributes[:aria] = (attributes[:aria] || {}).merge(pressed: @pressed) if heart_pair?
       attributes
     end
 
@@ -48,13 +48,19 @@ module RecordingStudioLists
     end
 
     def apply_card_heart(trigger)
-      return unless @mcp && @view
-      return unless @options[:icon_variant].nil?
+      return unless heart_pair?
 
       icon = trigger[:icon]
       return if icon.blank? || icon.to_s.include?("<svg")
 
       trigger[:icon] = heart_pair(icon)
+    end
+
+    def heart_pair?
+      return false unless @view
+      return false unless @options[:icon_variant].nil?
+
+      @options[:icon].present?
     end
 
     def heart_pair(name)

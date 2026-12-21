@@ -12,13 +12,15 @@ export default class extends Controller {
   static values = {
     mcp: { type: Boolean, default: false },
     recordingId: { type: String, default: "" },
-    menuId: { type: String, default: "" }
+    menuId: { type: String, default: "" },
+    frameId: { type: String, default: "" }
   }
 
   connect() {
     this.bindMenu()
+    this.watchDropdown()
+    this.watchFrame()
     if (this.mcpValue) {
-      this.watchDropdown()
       this.watchFormError()
       this.preloadLists()
     }
@@ -26,7 +28,6 @@ export default class extends Controller {
 
   bindMenu() {
     const found = this.menuIdValue ? document.getElementById(this.menuIdValue) : null
-    if (found === this.menu && this.menu) return
     this.menu?.removeEventListener("click", this.boundMenuClick, true)
     this.revealButton?.removeEventListener("click", this.boundReveal)
     this.createForm?.removeEventListener("submit", this.boundCreate)
@@ -58,6 +59,7 @@ export default class extends Controller {
     this.menu?.removeEventListener("click", this.boundMenuClick, true)
     this.openObserver?.disconnect()
     this.unwatchFormError()
+    this.unwatchFrame()
   }
 
   blankNameMessage() {
@@ -166,6 +168,7 @@ export default class extends Controller {
     anchor.parentElement.insertBefore(button, anchor)
     this.divider?.classList.remove("hidden")
     if (this.emptyMessage) this.emptyMessage.hidden = true
+    this.syncTrigger(true)
   }
 
   onMenuClick(event) {
@@ -223,6 +226,7 @@ export default class extends Controller {
       if (!response.ok) return
 
       this.flip(item, form)
+      this.syncTrigger(this.anyChecked())
     } catch (error) {
       if (!this.mcpValue) throw error
       this.errorMessage.textContent = error.message
@@ -288,9 +292,41 @@ export default class extends Controller {
   }
 
   onMenuOpen() {
-    if (!this.mcpValue) return
     this.bindMenu()
-    this.prepareCard()
+    if (this.mcpValue) {
+      this.prepareCard()
+      return
+    }
+    this.loadMenuFrame()
+  }
+
+  watchFrame() {
+    if (!this.frameIdValue) return
+
+    this.boundFrameLoad = (event) => this.onFrameLoad(event)
+    document.addEventListener("turbo:frame-load", this.boundFrameLoad)
+  }
+
+  unwatchFrame() {
+    if (!this.boundFrameLoad) return
+    document.removeEventListener("turbo:frame-load", this.boundFrameLoad)
+  }
+
+  onFrameLoad(event) {
+    if (event.target?.id !== this.frameIdValue) return
+    this.bindMenu()
+  }
+
+  loadMenuFrame() {
+    const frame = this.menuFrame()
+    if (!frame) return
+    if (!frame.getAttribute("src") && frame.dataset.src) frame.setAttribute("src", frame.dataset.src)
+    if (typeof frame.reload === "function" && frame.hasAttribute("complete")) frame.reload()
+  }
+
+  menuFrame() {
+    if (!this.frameIdValue) return null
+    return document.getElementById(this.frameIdValue)
   }
 
   preloadLists() {
@@ -469,10 +505,23 @@ export default class extends Controller {
   }
 
   syncTrigger(on) {
-    if (!this.mcpValue) return
+    this.paintTrigger(this.element, on)
+    this.siblingRoots().forEach((root) => this.paintTrigger(root, on))
+  }
 
-    const outline = this.element.querySelector("[data-recording-studio-lists-trigger='outline']")
-    const solid = this.element.querySelector("[data-recording-studio-lists-trigger='solid']")
+  siblingRoots() {
+    const recordingId = this.recordingId()
+    if (!recordingId) return []
+
+    return [...document.querySelectorAll("[data-controller~='recording-studio-lists--add-to-list']")].filter((root) => {
+      return root !== this.element &&
+        root.getAttribute("data-recording-studio-lists--add-to-list-recording-id-value") === recordingId
+    })
+  }
+
+  paintTrigger(root, on) {
+    const outline = root.querySelector("[data-recording-studio-lists-trigger='outline']")
+    const solid = root.querySelector("[data-recording-studio-lists-trigger='solid']")
     const trigger = outline?.closest("button") || solid?.closest("button")
     if (trigger) trigger.setAttribute("aria-pressed", on ? "true" : "false")
     if (!outline || !solid) return
@@ -518,7 +567,7 @@ export default class extends Controller {
   }
 
   anyChecked() {
-    return this.rowItems().some((item) => this.rowChecked(item))
+    return this.rowItems().some((item) => item.hasAttribute("form") && this.rowChecked(item))
   }
 
   rollbackToggle(item, checked, error) {

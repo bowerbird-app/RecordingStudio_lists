@@ -104,9 +104,9 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
     get "/"
 
     assert_response :success
-    assert_includes response.body, "Secret Shelf"
+    refute_includes response.body, "Secret Shelf"
     assert_select "[data-controller='recording-studio-lists--add-to-list']"
-    assert_select "form[action='/lists/#{@shelf.id}/items']"
+    assert_select "turbo-frame[id^='add-to-list-menu-frame-'][loading=lazy]"
     refute_includes response.body, "data-mcp-skip"
     refute_includes response.body, "data-mcp-load"
     refute_includes response.body, "data-mcp-call"
@@ -117,6 +117,12 @@ class AddToListMcpTest < ActionDispatch::IntegrationTest
       assert_equal "false", root["data-recording-studio-lists--add-to-list-mcp-value"]
       assert_equal @page.id, root["data-recording-studio-lists--add-to-list-recording-id-value"]
     end
+
+    frame = css_select("turbo-frame[id^='add-to-list-menu-frame-']").first
+    get frame["src"], headers: { "Turbo-Frame" => frame["id"] }
+    assert_response :success
+    assert_includes response.body, "Secret Shelf"
+    assert_select "form[action='/lists/#{@shelf.id}/items']"
   end
 
   test "mcp preview stub gives not-in-a-list its own record with no membership" do
