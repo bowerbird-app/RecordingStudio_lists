@@ -575,6 +575,7 @@ class ListsBehaviorTest < ActiveSupport::TestCase
       manager_actor: user_for("lists-writer")
     )
     raise result.error if result.failure?
+
     RecordingStudio::Lists.add(list, page, actor: writer)
 
     error = assert_raises(RecordingStudio::Lists::NotOnList) { RecordingStudio::Lists.remove(list, other) }
