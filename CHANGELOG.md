@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.25.1] - 2026-12-22
+
+### Added
+
+* `RecordingStudioLists.configuration.target_readable` decides whether a recording may be added to a list. The default is Accessible `:view` on that recording. When `actor:` is omitted, add and items use `Current.actor` if it is defined. With no actor, add rejects a different workspace (`DifferentRoot`) and items return only same-workspace members. Hosts can replace the hook with a published-visibility check. The gem does not depend on Presskits, Publishable, or Users.
+* `recording_studio_add_to_list` accepts `presentation: :modal` and `sign_in_url:`. Modal mode paints a heart and an empty Flatpack modal with no auth check and no Turbo Frame `src`, so cached pages and embeds emit the same HTML for anonymous and signed-in visitors. Opening the heart loads `GET /lists/add_to_list_modal`.
+* Signed-out modal visitors see a Sign in button when `sign_in_url` is a safe relative path or a same-host `http`/`https` URL. The button uses `target="_blank"` and `rel="noopener noreferrer"`. An absent or unsafe URL leaves the prompt without a button. Signed-out `GET /lists/add_to_list_modal` does not look up `recording_id`. Signed-in `GET /lists/add_to_list_modal`, `POST /lists`, `POST /lists/:id/items`, `list_add`, and list index `recording_id` treat an unreadable `recording_id` the same as a missing one.
+* `RecordingStudio::Lists.items(list, actor:)` hides items the viewer cannot read.
+
+### Changed
+
+* `RecordingStudio::Lists.add` no longer rejects a target from another workspace. It still rejects the list itself, a list item, and a target that fails `target_readable`.
+* `GET /lists/add_to_list_menu` no longer requires the target to live under the same root as the menu parent. It still loads lists under that parent, and create still uses the signed-in actor's current workspace.
+* List add, remove, and create still need Accessible `:edit` on the list and on the current workspace.
+
+### Upgrade notes
+
+- Pin `v0.25.1`. No database migration is required.
+- Web callers of `recording_studio_add_to_list` stay on `presentation: :dropdown` unless they pass `presentation: :modal`.
+- Hosts that save published records from another workspace should set `config.target_readable`.
+- `GET /lists/add_to_list_modal` is new. Hosts that copied `_add_to_list.html.erb` are unchanged for dropdown mode.
+- See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0251).
+
 ## [0.25.0] - 2026-12-22
 
 ### Changed
@@ -922,7 +945,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.25.0...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.25.1...HEAD
+[0.25.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.25.0...v0.25.1
 [0.25.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.24.1...v0.25.0
 [0.24.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.24.0...v0.24.1
 [0.24.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.23.0...v0.24.0

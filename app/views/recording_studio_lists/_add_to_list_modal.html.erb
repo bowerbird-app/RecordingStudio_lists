@@ -1,0 +1,32 @@
+<% menu_id = "add-to-list-modal-menu-#{sequence}" %>
+<div data-controller="recording-studio-lists--add-to-list"
+     data-recording-studio-lists--add-to-list-mcp-value="false"
+     data-recording-studio-lists--add-to-list-recording-id-value="<%= recording_id %>"
+     data-recording-studio-lists--add-to-list-menu-id-value="<%= menu_id %>"
+     data-recording-studio-lists--add-to-list-frame-id-value="<%= frame_id %>"
+     data-recording-studio-lists--add-to-list-presentation-value="modal"
+     data-recording-studio-lists--add-to-list-modal-src-value="<%= modal_src %>">
+  <%= render FlatPack::Button::Component.new(
+        **trigger,
+        data: {
+          modal_id: modal_id,
+          action: "click->recording-studio-lists--add-to-list#loadModalFrame"
+        }
+      ) %>
+
+  <%= render FlatPack::Modal::Component.new(
+        id: modal_id,
+        title: RecordingStudio.t("recording_studio.lists.add_to_list.trigger")
+      ) do |modal| %>
+    <% modal.body do %>
+      <%= turbo_frame_tag frame_id do %>
+        <%= render FlatPack::Stack::Component.new(gap: :sm) do %>
+          <%= render FlatPack::Skeleton::Component.new(variant: :title, width: "60%") %>
+          <%= render FlatPack::Skeleton::Component.new(variant: :text) %>
+          <%= render FlatPack::Skeleton::Component.new(variant: :text, width: "80%") %>
+          <%= render FlatPack::Skeleton::Component.new(variant: :button) %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

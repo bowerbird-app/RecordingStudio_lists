@@ -37,6 +37,10 @@ en:
         name: "Name"
         save: "Save"
         loading: "Looking for lists…"
+        signed_out: "Sign in to save this."
+        signed_out_without_url: "Sign in from your workspace, then try again."
+        sign_in: "Sign in"
+        no_workspace: "Open a workspace you can edit, then try again."
       flashes:
         created: "List created."
         updated: "List updated."
@@ -48,6 +52,7 @@ en:
         invalid_list: "That list is missing."
         missing_target: "Pick something to add."
         different_root: "That lives somewhere else."
+        unreadable_target: "You can't add that."
         self_target: "A list can't contain itself."
         list_item_target: "That can't go on a list."
         parent_not_allowed: "Lists can't be created here."

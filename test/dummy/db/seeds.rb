@@ -88,7 +88,13 @@ begin
   page_recording = find_or_record_child.call(page, root_recording, folder_recording)
   notes = Page.find_or_create_by!(title: "Field Notes")
   notes_recording = find_or_record_child.call(notes, root_recording, folder_recording)
-  seed_recent_lists.call(root_recording, page_recording, notes_recording)
+  readable = RecordingStudioLists.configuration.target_readable
+  RecordingStudioLists.configuration.target_readable = ->(**) { true }
+  begin
+    seed_recent_lists.call(root_recording, page_recording, notes_recording)
+  ensure
+    RecordingStudioLists.configuration.target_readable = readable
+  end
 
   ["Dezeen", "ArchDaily", "Design Milk"].each do |title|
     already_on_client = Page.where(title: title).any? do |page|

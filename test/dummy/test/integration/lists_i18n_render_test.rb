@@ -108,17 +108,8 @@ class ListsI18nRenderTest < ActionDispatch::IntegrationTest
     assert_select "h3", text: "No lists yet."
   end
 
-  test "different root membership alert translates when message matches class default" do
+  test "missing target membership alert translates when message matches class default" do
     list = RecordingStudio::Lists.create(parent: @root, name: "Shelf", actor: @user)
-    other = Workspace.create!(name: "Z I18n #{SecureRandom.hex(4)}")
-    other_root = RecordingStudio.create_root_recording!(other, actor: @user)
-    other_page = RecordingStudio.record!(
-      action: "created",
-      recordable: Page.new(title: "Elsewhere #{SecureRandom.hex(4)}"),
-      root_recording: other_root,
-      parent_recording: other_root,
-      actor: @user
-    ).recording
 
     with_restored_i18n_backend do
       I18n.backend.store_translations(
@@ -126,22 +117,22 @@ class ListsI18nRenderTest < ActionDispatch::IntegrationTest
         recording_studio: {
           lists: {
             errors: {
-              different_root: "HOST That lives somewhere else."
+              missing_target: "HOST Pick something to add."
             }
           }
         }
       )
 
-      post "/lists/#{list.id}/items", params: { recording_id: other_page.id, return_to: "/" }
+      post "/lists/#{list.id}/items", params: { recording_id: "missing-#{SecureRandom.hex(8)}", return_to: "/" }
 
       assert_redirected_to "/"
       follow_redirect!
-      assert_includes response.body, "HOST That lives somewhere else."
+      assert_includes response.body, "HOST Pick something to add."
     end
 
     assert_equal(
-      "That lives somewhere else.",
-      RecordingStudio::Lists::DifferentRoot.new.message
+      "Pick something to add.",
+      RecordingStudio::Lists::MissingTarget.new.message
     )
   end
 

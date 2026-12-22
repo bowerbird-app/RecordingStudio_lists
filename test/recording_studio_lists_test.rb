@@ -7,7 +7,7 @@ class RecordingStudioListsTest < Minitest::Test
     RecordingStudioLists.send(:remove_const, :VERSION)
     load File.expand_path("../lib/recording_studio_lists/version.rb", __dir__)
 
-    assert_equal "0.25.0", ::RecordingStudioLists::VERSION
+    assert_equal "0.25.1", ::RecordingStudioLists::VERSION
   end
 
   def test_engine_exists
@@ -425,6 +425,8 @@ class RecordingStudioListsTest < Minitest::Test
     assert_includes readme, "/lists/:id"
     assert_includes readme, "/lists/:id/edit"
     assert_includes readme, "recording_studio_add_to_list"
+    assert_includes readme, "presentation: :modal"
+    assert_includes readme, "target_readable"
     assert_includes readme, "v0.5.26"
     refute_includes readme, "GemTemplate"
     refute_includes readme, "addon template"

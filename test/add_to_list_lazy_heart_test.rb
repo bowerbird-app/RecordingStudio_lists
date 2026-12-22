@@ -10,6 +10,20 @@ class AddToListLazyHeartTest < Minitest::Test
     __dir__
   )
 
+  def test_modal_click_sets_frame_src_once
+    source = File.read(CONTROLLER)
+    source = source.sub(/\Aimport .+\n+/, "")
+    source = source.sub(
+      "export default class extends Controller",
+      "class Controller {}\nclass AddToListController extends Controller"
+    )
+
+    output, status = Open3.capture2e("node", "--input-type=module", "--eval", "#{source}\n#{MODAL_HARNESS}")
+
+    assert status.success?, output
+    assert_equal "ok", output.strip
+  end
+
   def test_lazy_menu_rebinds_after_frame_load_and_hides_the_check_on_remove
     source = File.read(CONTROLLER)
     source = source.sub(/\Aimport .+\n+/, "")
@@ -203,6 +217,25 @@ class AddToListLazyHeartTest < Minitest::Test
 
     if (!check.hasAttribute("hidden")) throw new Error("remove should hide the check")
     if (trigger.hasAttribute("aria-pressed")) throw new Error("web heart should stay unpressed")
+    console.log("ok")
+  JS
+
+  MODAL_HARNESS = <<~JS
+    class Frame {
+      constructor() { this.attrs = {} }
+      getAttribute(name) { return this.attrs[name] }
+      setAttribute(name, value) { this.attrs[name] = value }
+    }
+
+    const frame = new Frame()
+    const controller = new AddToListController()
+    controller.frameIdValue = "add-to-list-modal-frame-1"
+    controller.modalSrcValue = "/lists/add_to_list_modal?recording_id=rec&sequence=1"
+    controller.menuFrame = () => frame
+    controller.loadModalFrame()
+    if (frame.getAttribute("src") !== controller.modalSrcValue) throw new Error("click must set the frame src")
+    controller.loadModalFrame()
+    if (frame.getAttribute("src") !== controller.modalSrcValue) throw new Error("a second click must keep the same src")
     console.log("ok")
   JS
 end

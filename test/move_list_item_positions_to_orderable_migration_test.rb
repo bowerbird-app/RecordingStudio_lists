@@ -199,10 +199,14 @@ class MoveListItemPositionsToOrderableMigrationTest < ActiveSupport::TestCase
   end
 
   def workspace_root(prefix = "Migration Workspace")
-    RecordingStudio.create_root_recording!(
+    root = RecordingStudio.create_root_recording!(
       Workspace.create!(name: unique_name(prefix)),
       actor: migration_actor
     )
+    result = RecordingStudioAccessible.bootstrap_owner_access!(recording: root, actor: migration_actor)
+    raise result.error if result.failure?
+
+    root
   end
 
   def page_under(root, title)

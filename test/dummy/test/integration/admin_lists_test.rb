@@ -18,11 +18,18 @@ class AdminListsTest < ActionDispatch::IntegrationTest
     workspace = Workspace.find_or_create_by!(name: "Studio Workspace")
     @admin_root = RecordingStudio.root_recording_for(workspace) ||
                   RecordingStudio.create_root_recording!(workspace, actor: @admin)
+    @seeder = User.create!(
+      email: "lists-admin-seeder-#{SecureRandom.hex(4)}@example.com",
+      password: "Password123!",
+      password_confirmation: "Password123!"
+    )
+    result = RecordingStudioAccessible.bootstrap_owner_access!(recording: @admin_root, actor: @seeder)
+    raise result.error if result.failure?
     @page = record_page("Listed page")
     @inside = RecordingStudio::Lists.create(parent: @admin_root, name: "Inside #{SecureRandom.hex(4)}", actor: @admin)
     @outside = RecordingStudio::Lists.create(parent: @admin_root, name: "Outside #{SecureRandom.hex(4)}", actor: @admin)
     @outside.update_columns(created_at: 40.days.ago.change(hour: 12), updated_at: 40.days.ago.change(hour: 12))
-    RecordingStudio::Lists.add(@inside, @page, actor: @admin)
+    RecordingStudio::Lists.add(@inside, @page, actor: @seeder)
   end
 
   test "a signed-in user without site access gets 403" do
@@ -169,7 +176,12 @@ class AdminListsTest < ActionDispatch::IntegrationTest
     sign_in @admin
     return if RecordingStudioAccessible.authorized?(actor: @admin, recording: @admin_root, role: :view)
 
-    result = RecordingStudioAccessible.bootstrap_owner_access!(recording: @admin_root, actor: @admin)
+    result = RecordingStudioAccessible.grant_access(
+      recording: @admin_root,
+      actor: @admin,
+      role: :admin,
+      manager_actor: @seeder
+    )
     raise result.error if result.failure?
   end
 

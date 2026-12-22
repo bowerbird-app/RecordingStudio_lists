@@ -3,7 +3,7 @@
 module RecordingStudioLists
   class Configuration
     attr_accessor :api_key, :enable_feature_x, :timeout
-    attr_reader :hooks, :layout
+    attr_reader :hooks, :layout, :target_readable
 
     def initialize
       @api_key = ENV.fetch("RECORDING_STUDIO_LISTS_API_KEY", nil)
@@ -11,10 +11,17 @@ module RecordingStudioLists
       @timeout = 5
       @hooks = RecordingStudio::Hooks.new
       @layout = nil
+      @target_readable = TargetReadable.default
     end
 
     def layout=(value)
       @layout = RecordingStudio::Layout.accept(value)
+    end
+
+    def target_readable=(value)
+      raise ArgumentError, "target_readable must be a callable" unless value.respond_to?(:call)
+
+      @target_readable = value
     end
 
     def to_h

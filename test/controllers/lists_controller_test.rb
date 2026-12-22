@@ -463,7 +463,7 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     original_find = RecordingStudio::Lists.method(:find)
     original_items = RecordingStudio::Lists.method(:items)
     RecordingStudio::Lists.define_singleton_method(:find) { |*| list }
-    RecordingStudio::Lists.define_singleton_method(:items) { |_list| [nil] }
+    RecordingStudio::Lists.define_singleton_method(:items) { |_list, **| [nil] }
 
     get "/lists/#{list.id}"
 
@@ -778,6 +778,10 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
       view.recording_studio_add_to_list(@page, parent: @root, icon: "heart", icon_only: true, show_chevron: true)
     end
     assert_match(/chevron/i, error.message)
+    presentation = assert_raises(ArgumentError) do
+      view.recording_studio_add_to_list(@page, parent: @root, presentation: :drawer)
+    end
+    assert_match(/presentation/, presentation.message)
 
     post form["action"], params: { recording_id: @page.id, return_to: "/" }
 
@@ -804,7 +808,7 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     heart_count = pages.size + 1
-    assert_select "[data-controller='recording-studio-lists--add-to-list']", count: heart_count
+    assert_select "[data-controller='recording-studio-lists--add-to-list']", count: heart_count * 2
     assert_select "turbo-frame[loading=lazy]", count: heart_count
     assert_select "form[id^='add-to-list-'][id*='-#{lists.first.id}']", count: 0
     lists.each { |list| refute_includes response.body, list.name }
@@ -884,21 +888,22 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Added."
     assert_includes RecordingStudio::Lists.items(list).map(&:id), @page.id
 
+    stranger = create_user("elsewhere-owner")
     other = Workspace.create!(name: "Z Lists #{SecureRandom.hex(4)}")
-    other_root = RecordingStudio.create_root_recording!(other, actor: @user)
+    other_root = RecordingStudio.create_root_recording!(other, actor: stranger)
     other_page = RecordingStudio.record!(
       action: "created",
       recordable: Page.new(title: "Elsewhere #{SecureRandom.hex(4)}"),
       root_recording: other_root,
       parent_recording: other_root,
-      actor: @user
+      actor: stranger
     ).recording
 
     post "/lists/#{list.id}/items", params: { recording_id: other_page.id, return_to: "/docs/methods" }
 
     assert_redirected_to "/docs/methods"
     follow_redirect!
-    assert_includes response.body, "That lives somewhere else."
+    assert_includes response.body, "Pick something to add."
 
     post "/lists/#{list.id}/items", params: { recording_id: @page.id, return_to: "https://evil.test/phish" }
 
@@ -1133,8 +1138,8 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "member actions deny another root's list id" do
-    other_list, other_page = list_in_another_root
-    RecordingStudio::Lists.add(other_list, other_page, actor: @user)
+    other_list, other_page, owner = list_in_another_root
+    RecordingStudio::Lists.add(other_list, other_page, actor: owner)
     other_id = other_list.id
     original_name = other_list.name
 
@@ -1189,8 +1194,8 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "member actions deny a current-root list the actor cannot access" do
-    other_list, other_page = list_in_another_root
-    RecordingStudio::Lists.add(other_list, other_page, actor: @user)
+    other_list, other_page, owner = list_in_another_root
+    RecordingStudio::Lists.add(other_list, other_page, actor: owner)
     select_root(other_list.root_recording)
     other_id = other_list.id
     original_name = other_list.name
@@ -1313,6 +1318,294 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     refute RecordingStudio::Recording.exists?(list.id)
   end
 
+  test "add keeps a readable recording from another workspace on the current list" do
+    list = create_list("Reading")
+    other_list, other_page, owner = list_in_another_root
+    grant_access!(actor: @user, recording: other_list.root_recording, role: :view, manager: owner)
+
+    post "/lists/#{list.id}/items", params: { recording_id: other_page.id, return_to: "/" }
+
+    assert_redirected_to "/"
+    follow_redirect!
+    assert_includes response.body, "Added."
+    assert_includes RecordingStudio::Lists.items(list, actor: @user).map(&:id), other_page.id
+  end
+
+  test "list show hides items the viewer cannot read" do
+    list = create_list("Mixed")
+    _other_list, other_page, owner = list_in_another_root
+    RecordingStudio::Lists.add(list, @page, actor: @user)
+    RecordingStudio::Lists.add(list, other_page, actor: owner)
+
+    get "/lists/#{list.id}"
+
+    assert_response :success
+    assert_includes response.body, @page.name
+    refute_includes response.body, other_page.name
+  end
+
+  test "add to list menu loads current workspace lists for a readable foreign recording" do
+    list = create_list("Home Shelf")
+    _other_list, other_page, owner = list_in_another_root
+    grant_access!(actor: @user, recording: other_page.root_recording, role: :view, manager: owner)
+
+    get "/lists/add_to_list_menu",
+        params: { recording_id: other_page.id, sequence: 1, parent_id: @root.id, return_to: "/" },
+        headers: { "Turbo-Frame" => "add-to-list-menu-frame-1-#{other_page.id}" }
+
+    assert_response :success
+    assert_includes response.body, "Home Shelf"
+    assert_select "form[action=?]", "/lists/#{list.id}/items"
+  end
+
+  test "add to list menu rejects an unreadable recording" do
+    _other_list, other_page = list_in_another_root
+
+    get "/lists/add_to_list_menu",
+        params: { recording_id: other_page.id, sequence: 1, parent_id: @root.id, return_to: "/" },
+        headers: { "Turbo-Frame" => "add-to-list-menu-frame-1-#{other_page.id}" }
+
+    assert_response :not_found
+  end
+
+  test "signed in add to list modal matches missing and unreadable recording ids" do
+    _other_list, other_page = list_in_another_root
+    missing_id = "missing-#{SecureRandom.hex(8)}"
+
+    get "/lists/add_to_list_modal",
+        params: { recording_id: missing_id, sequence: 1, sign_in_url: "/users/sign_in" },
+        headers: { "Turbo-Frame" => "add-to-list-modal-frame-1-#{missing_id}" }
+
+    assert_response :not_found
+    missing_body = response.body
+
+    get_add_to_list_modal(other_page, sequence: 1, sign_in_url: "/users/sign_in")
+
+    assert_response :not_found
+    assert_equal missing_body, response.body
+    refute_includes response.body, "You can't add that."
+  end
+
+  test "create list matches missing and unreadable recording ids" do
+    _other_list, other_page = list_in_another_root
+    missing_id = "missing-#{SecureRandom.hex(8)}"
+    missing_message = RecordingStudio::Lists::MissingTarget.new.message
+
+    post "/lists", params: {
+      list: { name: "Probe Missing Html" },
+      idempotency_key: "create-missing-html-#{SecureRandom.hex(4)}",
+      recording_id: missing_id,
+      return_to: "/"
+    }
+
+    assert_redirected_to "/"
+    assert_equal missing_message, flash[:alert]
+    refute_includes flash[:alert].to_s, "You can't add that."
+    missing_html_status = response.status
+    missing_html_alert = flash[:alert]
+
+    post "/lists", params: {
+      list: { name: "Probe Unreadable Html" },
+      idempotency_key: "create-unreadable-html-#{SecureRandom.hex(4)}",
+      recording_id: other_page.id,
+      return_to: "/"
+    }
+
+    assert_equal missing_html_status, response.status
+    assert_redirected_to "/"
+    assert_equal missing_html_alert, flash[:alert]
+    follow_redirect!
+    assert_includes response.body, missing_message
+    refute_includes response.body, "You can't add that."
+
+    post "/lists",
+         params: {
+           list: { name: "Probe Missing Json" },
+           idempotency_key: "create-missing-json-#{SecureRandom.hex(4)}",
+           recording_id: missing_id
+         },
+         headers: { "X-Lists-Menu" => "1" }
+
+    assert_response :unprocessable_entity
+    missing_json = JSON.parse(response.body)
+    assert_equal missing_message, missing_json["error"]
+    refute_includes response.body, "You can't add that."
+    missing_json_status = response.status
+
+    post "/lists",
+         params: {
+           list: { name: "Probe Unreadable Json" },
+           idempotency_key: "create-unreadable-json-#{SecureRandom.hex(4)}",
+           recording_id: other_page.id
+         },
+         headers: { "X-Lists-Menu" => "1" }
+
+    assert_equal missing_json_status, response.status
+    assert_response :unprocessable_entity
+    unreadable_json = JSON.parse(response.body)
+    assert_equal missing_json, unreadable_json
+    refute_includes response.body, "You can't add that."
+  end
+
+  test "signed in add item matches missing and unreadable recording ids" do
+    list = create_list("Probe Shelf")
+    _other_list, other_page = list_in_another_root
+    missing_id = "missing-#{SecureRandom.hex(8)}"
+
+    post "/lists/#{list.id}/items", params: { recording_id: missing_id, return_to: "/" }
+
+    assert_redirected_to "/"
+    follow_redirect!
+    assert_includes response.body, "Pick something to add."
+    refute_includes response.body, "You can't add that."
+    missing_alert = flash[:alert]
+
+    post "/lists/#{list.id}/items", params: { recording_id: other_page.id, return_to: "/" }
+
+    assert_redirected_to "/"
+    assert_equal missing_alert, flash[:alert]
+    follow_redirect!
+    assert_includes response.body, "Pick something to add."
+    refute_includes response.body, "You can't add that."
+    refute_includes RecordingStudio::Lists.items(list).map(&:id), other_page.id
+  end
+
+  test "modal heart html is identical for anonymous and signed-in viewers" do
+    get "/"
+    view = @controller.view_context
+    Current.actor = @user
+    signed_in = view.recording_studio_add_to_list(
+      @page,
+      presentation: :modal,
+      sign_in_url: "/users/sign_in",
+      icon: "heart",
+      icon_only: true,
+      round: true
+    )
+    view.instance_variable_set(:@recording_studio_add_to_list_sequence, 0)
+    Current.actor = nil
+    anonymous = view.recording_studio_add_to_list(
+      @page,
+      presentation: :modal,
+      sign_in_url: "/users/sign_in",
+      icon: "heart",
+      icon_only: true,
+      round: true
+    )
+
+    assert_equal signed_in, anonymous
+    refute_match(/<turbo-frame[^>]*\ssrc=/, signed_in)
+    assert_includes signed_in, "add-to-list-modal-1-#{@page.id}"
+    assert_includes signed_in, "add-to-list-modal-frame-1-#{@page.id}"
+    assert_includes signed_in, "fp-skeleton"
+    assert_includes signed_in, "data-modal-id"
+    refute_includes signed_in, "Sign in"
+  end
+
+  test "two modal hearts use unique modal and frame ids" do
+    get "/"
+    view = @controller.view_context
+    first = view.recording_studio_add_to_list(@page, presentation: :modal, sign_in_url: "/users/sign_in")
+    second = view.recording_studio_add_to_list(@page, presentation: :modal, sign_in_url: "/users/sign_in")
+
+    refute_equal first, second
+    assert_includes first, "add-to-list-modal-1-#{@page.id}"
+    assert_includes second, "add-to-list-modal-2-#{@page.id}"
+  end
+
+  test "modal signed in lists the current workspace and signed out offers sign in" do
+    list = create_list("Heart Shelf")
+    other_list, other_page, owner = list_in_another_root
+    grant_access!(actor: @user, recording: other_page.root_recording, role: :view, manager: owner)
+
+    get_add_to_list_modal(other_page, sequence: 1, sign_in_url: "/users/sign_in")
+
+    assert_response :success
+    assert_select "turbo-frame#add-to-list-modal-frame-1-#{other_page.id}"
+    assert_includes response.body, "Heart Shelf"
+    refute_includes response.body, other_list.name
+    assert_select "form[action=?]", "/lists/#{list.id}/items"
+    assert_select "a[href='/users/sign_in']", count: 0
+
+    sign_out @user
+    Current.actor = nil
+    get_add_to_list_modal(@page, sequence: 1, sign_in_url: "/users/sign_in")
+
+    assert_response :success
+    assert_includes response.body, "Sign in to save this."
+    assert_select "a[href='/users/sign_in'][target=_blank][rel='noopener noreferrer']", text: "Sign in"
+    refute_includes response.body, "Heart Shelf"
+    assert_select "a", text: "List", count: 0
+  end
+
+  test "modal signed out without a sign in url has no broken button" do
+    sign_out @user
+    Current.actor = nil
+    get_add_to_list_modal(@page, sequence: 1, sign_in_url: "javascript:alert(1)")
+
+    assert_response :success
+    assert_includes response.body, "Sign in from your workspace, then try again."
+    assert_select "a", text: "Sign in", count: 0
+    assert_select "a", text: "List", count: 0
+  end
+
+  test "modal signed out keeps a same-host sign in url and drops an external host" do
+    sign_out @user
+    Current.actor = nil
+    host = "www.example.com"
+
+    get_add_to_list_modal(@page, sequence: 1, sign_in_url: "/sign-in", host: host)
+
+    assert_response :success
+    assert_select "a[href='/sign-in'][target=_blank][rel='noopener noreferrer']", text: "Sign in"
+
+    get_add_to_list_modal(@page, sequence: 1, sign_in_url: "https://#{host}/sign-in", host: host)
+
+    assert_response :success
+    assert_select "a[href=?][target=_blank][rel='noopener noreferrer']", "https://#{host}/sign-in", text: "Sign in"
+
+    get_add_to_list_modal(@page, sequence: 1, sign_in_url: "https://evil.example/phish", host: host)
+
+    assert_response :success
+    assert_includes response.body, "Sign in from your workspace, then try again."
+    assert_select "a", text: "Sign in", count: 0
+  end
+
+  test "modal signed out does not probe recording ids" do
+    sign_out @user
+    Current.actor = nil
+    missing_id = "missing-#{SecureRandom.hex(8)}"
+
+    get "/lists/add_to_list_modal",
+        params: { recording_id: missing_id, sequence: 1, sign_in_url: "/sign-in" },
+        headers: { "Turbo-Frame" => "add-to-list-modal-frame-1-#{missing_id}" }
+
+    assert_response :success
+    assert_includes response.body, "Sign in to save this."
+    assert_select "turbo-frame#add-to-list-modal-frame-1-#{missing_id}"
+    assert_select "a", text: "List", count: 0
+
+    get_add_to_list_modal(@page, sequence: 1, sign_in_url: "/sign-in")
+
+    assert_response :success
+    assert_includes response.body, "Sign in to save this."
+    assert_select "turbo-frame#add-to-list-modal-frame-1-#{@page.id}"
+    assert_select "a", text: "List", count: 0
+  end
+
+  test "modal signed in without workspace edit does not offer a new list" do
+    viewer = create_user("modal-viewer")
+    grant_access!(actor: viewer, recording: @root, role: :view, manager: @user)
+    sign_in viewer
+    select_root(@root)
+
+    get_add_to_list_modal(@page, sequence: 1, sign_in_url: "/users/sign_in")
+
+    assert_response :success
+    assert_includes response.body, "Open a workspace you can edit, then try again."
+    assert_select "a", text: "List", count: 0
+  end
+
   test "add to list menu only names lists the actor can edit" do
     visible = create_list("Visible Shelf")
     hidden = create_list("Hidden Shelf")
@@ -1424,22 +1717,37 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
         headers: { "Turbo-Frame" => frame }
   end
 
+  def get_add_to_list_modal(recording, sequence:, return_to: "/", sign_in_url: nil, host: nil)
+    frame = "add-to-list-modal-frame-#{sequence}-#{recording.id}"
+    params = {
+      recording_id: recording.id,
+      sequence: sequence,
+      return_to: return_to
+    }
+    params[:sign_in_url] = sign_in_url if sign_in_url
+    headers = { "Turbo-Frame" => frame }
+    headers["Host"] = host if host
+    get "/lists/add_to_list_modal", params: params, headers: headers
+  end
+
   def list_in_another_root
+    owner = create_user("foreign-owner")
     other = Workspace.create!(name: "Other Lists #{SecureRandom.hex(4)}")
-    other_root = RecordingStudio.create_root_recording!(other, actor: @user)
+    other_root = RecordingStudio.create_root_recording!(other, actor: owner)
+    grant_owner_access!(actor: owner, recording: other_root)
     other_page = RecordingStudio.record!(
       action: "created",
       recordable: Page.new(title: "Foreign #{SecureRandom.hex(4)}"),
       root_recording: other_root,
       parent_recording: other_root,
-      actor: @user
+      actor: owner
     ).recording
     other_list = RecordingStudio::Lists.create(
       parent: other_root,
       name: "Foreign Shelf #{SecureRandom.hex(4)}",
-      actor: @user
+      actor: owner
     )
-    [other_list, other_page]
+    [other_list, other_page, owner]
   end
 
   def with_appended_routes(definition)

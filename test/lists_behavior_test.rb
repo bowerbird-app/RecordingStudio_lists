@@ -235,7 +235,12 @@ class ListsBehaviorTest < ActiveSupport::TestCase
       password: "ListsTestPassword!2026",
       password_confirmation: "ListsTestPassword!2026"
     )
-    result = RecordingStudioAccessible.bootstrap_owner_access!(recording: root, actor: editor)
+    result = RecordingStudioAccessible.grant_access(
+      recording: root,
+      actor: editor,
+      role: :edit,
+      manager_actor: user_for("lists-writer")
+    )
     raise result.error if result.failure?
 
     children = list.recording_studio_orderable_children.to_a
@@ -293,21 +298,121 @@ class ListsBehaviorTest < ActiveSupport::TestCase
     assert_equal 1, RecordingStudio::Recording.where(parent_recording_id: root.id, recordable_type: "RecordingStudio::Lists::List").count
   end
 
-  test "add rejects the list itself, a list item, a missing target, and another tree" do
+  test "add rejects the list itself, a list item, a missing target, and an unreadable target" do
     root = workspace_root
     elsewhere = workspace_root("Elsewhere")
     page = page_under(root, "Local")
     foreign = page_under(elsewhere, "Foreign")
     list = RecordingStudio::Lists.create(parent: root, name: "Picky")
+    writer = user_for("lists-writer")
+    grant_owner_access!(actor: writer, recording: root)
 
     assert_raises(RecordingStudio::Lists::SelfTarget) { RecordingStudio::Lists.add(list, list) }
     assert_raises(RecordingStudio::Lists::MissingTarget) { RecordingStudio::Lists.add(list, SecureRandom.uuid) }
-    assert_raises(RecordingStudio::Lists::DifferentRoot) { RecordingStudio::Lists.add(list, foreign) }
+    assert_raises(RecordingStudio::Lists::UnreadableTarget) do
+      RecordingStudio::Lists.add(list, foreign, actor: writer)
+    end
 
     RecordingStudio::Lists.add(list, page)
     item = list_item_for(list, page)
     assert_raises(RecordingStudio::Lists::ListItemTarget) { RecordingStudio::Lists.add(list, item) }
     assert_equal [page], RecordingStudio::Lists.items(list)
+  end
+
+  test "add without actor rejects a different workspace" do
+    root = workspace_root
+    elsewhere = workspace_root("Elsewhere")
+    page = page_under(root, "Local")
+    foreign = page_under(elsewhere, "Foreign")
+    list = RecordingStudio::Lists.create(parent: root, name: "No Actor")
+    Current.actor = nil
+
+    assert_raises(RecordingStudio::Lists::DifferentRoot) { RecordingStudio::Lists.add(list, foreign) }
+    assert_raises(RecordingStudio::ActorRequired) { RecordingStudio::Lists.add(list, page) }
+  end
+
+  test "add uses Current.actor when actor is omitted" do
+    root = workspace_root
+    elsewhere = workspace_root("Elsewhere")
+    foreign = page_under(elsewhere, "Foreign")
+    list = RecordingStudio::Lists.create(parent: root, name: "Current Actor")
+    writer = user_for("lists-writer")
+    grant_owner_access!(actor: writer, recording: root)
+    grant_owner_access!(actor: writer, recording: elsewhere)
+    Current.actor = writer
+
+    RecordingStudio::Lists.add(list, foreign)
+
+    assert_equal [foreign], RecordingStudio::Lists.items(list)
+  end
+
+  test "add keeps a readable recording from another workspace" do
+    root = workspace_root
+    elsewhere = workspace_root("Elsewhere")
+    foreign = page_under(elsewhere, "Foreign")
+    list = RecordingStudio::Lists.create(parent: root, name: "Shelf")
+    writer = user_for("lists-writer")
+    grant_owner_access!(actor: writer, recording: root)
+    grant_owner_access!(actor: writer, recording: elsewhere)
+
+    RecordingStudio::Lists.add(list, foreign, actor: writer)
+
+    assert_equal [foreign], RecordingStudio::Lists.items(list)
+  end
+
+  test "items hide recordings the viewer cannot read" do
+    root = workspace_root
+    elsewhere = workspace_root("Elsewhere")
+    local = page_under(root, "Local")
+    foreign = page_under(elsewhere, "Foreign")
+    list = RecordingStudio::Lists.create(parent: root, name: "Mixed")
+    writer = user_for("lists-writer")
+    owner = user_for("foreign-owner")
+    grant_owner_access!(actor: writer, recording: root)
+    grant_owner_access!(actor: owner, recording: elsewhere)
+    RecordingStudio::Lists.add(list, local, actor: writer)
+    RecordingStudio::Lists.add(list, foreign, actor: owner)
+
+    Current.actor = nil
+    assert_equal [local], RecordingStudio::Lists.items(list)
+    Current.actor = writer
+    assert_equal [local], RecordingStudio::Lists.items(list)
+    assert_equal [local], RecordingStudio::Lists.items(list, actor: writer)
+    assert_equal [foreign], RecordingStudio::Lists.items(list, actor: owner)
+  end
+
+  test "items without actor omit members from another workspace" do
+    root = workspace_root
+    elsewhere = workspace_root("Elsewhere")
+    local = page_under(root, "Local")
+    foreign = page_under(elsewhere, "Foreign")
+    list = RecordingStudio::Lists.create(parent: root, name: "No Actor Items")
+    writer = user_for("lists-writer")
+    owner = user_for("foreign-owner")
+    grant_owner_access!(actor: writer, recording: root)
+    grant_owner_access!(actor: owner, recording: elsewhere)
+    RecordingStudio::Lists.add(list, local, actor: writer)
+    RecordingStudio::Lists.add(list, foreign, actor: owner)
+    Current.actor = nil
+
+    assert_equal [local], RecordingStudio::Lists.items(list)
+  end
+
+  test "items uses Current.actor when actor is omitted" do
+    root = workspace_root
+    elsewhere = workspace_root("Elsewhere")
+    local = page_under(root, "Local")
+    foreign = page_under(elsewhere, "Foreign")
+    list = RecordingStudio::Lists.create(parent: root, name: "Current Actor Items")
+    writer = user_for("lists-writer")
+    owner = user_for("foreign-owner")
+    grant_owner_access!(actor: writer, recording: root)
+    grant_owner_access!(actor: owner, recording: elsewhere)
+    RecordingStudio::Lists.add(list, local, actor: writer)
+    RecordingStudio::Lists.add(list, foreign, actor: owner)
+    Current.actor = writer
+
+    assert_equal [local], RecordingStudio::Lists.items(list)
   end
 
   test "member list ids are the given lists that hold the recording" do
@@ -462,7 +567,16 @@ class ListsBehaviorTest < ActiveSupport::TestCase
     page = page_under(root, "Stay")
     other = page_under(root, "Other")
     list = RecordingStudio::Lists.create(parent: root, name: "Members")
-    RecordingStudio::Lists.add(list, page, actor: user_for("add-actor"))
+    writer = user_for("add-actor")
+    result = RecordingStudioAccessible.grant_access(
+      recording: root,
+      actor: writer,
+      role: :edit,
+      manager_actor: user_for("lists-writer")
+    )
+    raise result.error if result.failure?
+
+    RecordingStudio::Lists.add(list, page, actor: writer)
 
     error = assert_raises(RecordingStudio::Lists::NotOnList) { RecordingStudio::Lists.remove(list, other) }
     assert_equal "That isn't on this list.", error.message
@@ -532,6 +646,47 @@ class ListsBehaviorTest < ActiveSupport::TestCase
     assert_nil RecordingStudio::Lists::InternalPath.sanitize("/lists\nSet-Cookie: x")
   end
 
+  test "safe urls keep relative paths and http urls" do
+    assert_equal "/users/sign_in", RecordingStudio::Lists::SafeUrl.sanitize("/users/sign_in")
+    assert_equal "https://example.test/sign-in", RecordingStudio::Lists::SafeUrl.sanitize("https://example.test/sign-in")
+    assert_equal "http://example.test/sign-in", RecordingStudio::Lists::SafeUrl.sanitize("http://example.test/sign-in")
+    assert_nil RecordingStudio::Lists::SafeUrl.sanitize("javascript:alert(1)")
+    assert_nil RecordingStudio::Lists::SafeUrl.sanitize("data:text/html,hi")
+    assert_nil RecordingStudio::Lists::SafeUrl.sanitize("vbscript:msg")
+    assert_nil RecordingStudio::Lists::SafeUrl.sanitize("//evil.test")
+    assert_nil RecordingStudio::Lists::SafeUrl.sanitize("https://user:pass@example.test/sign-in")
+  end
+
+  test "safe urls with an allowed host keep relative paths and same-host http urls" do
+    host = "www.example.com"
+
+    assert_equal "/sign-in", RecordingStudio::Lists::SafeUrl.sanitize("/sign-in", allowed_host: host)
+    assert_equal "https://www.example.com/sign-in",
+                 RecordingStudio::Lists::SafeUrl.sanitize("https://www.example.com/sign-in", allowed_host: host)
+    assert_equal "https://WWW.EXAMPLE.COM/sign-in",
+                 RecordingStudio::Lists::SafeUrl.sanitize("https://WWW.EXAMPLE.COM/sign-in", allowed_host: host)
+    assert_nil RecordingStudio::Lists::SafeUrl.sanitize("https://evil.example/phish", allowed_host: host)
+  end
+
+  test "target_readable host hook can allow a recording Accessible would deny" do
+    root = workspace_root
+    elsewhere = workspace_root("Elsewhere")
+    foreign = page_under(elsewhere, "Published")
+    list = RecordingStudio::Lists.create(parent: root, name: "Shelf")
+    writer = user_for("lists-writer")
+    grant_owner_access!(actor: writer, recording: root)
+    previous = RecordingStudioLists.configuration.target_readable
+    RecordingStudioLists.configuration.target_readable = lambda do |recording:, **|
+      recording.id == foreign.id
+    end
+
+    RecordingStudio::Lists.add(list, foreign, actor: writer)
+
+    assert_equal [foreign], RecordingStudio::Lists.items(list, actor: writer)
+  ensure
+    RecordingStudioLists.configuration.target_readable = previous
+  end
+
   private
 
   def without_lists_capability
@@ -542,10 +697,12 @@ class ListsBehaviorTest < ActiveSupport::TestCase
   end
 
   def workspace_root(prefix = "Lists Workspace")
-    RecordingStudio.create_root_recording!(
+    root = RecordingStudio.create_root_recording!(
       Workspace.create!(name: unique_name(prefix)),
       actor: user_for("lists-writer")
     )
+    grant_owner_access!(actor: user_for("lists-writer"), recording: root) if prefix == "Lists Workspace"
+    root
   end
 
   def page_under(root, title)
@@ -575,6 +732,8 @@ class ListsBehaviorTest < ActiveSupport::TestCase
   end
 
   def grant_owner_access!(actor:, recording:)
+    return if RecordingStudioAccessible.authorized?(actor: actor, recording: recording, role: :admin)
+
     result = RecordingStudioAccessible.bootstrap_owner_access!(recording: recording, actor: actor)
     raise result.error if result.failure?
   end

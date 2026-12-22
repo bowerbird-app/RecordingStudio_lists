@@ -150,7 +150,7 @@ module RecordingStudioLists
         def self.call(context)
           Errors.wrap do
             context.access_grant.authorize!(recording: context.recording, role: :view)
-            RecordingStudio::Lists.items(context.recording)
+            RecordingStudio::Lists.items(context.recording, actor: context.actor)
           end
         end
       end

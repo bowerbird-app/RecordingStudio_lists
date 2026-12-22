@@ -48,9 +48,9 @@ module RecordingStudioLists
 
       ADD = <<~TEXT.tr("\n", " ").squeeze(" ").strip.freeze
         #{PURPOSE} Adds one record to this list. Create the list with create_list first. Pass a record
-        id you already have in this workspace. Call list_lists with recording_id first when you need
-        contains for that record. The record has to be in the same workspace. The call is
-        rejected when the record is this list, a list item, or in another workspace. Adding a record
+        id you can read. Call list_lists with recording_id first when you need
+        contains for that record. The record has to be readable. The call is
+        rejected when the record is this list, a list item, or not readable. Adding a record
         that is already on the list changes nothing and still succeeds. The list includes contains true.
       TEXT
 

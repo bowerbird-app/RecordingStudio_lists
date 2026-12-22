@@ -34,7 +34,9 @@ class AddToListHeartsTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "Press shelf"
     painted_forms = css_select("form[id^='add-to-list-']").reject { |form| form.ancestors("template").any? }
     assert_empty painted_forms
+    assert_select "[data-controller='recording-studio-lists--add-to-list']", count: 4
     assert_select "turbo-frame[loading=lazy]", count: 2
+    assert_select "turbo-frame[id^='add-to-list-modal-frame-'][src]", count: 0
 
     saved_heart = heart_for(@saved.name)
     open_heart = heart_for(@open.name)
@@ -43,7 +45,7 @@ class AddToListHeartsTest < ActionDispatch::IntegrationTest
     assert_nil saved_heart["aria-pressed"]
     assert_nil open_heart["aria-pressed"]
 
-    frame = css_select("turbo-frame[id$='-#{@saved.id}']").first
+    frame = css_select("turbo-frame[loading=lazy][id$='-#{@saved.id}']").first
     get frame["src"], headers: { "Turbo-Frame" => frame["id"] }
 
     assert_response :success
