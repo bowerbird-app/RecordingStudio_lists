@@ -225,14 +225,10 @@ module RecordingStudioLists
 
     def parent_recording
       recording = current_root_recording if respond_to?(:current_root_recording)
-      raise RecordingStudio::Lists::ParentNotAllowed, "Choose a place for this list first." if recording.blank?
-
-      recording
+      recording.presence || raise(RecordingStudio::Lists::ParentNotAllowed, CHOOSE_PLACE_MESSAGE)
     end
 
-    def list_params
-      params.fetch(:list, ActionController::Parameters.new).permit(:name, :description)
-    end
+    def list_params = params.fetch(:list, ActionController::Parameters.new).permit(:name, :description)
 
     def current_actor
       Current.actor if defined?(Current)
