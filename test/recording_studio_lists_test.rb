@@ -131,8 +131,8 @@ class RecordingStudioListsTest < Minitest::Test
       [root_gemfile, "recording_studio_moveable", "~> 6.1", "RecordingStudio_moveable", "v6.1.0"],
       [gemfile, "recording_studio_icons", "~> 0.5", "RecordingStudio_icons", "v0.5.0"],
       [root_gemfile, "recording_studio_icons", "~> 0.5", "RecordingStudio_icons", "v0.5.0"],
-      [gemfile, "flat_pack", "~> 0.3", "flatpack", "v0.3.14"],
-      [root_gemfile, "flat_pack", "~> 0.3", "flatpack", "v0.3.14"]
+      [gemfile, "flat_pack", "~> 0.5", "flatpack", "v0.5.26"],
+      [root_gemfile, "flat_pack", "~> 0.5", "flatpack", "v0.5.26"]
     ].each do |source, name, requirement, repo, tag|
       line = %(gem "#{name}", "#{requirement}", github: "bowerbird-app/#{repo}", tag: "#{tag}")
       assert_includes source, line
@@ -425,7 +425,7 @@ class RecordingStudioListsTest < Minitest::Test
     assert_includes readme, "/lists/:id"
     assert_includes readme, "/lists/:id/edit"
     assert_includes readme, "recording_studio_add_to_list"
-    assert_includes readme, "v0.3.14"
+    assert_includes readme, "v0.5.26"
     refute_includes readme, "GemTemplate"
     refute_includes readme, "addon template"
     refute_includes readme, "this is a template"

@@ -122,10 +122,10 @@ GIT
 
 GIT
   remote: https://github.com/bowerbird-app/flatpack.git
-  revision: 3b45d5af6524ead851ee73b45ce877544ff1c8c9
-  tag: v0.3.14
+  revision: 933f7dabd9bd581d15a20819dc3e9ed1add75c1f
+  tag: v0.5.26
   specs:
-    flat_pack (0.3.14)
+    flat_pack (0.5.26)
       pagy (~> 9.0)
       rails (>= 7.1, < 9)
       tailwind_merge (>= 1.5.2, < 2)
@@ -448,7 +448,7 @@ PLATFORMS
 DEPENDENCIES
   debug
   devise
-  flat_pack (~> 0.3)!
+  flat_pack (~> 0.5)!
   minitest (>= 5.26, < 6)
   puma
   recording_studio (~> 7.8)!
@@ -498,7 +498,7 @@ CHECKSUMS
   drb (2.3.0) sha256=f9565086a6f73af41499c3ccc051dc5211a8e085816eaae61802105cb42e6118
   erb (6.0.7) sha256=c5ca6dc25b0ef974a44dc8f59fe847577122483b1968a38dec305c60bf91ee92
   erubi (1.13.1) sha256=a082103b0885dbc5ecf1172fede897f9ebdb745a4b97a5e8dc63953db1ee4ad9
-  flat_pack (0.3.14)
+  flat_pack (0.5.26)
   globalid (1.5.0) sha256=2b38ddb12f0765feba4a38b71032d8917ee341aaec0931f5d362eb5b192de4a3
   i18n (1.15.2) sha256=00f9eb62412fe593b2a65a97daa75300d37abb8f7202ec748e94b6d46a9dd1b5
   io-console (0.9.5) sha256=83dd9bbf4c4680416629245b39cd4212eb5f4d9a4ea91804870c1f6b846414d5

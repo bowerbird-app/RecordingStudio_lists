@@ -25,8 +25,9 @@ function loadDropdownController(globals) {
     )
     .replace('import { onClickOutside } from "flat_pack/click_outside"\n', "")
     .replace('import { focusableElements } from "flat_pack/focus_trap"\n', "")
-    .replace('import { place, readEdgeOffset, watchViewport } from "flat_pack/positioning"\n', "")
+    .replace(/import \{[^}]+\} from "flat_pack\/positioning"\n/, "")
     .replace("export default class extends Controller", "class ButtonDropdownController extends Controller")
+    .replace(/^import .+\n/gm, "")
 
   const context = {
     module: { exports: {} },

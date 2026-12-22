@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Index rows are list names. List is a registered page action. On the full page it opens `/lists/new`. Inside a modal it pushes `/lists/new` in that modal.
 * Edit and Delete are registered page actions on the list page, on the full page and in a modal header. Delete sits under More and sends `DELETE`. A view-only actor can still open the list and does not see those controls. Delete in a modal header stays in that modal and returns to the lists index.
-* The gemspec requires `flat_pack >= 0.3.14`. Development and dummy apps pin Flatpack `v0.3.14`.
+* The gemspec requires `flat_pack >= 0.3.14`. Development and dummy apps pin Flatpack `v0.5.26`.
 
 ### Upgrade notes
 

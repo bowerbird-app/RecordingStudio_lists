@@ -16,7 +16,7 @@ gem "recording_studio_trashable", "~> 1.3", github: "bowerbird-app/RecordingStud
 # Required by trashable (not on RubyGems); same tag as the dummy host.
 gem "recording_studio_metrics", "~> 0.11", github: "bowerbird-app/RecordingStudio_metrics", tag: "v0.11.0"
 # Required by recording_studio_orderable (not on RubyGems).
-gem "flat_pack", "~> 0.3", github: "bowerbird-app/flatpack", tag: "v0.3.14"
+gem "flat_pack", "~> 0.5", github: "bowerbird-app/flatpack", tag: "v0.5.26"
 gem "minitest", ">= 5.26", "< 6"
 # Widget contract for the MCP add-to-list menu. The gemspec depends on it.
 # Lists still does not load the engine unless the host does.
