@@ -293,21 +293,54 @@ class ListsBehaviorTest < ActiveSupport::TestCase
     assert_equal 1, RecordingStudio::Recording.where(parent_recording_id: root.id, recordable_type: "RecordingStudio::Lists::List").count
   end
 
-  test "add rejects the list itself, a list item, a missing target, and another tree" do
+  test "add rejects the list itself, a list item, a missing target, and an unreadable target" do
     root = workspace_root
     elsewhere = workspace_root("Elsewhere")
     page = page_under(root, "Local")
     foreign = page_under(elsewhere, "Foreign")
     list = RecordingStudio::Lists.create(parent: root, name: "Picky")
+    writer = user_for("lists-writer")
+    grant_owner_access!(actor: writer, recording: root)
 
     assert_raises(RecordingStudio::Lists::SelfTarget) { RecordingStudio::Lists.add(list, list) }
     assert_raises(RecordingStudio::Lists::MissingTarget) { RecordingStudio::Lists.add(list, SecureRandom.uuid) }
-    assert_raises(RecordingStudio::Lists::DifferentRoot) { RecordingStudio::Lists.add(list, foreign) }
+    assert_raises(RecordingStudio::Lists::UnreadableTarget) do
+      RecordingStudio::Lists.add(list, foreign, actor: writer)
+    end
 
     RecordingStudio::Lists.add(list, page)
     item = list_item_for(list, page)
     assert_raises(RecordingStudio::Lists::ListItemTarget) { RecordingStudio::Lists.add(list, item) }
     assert_equal [page], RecordingStudio::Lists.items(list)
+  end
+
+  test "add keeps a readable recording from another workspace" do
+    root = workspace_root
+    elsewhere = workspace_root("Elsewhere")
+    foreign = page_under(elsewhere, "Foreign")
+    list = RecordingStudio::Lists.create(parent: root, name: "Shelf")
+    writer = user_for("lists-writer")
+    grant_owner_access!(actor: writer, recording: root)
+    grant_owner_access!(actor: writer, recording: elsewhere)
+
+    RecordingStudio::Lists.add(list, foreign, actor: writer)
+
+    assert_equal [foreign], RecordingStudio::Lists.items(list)
+  end
+
+  test "items hide recordings the viewer cannot read" do
+    root = workspace_root
+    elsewhere = workspace_root("Elsewhere")
+    local = page_under(root, "Local")
+    foreign = page_under(elsewhere, "Foreign")
+    list = RecordingStudio::Lists.create(parent: root, name: "Mixed")
+    RecordingStudio::Lists.add(list, local)
+    RecordingStudio::Lists.add(list, foreign)
+    writer = user_for("lists-writer")
+    grant_owner_access!(actor: writer, recording: root)
+
+    assert_equal [local, foreign], RecordingStudio::Lists.items(list)
+    assert_equal [local], RecordingStudio::Lists.items(list, actor: writer)
   end
 
   test "member list ids are the given lists that hold the recording" do
@@ -462,7 +495,9 @@ class ListsBehaviorTest < ActiveSupport::TestCase
     page = page_under(root, "Stay")
     other = page_under(root, "Other")
     list = RecordingStudio::Lists.create(parent: root, name: "Members")
-    RecordingStudio::Lists.add(list, page, actor: user_for("add-actor"))
+    writer = user_for("add-actor")
+    grant_owner_access!(actor: writer, recording: root)
+    RecordingStudio::Lists.add(list, page, actor: writer)
 
     error = assert_raises(RecordingStudio::Lists::NotOnList) { RecordingStudio::Lists.remove(list, other) }
     assert_equal "That isn't on this list.", error.message
@@ -530,6 +565,36 @@ class ListsBehaviorTest < ActiveSupport::TestCase
     assert_nil RecordingStudio::Lists::InternalPath.sanitize("/%2f/evil")
     assert_nil RecordingStudio::Lists::InternalPath.sanitize("/%2F/evil")
     assert_nil RecordingStudio::Lists::InternalPath.sanitize("/lists\nSet-Cookie: x")
+  end
+
+  test "safe urls keep relative paths and http urls" do
+    assert_equal "/users/sign_in", RecordingStudio::Lists::SafeUrl.sanitize("/users/sign_in")
+    assert_equal "https://example.test/sign-in", RecordingStudio::Lists::SafeUrl.sanitize("https://example.test/sign-in")
+    assert_equal "http://example.test/sign-in", RecordingStudio::Lists::SafeUrl.sanitize("http://example.test/sign-in")
+    assert_nil RecordingStudio::Lists::SafeUrl.sanitize("javascript:alert(1)")
+    assert_nil RecordingStudio::Lists::SafeUrl.sanitize("data:text/html,hi")
+    assert_nil RecordingStudio::Lists::SafeUrl.sanitize("vbscript:msg")
+    assert_nil RecordingStudio::Lists::SafeUrl.sanitize("//evil.test")
+    assert_nil RecordingStudio::Lists::SafeUrl.sanitize("https://user:pass@example.test/sign-in")
+  end
+
+  test "target_readable host hook can allow a recording Accessible would deny" do
+    root = workspace_root
+    elsewhere = workspace_root("Elsewhere")
+    foreign = page_under(elsewhere, "Published")
+    list = RecordingStudio::Lists.create(parent: root, name: "Shelf")
+    writer = user_for("lists-writer")
+    grant_owner_access!(actor: writer, recording: root)
+    previous = RecordingStudioLists.configuration.target_readable
+    RecordingStudioLists.configuration.target_readable = lambda do |recording:, **|
+      recording.id == foreign.id
+    end
+
+    RecordingStudio::Lists.add(list, foreign, actor: writer)
+
+    assert_equal [foreign], RecordingStudio::Lists.items(list, actor: writer)
+  ensure
+    RecordingStudioLists.configuration.target_readable = previous
   end
 
   private

@@ -108,17 +108,9 @@ module RecordingStudioLists
           id = membership_recording_id
           return if id.blank?
 
-          recording = @context.scoped_recordings.find_by(id: id)
-          return accepted_membership_recording(parent, recording) if recording
+          recording = @context.scoped_recordings.find_by(id: id) || RecordingStudio::Recording.find_by(id: id)
+          raise missing_recording if recording.nil?
 
-          outside = RecordingStudio::Recording.find_by(id: id)
-          raise missing_recording if outside.nil?
-
-          reject_membership_target!(parent, outside)
-          raise missing_recording
-        end
-
-        def accepted_membership_recording(parent, recording)
           reject_membership_target!(parent, recording)
           recording
         end
@@ -137,11 +129,12 @@ module RecordingStudioLists
         end
 
         def membership_target_error(parent, recording)
-          AccessibleLists.for(actor: @context.actor, parent:, minimum_role: :view).each do |list|
-            error = RecordingStudio::Lists::Services::Add.rejection_error(list, recording)
+          actor = @context.actor
+          AccessibleLists.for(actor:, parent:, minimum_role: :view).each do |list|
+            error = RecordingStudio::Lists::Services::Add.rejection_error(list, recording, actor:)
             return error if error
           end
-          RecordingStudio::Lists::Services::Add.rejection_error(membership_anchor(parent), recording)
+          RecordingStudio::Lists::Services::Add.rejection_error(membership_anchor(parent), recording, actor:)
         end
 
         # A root leaves root_recording_id blank. Lists under it store that root's id.

@@ -59,11 +59,11 @@ module RecordingStudioLists
         "A caller without edit access is forbidden."
 
       ADD = <<~TEXT.tr("\n", " ").squeeze(" ").strip.freeze
-        Adds one record to this list. The list must already exist. Pass a record id you already have
-        in this workspace. List lists with recording_id first when you want contains for that record.
+        Adds one record to this list. The list must already exist. Pass a record id you already have.
+        List lists with recording_id first when you want contains for that record.
         You need edit access on the list.
-        The record has to be in the same workspace. The call is rejected when the record is this list,
-        a list item, or in another workspace. Adding a record that is already on the list changes nothing
+        The record has to be readable. The call is rejected when the record is this list,
+        a list item, or not readable. Adding a record that is already on the list changes nothing
         and still succeeds. Returns the list, with #{LIST_ROW} and contains true. A caller without edit
         access is forbidden.
       TEXT
@@ -98,14 +98,14 @@ module RecordingStudioLists
         "workspace. A list cannot be the parent. The API returns not found when that id is outside this scope."
 
       LIST_ID = "The id of the list, from index or from create."
-      ADD_RECORDING_ID = "The id of the record to add. Use a record id you already have in this workspace."
+      ADD_RECORDING_ID = "The id of the record to add. Use a record id you already have and can read."
       REMOVE_RECORDING_ID = "The id of the record to remove, from List items."
       INDEX_PARENT_ID = "Optional. The id of the record that holds the lists. Leave it blank to use " \
                         "the connected workspace. A list cannot be that parent."
-      INDEX_RECORDING_ID = "Optional. The id of a record in this workspace. When set, each list includes " \
+      INDEX_RECORDING_ID = "Optional. The id of a record you can read. When set, each list includes " \
                            "contains: true when the record is on that list, false when it is not, and editable: " \
                            "true when you can change membership on that list, false when you can only view it. " \
-                           "An unknown id is not found. A list, a list item, or a record from another workspace " \
+                           "An unknown id is not found. A list, a list item, or an unreadable record " \
                            "is rejected."
       CONTAINS = "True when this list contains the recording_id record. False when it does not. Omitted when " \
                  "recording_id was not sent."

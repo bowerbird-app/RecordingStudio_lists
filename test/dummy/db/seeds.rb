@@ -49,7 +49,7 @@ seed_recent_lists = lambda do |root_recording, page_recording, notes_recording|
     end
     next existing if existing
 
-    RecordingStudio::Lists.add(list, target, actor: Current.actor)
+    RecordingStudio::Lists.add(list, target)
     child = list.child_recordings.reload.includes(:recordable).find do |candidate|
       candidate.recordable.item_recording_id == target.id
     end

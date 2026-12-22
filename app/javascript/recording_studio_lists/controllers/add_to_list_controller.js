@@ -13,7 +13,9 @@ export default class extends Controller {
     mcp: { type: Boolean, default: false },
     recordingId: { type: String, default: "" },
     menuId: { type: String, default: "" },
-    frameId: { type: String, default: "" }
+    frameId: { type: String, default: "" },
+    presentation: { type: String, default: "dropdown" },
+    modalSrc: { type: String, default: "" }
   }
 
   connect() {
@@ -320,6 +322,12 @@ export default class extends Controller {
     if (!frame) return
     if (!frame.getAttribute("src") && frame.dataset.src) frame.setAttribute("src", frame.dataset.src)
     if (typeof frame.reload === "function" && frame.hasAttribute("complete")) frame.reload()
+  }
+
+  loadModalFrame() {
+    const frame = this.menuFrame()
+    if (!frame || !this.modalSrcValue) return
+    if (!frame.getAttribute("src")) frame.setAttribute("src", this.modalSrcValue)
   }
 
   menuFrame() {

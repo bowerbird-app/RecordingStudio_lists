@@ -18,8 +18,8 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     grant_owner_access!(actor: @user, recording: @root)
     @page = record_page(@root, "Member")
     @list = RecordingStudio::Lists.create(parent: @root, name: "Reading", description: "Magazines", actor: @user)
-    @edit_token = issue_token(role: :edit)
-    @view_token = issue_token(role: :view)
+    @edit_token, @edit_client = issue_token(role: :edit)
+    @view_token, = issue_token(role: :view)
   end
 
   test "edit token can create show update list items and delete" do
@@ -140,12 +140,8 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "add enforces same-root no-self and lock through the gem" do
-    elsewhere = RecordingStudio.create_root_recording!(
-      Workspace.create!(name: "Foreign #{SecureRandom.hex(4)}"),
-      actor: @user
-    )
-    foreign = record_page(elsewhere, "Foreign")
+  test "add enforces readable no-self and lock through the gem" do
+    foreign = unreadable_foreign_page
 
     post "/recording_studio_api/api/v1/lists/#{@list.id}/actions/list_add",
          headers: json_headers(@edit_token),
@@ -159,7 +155,17 @@ class ListsApiTest < ActionDispatch::IntegrationTest
          params: { recording_id: foreign.id },
          as: :json
     assert_response :unprocessable_entity
-    assert_includes response.body, "That lives somewhere else."
+    assert_includes response.body, "You can't add that."
+
+    readable = readable_foreign_page
+    post "/recording_studio_api/api/v1/lists/#{@list.id}/actions/list_add",
+         headers: json_headers(@edit_token),
+         params: { recording_id: readable.id },
+         as: :json
+    assert_response :success
+    assert_includes RecordingStudio::Lists.items(@list).map(&:id), readable.id
+    rows = list_rows(recording_id: readable.id)
+    assert_equal true, rows.fetch(@list.id).fetch("contains")
 
     first = record_page(@root, "First")
     second = record_page(@root, "Second")
@@ -169,7 +175,10 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     ]
     statuses = threads.map(&:value)
     assert(statuses.all? { |status| status == 200 })
-    assert_equal [first.id, second.id].sort, RecordingStudio::Lists.items(@list).map(&:id).sort
+    ids = RecordingStudio::Lists.items(@list).map(&:id)
+    assert_includes ids, first.id
+    assert_includes ids, second.id
+    assert_includes ids, readable.id
   end
 
   test "create with a list parent returns 422 ParentNotAllowed" do
@@ -312,24 +321,12 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_includes response.body, "That can't go on a list."
 
-    shifted = record_page(@root, "Shifted")
-    elsewhere = RecordingStudio.create_root_recording!(
-      Workspace.create!(name: "Shifted #{SecureRandom.hex(4)}"),
-      actor: @user
-    )
-    shifted.update_columns(root_recording_id: elsewhere.id)
-    get "/recording_studio_api/api/v1/lists",
-        headers: json_headers(@edit_token),
-        params: { parent_id: @root.id, recording_id: shifted.id }
-    assert_response :unprocessable_entity
-    assert_includes response.body, "That lives somewhere else."
-
-    foreign = record_page(elsewhere, "Foreign")
+    foreign = unreadable_foreign_page
     get "/recording_studio_api/api/v1/lists",
         headers: json_headers(@edit_token),
         params: { parent_id: @root.id, recording_id: foreign.id }
     assert_response :unprocessable_entity
-    assert_includes response.body, "That lives somewhere else."
+    assert_includes response.body, "You can't add that."
 
     get "/recording_studio_api/api/v1/lists",
         headers: json_headers(@edit_token),
@@ -910,7 +907,7 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     api_client = result.value.fetch(:api_client)
     api_client.update!(owner: actor) if api_client.owner != actor
 
-    result.value.fetch(:access_token)
+    [result.value.fetch(:access_token), api_client]
   end
 
   def grant_access!(actor:, recording:, role:, manager:)
@@ -952,14 +949,37 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     raise result.error if result.failure?
   end
 
-  def record_page(root, title)
+  def record_page(root, title, actor: @user)
     RecordingStudio.record!(
       action: "created",
       recordable: Page.new(title: "#{title} #{SecureRandom.hex(4)}"),
       root_recording: root,
       parent_recording: root,
-      actor: @user
+      actor: actor
     ).recording
+  end
+
+  def stranger
+    @stranger ||= User.create!(
+      email: "lists-api-stranger-#{SecureRandom.hex(4)}@example.com",
+      password: "ListsTestPassword!2026",
+      password_confirmation: "ListsTestPassword!2026"
+    )
+  end
+
+  def unreadable_foreign_page
+    elsewhere = RecordingStudio.create_root_recording!(
+      Workspace.create!(name: "Foreign #{SecureRandom.hex(4)}"),
+      actor: stranger
+    )
+    record_page(elsewhere, "Foreign", actor: stranger)
+  end
+
+  def readable_foreign_page
+    page = unreadable_foreign_page
+    grant_owner_access!(actor: stranger, recording: page.root_recording)
+    grant_access!(actor: @edit_client, recording: page.root_recording, role: :view, manager: stranger)
+    page
   end
 
   def add_member(list_id, recording_id, token)

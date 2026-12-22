@@ -46,7 +46,11 @@ class LocalesTest < ActiveSupport::TestCase
     "new_list" => "List",
     "name" => "Name",
     "save" => "Save",
-    "loading" => "Looking for lists…"
+    "loading" => "Looking for lists…",
+    "signed_out" => "Sign in to save this.",
+    "signed_out_without_url" => "Sign in from your workspace, then try again.",
+    "sign_in" => "Sign in",
+    "no_workspace" => "Open a workspace you can edit, then try again."
   }.freeze
 
   FLASH_KEYS = {
@@ -62,6 +66,7 @@ class LocalesTest < ActiveSupport::TestCase
     "invalid_list" => "That list is missing.",
     "missing_target" => "Pick something to add.",
     "different_root" => "That lives somewhere else.",
+    "unreadable_target" => "You can't add that.",
     "self_target" => "A list can't contain itself.",
     "list_item_target" => "That can't go on a list.",
     "parent_not_allowed" => "Lists can't be created here.",
@@ -165,6 +170,7 @@ class LocalesTest < ActiveSupport::TestCase
     assert_equal "Pick something to add.", RecordingStudio::Lists::MissingTarget.new.message
     assert_equal "That isn't on this list.", RecordingStudio::Lists::NotOnList.new.message
     assert_equal "That lives somewhere else.", RecordingStudio::Lists::DifferentRoot.new.message
+    assert_equal "You can't add that.", RecordingStudio::Lists::UnreadableTarget.new.message
     assert_equal "A list can't contain itself.", RecordingStudio::Lists::SelfTarget.new.message
     assert_equal "That can't go on a list.", RecordingStudio::Lists::ListItemTarget.new.message
     assert_equal "Lists can't be created here.", RecordingStudio::Lists::ParentNotAllowed.new.message
@@ -192,6 +198,7 @@ class LocalesTest < ActiveSupport::TestCase
     I18n.with_locale(:fr) do
       assert_equal "Name can't be blank.", RecordingStudio::Lists::BlankName.new.message
       assert_equal "That lives somewhere else.", RecordingStudio::Lists::DifferentRoot.new.message
+      assert_equal "You can't add that.", RecordingStudio::Lists::UnreadableTarget.new.message
       assert_equal(
         "Choose a place for this list first.",
         RecordingStudio::Lists::ParentNotAllowed.new("Choose a place for this list first.").message

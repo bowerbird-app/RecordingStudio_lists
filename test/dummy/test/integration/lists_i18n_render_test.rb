@@ -108,16 +108,21 @@ class ListsI18nRenderTest < ActionDispatch::IntegrationTest
     assert_select "h3", text: "No lists yet."
   end
 
-  test "different root membership alert translates when message matches class default" do
+  test "unreadable target membership alert translates when message matches class default" do
     list = RecordingStudio::Lists.create(parent: @root, name: "Shelf", actor: @user)
+    stranger = User.create!(
+      email: "i18n-stranger-#{SecureRandom.hex(4)}@example.com",
+      password: "ListsTestPassword!2026",
+      password_confirmation: "ListsTestPassword!2026"
+    )
     other = Workspace.create!(name: "Z I18n #{SecureRandom.hex(4)}")
-    other_root = RecordingStudio.create_root_recording!(other, actor: @user)
+    other_root = RecordingStudio.create_root_recording!(other, actor: stranger)
     other_page = RecordingStudio.record!(
       action: "created",
       recordable: Page.new(title: "Elsewhere #{SecureRandom.hex(4)}"),
       root_recording: other_root,
       parent_recording: other_root,
-      actor: @user
+      actor: stranger
     ).recording
 
     with_restored_i18n_backend do
@@ -126,7 +131,7 @@ class ListsI18nRenderTest < ActionDispatch::IntegrationTest
         recording_studio: {
           lists: {
             errors: {
-              different_root: "HOST That lives somewhere else."
+              unreadable_target: "HOST You can't add that."
             }
           }
         }
@@ -136,12 +141,12 @@ class ListsI18nRenderTest < ActionDispatch::IntegrationTest
 
       assert_redirected_to "/"
       follow_redirect!
-      assert_includes response.body, "HOST That lives somewhere else."
+      assert_includes response.body, "HOST You can&#39;t add that."
     end
 
     assert_equal(
-      "That lives somewhere else.",
-      RecordingStudio::Lists::DifferentRoot.new.message
+      "You can't add that.",
+      RecordingStudio::Lists::UnreadableTarget.new.message
     )
   end
 

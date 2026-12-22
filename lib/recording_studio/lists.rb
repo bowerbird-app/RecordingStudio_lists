@@ -37,6 +37,12 @@ module RecordingStudio
       end
     end
 
+    class UnreadableTarget < Error
+      def initialize(message = "You can't add that.")
+        super
+      end
+    end
+
     class SelfTarget < Error
       def initialize(message = "A list can't contain itself.")
         super
@@ -79,8 +85,8 @@ module RecordingStudio
       RecordingStudioLists::RequestCache.clear!
     end
 
-    def self.items(list)
-      Services::Items.call(list:).value!
+    def self.items(list, actor: nil)
+      Services::Items.call(list:, actor:).value!
     end
 
     def self.lists(parent)
@@ -117,6 +123,7 @@ end
 
 require "recording_studio_lists/request_cache"
 require "recording_studio/lists/internal_path"
+require "recording_studio/lists/safe_url"
 require "recording_studio/lists/services"
 
 RecordingStudio.register_capability(

@@ -11,6 +11,7 @@ module RecordingStudioLists
       RecordingStudio::Lists::MissingTarget => "missing_target",
       RecordingStudio::Lists::NotOnList => "not_on_list",
       RecordingStudio::Lists::DifferentRoot => "different_root",
+      RecordingStudio::Lists::UnreadableTarget => "unreadable_target",
       RecordingStudio::Lists::SelfTarget => "self_target",
       RecordingStudio::Lists::ListItemTarget => "list_item_target",
       RecordingStudio::Lists::ParentNotAllowed => "parent_not_allowed"
@@ -156,7 +157,7 @@ module RecordingStudioLists
 
     def show
       @list = load_list!(role: :view)
-      @items = RecordingStudio::Lists.items(@list)
+      @items = RecordingStudio::Lists.items(@list, actor: current_actor)
     rescue RecordingStudio::Lists::InvalidList
       head :not_found
     end

@@ -13,8 +13,11 @@ module RecordingStudioLists
       return render_mcp_add_to_list(options) if add_to_list_mode(options[:mode]) == :mcp
 
       target = add_to_list_recording(recording)
+      return if target.nil?
+      return render_add_to_list_modal(target, options) if add_to_list_presentation(options[:presentation]) == :modal
+
       place = add_to_list_parent(options[:parent])
-      return if target.nil? || place.nil?
+      return if place.nil?
 
       render_add_to_list(target, place, options)
     rescue RecordingStudio::Lists::Error
@@ -89,11 +92,9 @@ module RecordingStudioLists
       options
     end
 
-    def add_to_list_mode(value)
-      mode_name = value.to_s.to_sym
-      return mode_name if %i[web mcp].include?(mode_name)
-
-      raise ArgumentError, "mode must be :web or :mcp"
+    def render_add_to_list_modal(target, options)
+      locals = AddToListModalLocals.build(self, target, options, next_add_to_list_sequence)
+      render("recording_studio_lists/add_to_list_modal", **locals)
     end
 
     def render_mcp_add_to_list(options)
@@ -112,11 +113,13 @@ module RecordingStudioLists
       return_to: nil,
       icon_variant: nil,
       mode: :web,
-      rows: nil
+      rows: nil,
+      presentation: :dropdown,
+      sign_in_url: nil
     )
       {
         text:, icon:, icon_variant:, style:, size:, show_chevron:, icon_only:, round:,
-        placement:, parent:, return_to:, mode:, rows:
+        placement:, parent:, return_to:, mode:, rows:, presentation:, sign_in_url:
       }
     end
 

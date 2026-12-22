@@ -1,0 +1,3 @@
+<%= turbo_frame_tag @modal.fetch(:frame_id) do %>
+  <%= render "recording_studio_lists/add_to_list_modal_body", **@modal.except(:frame_id) %>
+<% end %>

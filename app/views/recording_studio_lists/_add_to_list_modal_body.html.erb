@@ -1,0 +1,42 @@
+<% menu_id = "add-to-list-modal-menu-#{sequence}" %>
+<% case state %>
+<% when :signed_out %>
+  <%= render FlatPack::Stack::Component.new(gap: :md) do %>
+    <%= render FlatPack::Text::Component.new(
+          text: RecordingStudio.t("recording_studio.lists.add_to_list.signed_out"),
+          size: :sm
+        ) %>
+    <% if sign_in_url.present? %>
+      <%= render FlatPack::Button::Component.new(
+            text: RecordingStudio.t("recording_studio.lists.add_to_list.sign_in"),
+            href: sign_in_url,
+            style: :primary,
+            target: "_blank"
+          ) %>
+    <% else %>
+      <%= render FlatPack::Text::Component.new(
+            text: RecordingStudio.t("recording_studio.lists.add_to_list.signed_out_without_url"),
+            size: :sm,
+            style: :muted
+          ) %>
+    <% end %>
+  <% end %>
+<% when :no_workspace %>
+  <%= render FlatPack::Text::Component.new(
+        text: RecordingStudio.t("recording_studio.lists.add_to_list.no_workspace"),
+        size: :sm
+      ) %>
+<% when :unreadable %>
+  <%= render FlatPack::Text::Component.new(
+        text: RecordingStudio.t("recording_studio.lists.errors.unreadable_target"),
+        size: :sm
+      ) %>
+<% else %>
+  <div id="<%= menu_id %>">
+    <%= render "recording_studio_lists/add_to_list_menu",
+          rows: rows,
+          new_list_href: new_list_href,
+          recording_id: recording_id,
+          return_to: return_to %>
+  </div>
+<% end %>

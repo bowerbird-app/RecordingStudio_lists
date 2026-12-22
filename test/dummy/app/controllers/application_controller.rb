@@ -9,7 +9,7 @@ class ApplicationController < ActionController::Base
 
   layout :application_layout
 
-  before_action :authenticate_user!
+  before_action :authenticate_user!, unless: :add_to_list_modal_request?
   before_action :set_current_actor
 
   private
@@ -20,5 +20,9 @@ class ApplicationController < ActionController::Base
 
   def set_current_actor
     Current.actor = current_user
+  end
+
+  def add_to_list_modal_request?
+    is_a?(RecordingStudioLists::ListsController) && action_name == "add_to_list_modal"
   end
 end

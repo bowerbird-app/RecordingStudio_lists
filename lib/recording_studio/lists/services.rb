@@ -142,17 +142,19 @@ module RecordingStudio
           target = require_target(@target)
           return target if target.is_a?(RESULT)
 
-          error = self.class.rejection_error(list, target)
+          error = self.class.rejection_error(list, target, actor: @actor)
           return halt(error) if error
 
           append_membership(list, target)
           success(target)
         end
 
-        def self.rejection_error(list, target)
+        def self.rejection_error(list, target, actor: nil)
           return SelfTarget.new if target.id == list.id
           return ListItemTarget.new if target.recordable_type == ITEM_TYPE
-          return DifferentRoot.new if target.root_recording_id != list.root_recording_id
+          return UnreadableTarget.new unless RecordingStudioLists::TargetReadable.allowed?(
+            recording: target, actor: actor
+          )
 
           nil
         end
@@ -237,9 +239,10 @@ module RecordingStudio
       class Items < RecordingStudio::Services::BaseService
         include Resolve
 
-        def initialize(list:)
+        def initialize(list:, actor: nil)
           super()
           @list = list
+          @actor = actor
         end
 
         def perform
@@ -247,8 +250,19 @@ module RecordingStudio
           return list if list.is_a?(RESULT)
 
           targets = list_item_recordings(list).map { |child| child.recordable.item_recording }
+          targets = readable_targets(targets)
           ActiveRecord::Associations::Preloader.new(records: targets.compact, associations: :recordable).call
           success(targets)
+        end
+
+        private
+
+        def readable_targets(targets)
+          return targets if @actor.blank?
+
+          targets.select do |recording|
+            RecordingStudioLists::TargetReadable.allowed?(recording: recording, actor: @actor)
+          end
         end
       end
 

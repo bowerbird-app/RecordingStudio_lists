@@ -90,6 +90,20 @@ class ConfigurationTest < Minitest::Test
     assert_equal callable, @configuration.layout
   end
 
+  def test_target_readable_defaults_to_accessible_view_and_rejects_a_non_callable
+    callable = @configuration.target_readable
+
+    assert_respond_to callable, :call
+    assert_equal false, callable.call(recording: nil, actor: Object.new)
+    assert_equal true, callable.call(recording: Object.new, actor: nil)
+
+    replacement = ->(recording:, actor:, **) { recording.present? && actor.present? }
+    @configuration.target_readable = replacement
+    assert_equal replacement, @configuration.target_readable
+    assert_raises(ArgumentError) { @configuration.target_readable = "view" }
+    assert_equal replacement, @configuration.target_readable
+  end
+
   def test_lists_controllers_do_not_hardcode_a_recording_studio_layout
     assert_empty RecordingStudio::Layout.hardcoded_layout_paths(RecordingStudioLists::Engine.root)
   end

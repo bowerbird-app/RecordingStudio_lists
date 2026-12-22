@@ -15,6 +15,14 @@
             icon_only: true,
             round: true
           ) %>
+      <%= recording_studio_add_to_list(
+            recording,
+            presentation: :modal,
+            sign_in_url: new_user_session_path,
+            icon: "heart",
+            icon_only: true,
+            round: true
+          ) %>
     </div>
   <% end %>
 </div>
