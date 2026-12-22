@@ -150,12 +150,25 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_includes response.body, "A list can't contain itself."
 
+    missing_id = SecureRandom.uuid
+    post "/recording_studio_api/api/v1/lists/#{@list.id}/actions/list_add",
+         headers: json_headers(@edit_token),
+         params: { recording_id: missing_id },
+         as: :json
+    assert_response :unprocessable_entity
+    missing_status = response.status
+    missing_body = response.body
+    assert_includes missing_body, RecordingStudio::Lists::MissingTarget.new.message
+    refute_includes missing_body, "You can't add that."
+
     post "/recording_studio_api/api/v1/lists/#{@list.id}/actions/list_add",
          headers: json_headers(@edit_token),
          params: { recording_id: foreign.id },
          as: :json
-    assert_response :unprocessable_entity
-    assert_includes response.body, "You can't add that."
+    assert_equal missing_status, response.status
+    assert_equal missing_body, response.body
+    assert_includes response.body, RecordingStudio::Lists::MissingTarget.new.message
+    refute_includes response.body, "You can't add that."
 
     readable = readable_foreign_page
     post "/recording_studio_api/api/v1/lists/#{@list.id}/actions/list_add",
@@ -321,18 +334,24 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_includes response.body, "That can't go on a list."
 
+    missing_id = SecureRandom.uuid
+    get "/recording_studio_api/api/v1/lists",
+        headers: json_headers(@edit_token),
+        params: { parent_id: @root.id, recording_id: missing_id }
+    assert_response :not_found
+    missing_status = response.status
+    missing_body = response.body
+    assert_includes missing_body, "Resource was not found"
+    refute_includes missing_body, "You can't add that."
+
     foreign = unreadable_foreign_page
     get "/recording_studio_api/api/v1/lists",
         headers: json_headers(@edit_token),
         params: { parent_id: @root.id, recording_id: foreign.id }
-    assert_response :unprocessable_entity
-    assert_includes response.body, "You can't add that."
-
-    get "/recording_studio_api/api/v1/lists",
-        headers: json_headers(@edit_token),
-        params: { parent_id: @root.id, recording_id: SecureRandom.uuid }
-    assert_response :not_found
+    assert_equal missing_status, response.status
+    assert_equal missing_body, response.body
     assert_includes response.body, "Resource was not found"
+    refute_includes response.body, "You can't add that."
   end
 
   test "index contains is a boolean for a view-only list" do

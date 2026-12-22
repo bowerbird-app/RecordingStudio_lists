@@ -125,6 +125,7 @@ module RecordingStudioLists
 
         def reject_membership_target!(parent, recording)
           error = membership_target_error(parent, recording)
+          raise missing_recording if error.is_a?(RecordingStudio::Lists::UnreadableTarget)
           raise error if error
         end
 

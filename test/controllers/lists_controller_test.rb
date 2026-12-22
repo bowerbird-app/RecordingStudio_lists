@@ -1336,6 +1336,67 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "You can't add that."
   end
 
+  test "create list matches missing and unreadable recording ids" do
+    _other_list, other_page = list_in_another_root
+    missing_id = "missing-#{SecureRandom.hex(8)}"
+    missing_message = RecordingStudio::Lists::MissingTarget.new.message
+
+    post "/lists", params: {
+      list: { name: "Probe Missing Html" },
+      idempotency_key: "create-missing-html-#{SecureRandom.hex(4)}",
+      recording_id: missing_id,
+      return_to: "/"
+    }
+
+    assert_redirected_to "/"
+    assert_equal missing_message, flash[:alert]
+    refute_includes flash[:alert].to_s, "You can't add that."
+    missing_html_status = response.status
+    missing_html_alert = flash[:alert]
+
+    post "/lists", params: {
+      list: { name: "Probe Unreadable Html" },
+      idempotency_key: "create-unreadable-html-#{SecureRandom.hex(4)}",
+      recording_id: other_page.id,
+      return_to: "/"
+    }
+
+    assert_equal missing_html_status, response.status
+    assert_redirected_to "/"
+    assert_equal missing_html_alert, flash[:alert]
+    follow_redirect!
+    assert_includes response.body, missing_message
+    refute_includes response.body, "You can't add that."
+
+    post "/lists",
+         params: {
+           list: { name: "Probe Missing Json" },
+           idempotency_key: "create-missing-json-#{SecureRandom.hex(4)}",
+           recording_id: missing_id
+         },
+         headers: { "X-Lists-Menu" => "1" }
+
+    assert_response :unprocessable_entity
+    missing_json = JSON.parse(response.body)
+    assert_equal missing_message, missing_json["error"]
+    refute_includes response.body, "You can't add that."
+    missing_json_status = response.status
+
+    post "/lists",
+         params: {
+           list: { name: "Probe Unreadable Json" },
+           idempotency_key: "create-unreadable-json-#{SecureRandom.hex(4)}",
+           recording_id: other_page.id
+         },
+         headers: { "X-Lists-Menu" => "1" }
+
+    assert_equal missing_json_status, response.status
+    assert_response :unprocessable_entity
+    unreadable_json = JSON.parse(response.body)
+    assert_equal missing_json, unreadable_json
+    refute_includes response.body, "You can't add that."
+  end
+
   test "signed in add item matches missing and unreadable recording ids" do
     list = create_list("Probe Shelf")
     _other_list, other_page = list_in_another_root

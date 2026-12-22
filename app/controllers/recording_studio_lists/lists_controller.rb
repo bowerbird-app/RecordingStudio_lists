@@ -151,6 +151,8 @@ module RecordingStudioLists
       respond_created(list)
     rescue RecordingStudio::Lists::BlankName => e
       respond_blank_name(e)
+    rescue RecordingStudio::Lists::UnreadableTarget
+      respond_list_error(RecordingStudio::Lists::MissingTarget.new)
     rescue RecordingStudio::Lists::Error => e
       respond_list_error(e)
     end
@@ -232,9 +234,7 @@ module RecordingStudioLists
       params.fetch(:list, ActionController::Parameters.new).permit(:name, :description)
     end
 
-    def current_actor
-      Current.actor if defined?(Current)
-    end
+    def current_actor = (Current.actor if defined?(Current))
 
     def assign_add_context
       @recording_id = params[:recording_id].presence
