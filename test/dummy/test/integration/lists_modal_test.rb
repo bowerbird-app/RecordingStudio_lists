@@ -40,25 +40,25 @@ class ListsModalTest < ActionDispatch::IntegrationTest
       assert_select "[data-fp-screen-header-actions] a[href='/lists/new'][data-fp-nav=push]", text: "List"
       assert_select "a[href='/lists/#{@list.id}'][data-fp-nav=push]", text: "Shelf"
       assert_select "ul.flat-pack-list a[href='/lists/#{@list.id}/edit']", count: 0
-      assert_select "ul.flat-pack-list button", text: "Delete list", count: 0
+      assert_select "ul.flat-pack-list button", text: "Delete", count: 0
       assert_select "button[data-modal-id=new-list]", count: 0
     end
     assert_select "nav.flat-pack-page-nav", count: 0
   end
 
-  test "modal show puts Edit list and Delete list in the header for an editor" do
+  test "modal show puts Edit and Delete in the header for an editor" do
     get "/lists/#{@list.id}", headers: { "Turbo-Frame" => "lists-browser-screen" }
 
     assert_response :success
     assert_select "[data-fp-screen-header-actions] a[href='/lists/#{@list.id}/edit'][data-fp-nav=push]",
-                  text: "Edit list"
+                  text: "Edit"
     assert_select "[data-fp-screen-header-actions] .fp-button-dropdown__menu a[href='/lists/#{@list.id}'][data-turbo-method=delete][data-fp-nav=reset]",
-                  text: "Delete list"
+                  text: "Delete"
     assert_select "[data-fp-screen-header-actions] .fp-button-group-menu__panel a.fp-menu-row[href='/lists/#{@list.id}'][data-turbo-method=delete][data-fp-nav=reset]",
-                  text: "Delete list"
+                  text: "Delete"
   end
 
-  test "modal show hides Edit list and Delete list for a view-only actor" do
+  test "modal show hides Edit and Delete for a view-only actor" do
     viewer = User.create!(
       email: "lists-viewer-#{SecureRandom.hex(4)}@example.com",
       password: "Password123!",
@@ -79,9 +79,9 @@ class ListsModalTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "[data-fp-screen][data-title='Shelf']"
-    assert_select "a", text: "Edit list", count: 0
-    assert_select "a", text: "Delete list", count: 0
-    assert_select "button", text: "Delete list", count: 0
+    assert_select "a", text: "Edit", count: 0
+    assert_select "a", text: "Delete", count: 0
+    assert_select "button", text: "Delete", count: 0
     assert_select "[data-fp-screen-header-actions]", count: 0
   end
 
@@ -93,16 +93,16 @@ class ListsModalTest < ActionDispatch::IntegrationTest
     assert_select ".fp-button-group-menu__row a[href='/lists/new']", text: "List"
     assert_select "#new-list[data-controller*='flat-pack--navigable']"
     assert_select "ul.flat-pack-list a", text: "Shelf"
-    assert_select "ul.flat-pack-list a", text: "Edit list", count: 0
+    assert_select "ul.flat-pack-list a", text: "Edit", count: 0
     assert_select "button[aria-label='Actions']", count: 0
 
     get "/lists/#{@list.id}"
 
     assert_response :success
     assert_select "nav.flat-pack-page-nav a[href='/lists/#{@list.id}/edit']", count: 0
-    assert_select ".fp-button-group-menu__row a[href='/lists/#{@list.id}/edit']", text: "Edit list"
+    assert_select ".fp-button-group-menu__row a[href='/lists/#{@list.id}/edit']", text: "Edit"
     assert_select ".fp-button-dropdown__menu a[href='/lists/#{@list.id}'][data-turbo-method=delete]",
-                  text: "Delete list"
+                  text: "Delete"
   end
 
   test "deleting a list from the more menu sends delete and removes the list" do
@@ -110,9 +110,9 @@ class ListsModalTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     delete_link = css_select(".fp-button-dropdown__menu a[href='/lists/#{@list.id}']").find do |link|
-      link.text.include?("Delete list")
+      link.text.include?("Delete")
     end
-    assert delete_link, "expected Delete list in the More menu"
+    assert delete_link, "expected Delete in the More menu"
     assert_equal "delete", delete_link["data-turbo-method"]
 
     delete delete_link["href"]

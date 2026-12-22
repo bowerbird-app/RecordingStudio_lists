@@ -197,10 +197,10 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
       assert_includes css_select("turbo-frame##{frame}").first.to_html, "0 items"
       assert_select "nav.flat-pack-page-nav", count: 0
       assert_select "[data-fp-screen-header-actions] a[href='/lists/#{list.id}/edit'][data-fp-nav=push]",
-                    text: "Edit list"
+                    text: "Edit"
       delete_selector = "[data-fp-screen-header-actions] .fp-button-dropdown__menu " \
                         "a[href='/lists/#{list.id}'][data-turbo-method=delete][data-fp-nav=reset]"
-      assert_select delete_selector, text: "Delete list"
+      assert_select delete_selector, text: "Delete"
 
       get "/lists/#{list.id}/edit", headers: { "Turbo-Frame" => frame }
 
@@ -370,9 +370,9 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     assert_modal_screen "team-lists-screen", title: "Reading"
     assert_select "[data-fp-screen-header-actions] a[href='/lists/#{list.id}/edit']", count: 0
     assert_select "[data-fp-screen-header-actions] a[href='/lists/#{list.id}'][data-turbo-method=delete]", count: 0
-    assert_select "a", text: "Edit list", count: 0
-    assert_select "a", text: "Delete list", count: 0
-    assert_select "button", text: "Delete list", count: 0
+    assert_select "a", text: "Edit", count: 0
+    assert_select "a", text: "Delete", count: 0
+    assert_select "button", text: "Delete", count: 0
 
     get "/lists/new", headers: frame
     assert_response :not_found
@@ -404,10 +404,10 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     assert_select "div[class*='md:grid-cols-2']", count: 0
     assert_select "[data-controller='flat-pack--trash-button']", count: 0
     assert_select "nav.flat-pack-page-nav a[href='/lists/#{list.id}/edit']", count: 0
-    assert_select "nav.flat-pack-page-nav a", text: "Delete list", count: 0
-    assert_select ".fp-button-group-menu__row a[href='/lists/#{list.id}/edit']", text: "Edit list"
+    assert_select "nav.flat-pack-page-nav a", text: "Delete", count: 0
+    assert_select ".fp-button-group-menu__row a[href='/lists/#{list.id}/edit']", text: "Edit"
     assert_select ".fp-button-dropdown__menu a[href='/lists/#{list.id}'][data-turbo-method=delete]",
-                  text: "Delete list"
+                  text: "Delete"
     assert_select "button", text: "Delete this list?", count: 0
     assert_select "form[data-turbo-confirm]", count: 0
     assert_includes response.body, "Lists"
@@ -420,9 +420,9 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     delete_link = css_select(".fp-button-dropdown__menu a[href='/lists/#{list.id}']").find do |link|
-      link.text.include?("Delete list")
+      link.text.include?("Delete")
     end
-    assert delete_link, "expected Delete list in the More menu"
+    assert delete_link, "expected Delete in the More menu"
     assert_equal "delete", delete_link["data-turbo-method"]
 
     delete delete_link["href"]
@@ -538,14 +538,14 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
               refute_includes items.first["class"], "!items-center"
               assert_select "button[aria-label='Actions']", count: 0
               assert_select "a[href=?]", "/lists/#{list_id}/edit", count: 0
-              assert_select "button", text: "Delete list", count: 0
+              assert_select "button", text: "Delete", count: 0
             end
           end
         end
       end
     end
-    assert_select "ul.flat-pack-list a", text: "Edit list", count: 0
-    assert_select "ul.flat-pack-list button", text: "Delete list", count: 0
+    assert_select "ul.flat-pack-list a", text: "Edit", count: 0
+    assert_select "ul.flat-pack-list button", text: "Delete", count: 0
     assert_select "nav.flat-pack-page-nav a[href='/lists/new']", count: 0
     assert_select ".fp-button-group-menu__row a[href='/lists/new']", text: "List"
     assert_select "[data-controller='flat-pack--trash-button']", count: 0
@@ -591,12 +591,12 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_select "[data-controller='flat-pack--trash-button']", count: 0
     assert_select "nav.flat-pack-page-nav a[href='#{show_path}/edit']", count: 0
-    assert_select ".fp-button-group-menu__row a[href='#{show_path}/edit']", text: "Edit list" do |links|
-      assert_heroicon(links.first, "pencil")
+    assert_select ".fp-button-group-menu__row a[href='#{show_path}/edit']", text: "Edit" do |links|
+      assert_select links.first, "svg", count: 0
     end
     delete_selector = ".fp-button-dropdown__menu a[href=?][data-turbo-method=delete]"
-    assert_select delete_selector, show_path, text: "Delete list" do |links|
-      assert_heroicon(links.first, "trash")
+    assert_select delete_selector, show_path, text: "Delete" do |links|
+      assert_select links.first, "svg", count: 0
       refute_equal "reset", links.first["data-fp-nav"]
     end
 
@@ -1229,17 +1229,17 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     get "/lists/#{list.id}"
     assert_response :success
     assert_includes response.body, "Reading"
-    assert_select "a", text: "Edit list", count: 0
-    assert_select "a", text: "Delete list", count: 0
-    assert_select "button", text: "Delete list", count: 0
+    assert_select "a", text: "Edit", count: 0
+    assert_select "a", text: "Delete", count: 0
+    assert_select "button", text: "Delete", count: 0
     assert_select "form[action='/lists/#{list.id}']", count: 0
 
     get "/lists"
 
     assert_response :success
     assert_includes response.body, "Reading"
-    assert_select "ul.flat-pack-list a", text: "Edit list", count: 0
-    assert_select "ul.flat-pack-list button", text: "Delete list", count: 0
+    assert_select "ul.flat-pack-list a", text: "Edit", count: 0
+    assert_select "ul.flat-pack-list button", text: "Delete", count: 0
 
     get "/lists/new"
     assert_response :not_found
@@ -1283,9 +1283,9 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
 
     get "/lists/#{list.id}"
     assert_response :success
-    assert_select ".fp-button-group-menu__row a[href='/lists/#{list.id}/edit']", text: "Edit list"
+    assert_select ".fp-button-group-menu__row a[href='/lists/#{list.id}/edit']", text: "Edit"
     assert_select ".fp-button-dropdown__menu a[href='/lists/#{list.id}'][data-turbo-method=delete]",
-                  text: "Delete list"
+                  text: "Delete"
 
     get "/lists/#{list.id}/edit"
     assert_response :success

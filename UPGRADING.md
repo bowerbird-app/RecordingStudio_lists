@@ -9,7 +9,7 @@ No database migration is needed.
 ### What Changed
 
 - Index rows are list names. List is a registered page action. On the full page it opens `/lists/new`. Inside a modal it pushes `/lists/new` in that modal.
-- Edit list and Delete list are registered page actions on the list page, including a modal header. Delete list sits under More. A view-only actor can still open the list and does not see those controls.
+- Edit and Delete are registered page actions on the list page, including a modal header. Delete sits under More. A view-only actor can still open the list and does not see those controls.
 - The gem requires Flatpack `>= 0.3.14`. Development and dummy apps pin Flatpack `v0.3.14`.
 
 ### Upgrade Steps

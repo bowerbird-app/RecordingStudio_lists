@@ -37,7 +37,6 @@ module RecordingStudioLists
         RecordingStudio.t("recording_studio.lists.index.edit"),
         edit_list_path(list),
         role: :secondary,
-        icon: :pencil,
         data: modal_nav_data("push")
       )
     end
@@ -47,7 +46,6 @@ module RecordingStudioLists
         RecordingStudio.t("recording_studio.lists.show.delete"),
         list_path(list),
         role: :destructive,
-        icon: :trash,
         overflow: true,
         data: delete_list_page_nav_data
       )
