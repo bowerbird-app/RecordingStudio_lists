@@ -7,7 +7,7 @@ en:
         new_button: "List"
         empty: "No lists yet."
         menu: "Actions"
-        edit: "Edit list"
+        edit: "Edit"
       new:
         title: "New list"
         back: "Lists"
@@ -25,7 +25,7 @@ en:
         empty: "Nothing here yet."
         missing: "Missing"
         remove: "Remove"
-        delete: "Delete list"
+        delete: "Delete"
         delete_confirm: "Delete this list?"
         item_count:
           one: "%{count} item"

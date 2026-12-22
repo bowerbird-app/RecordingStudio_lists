@@ -1,7 +1,8 @@
 <% body = yield %>
 <% subtitle = local_assigns[:subtitle] %>
+<% page_nav = local_assigns[:page_nav] == true %>
 <% if modal_screen? %>
-  <%= flat_pack_modal_screen(modal_id: modal_screen_id, title: title) do %>
+  <%= flat_pack_modal_screen(modal_id: modal_screen_id, title: title, page_nav: page_nav) do %>
     <%= render FlatPack::Stack::Component.new(gap: :md) do %>
       <% if flash[:notice].present? %>
         <%= render FlatPack::Alert::Component.new(description: flash[:notice], style: :success) %>

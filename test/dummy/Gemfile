@@ -48,7 +48,7 @@ gem "jbuilder"
 gem "tailwindcss-rails"
 
 # FlatPack UI component library [https://github.com/bowerbird-app/flatpack]
-gem "flat_pack", "~> 0.2", github: "bowerbird-app/flatpack", tag: "v0.2.27"
+gem "flat_pack", "~> 0.5", github: "bowerbird-app/flatpack", tag: "v0.5.26"
 gem "minitest", ">= 5.26", "< 6"
 # Same pin as the root Gemfile. The dummy does not boot this engine.
 gem "recording_studio_mcp_ui", "~> 0.15", github: "bowerbird-app/RecordingStudio_MCP_UI", tag: "v0.15.2",
