@@ -2,7 +2,7 @@
 
 This gem records upgrade notes in [MIGRATION_NOTES.md](MIGRATION_NOTES.md). Each version section lists what changed and the pin to use.
 
-## Upgrading To Unreleased
+## Upgrading To 0.25.0
 
 No database migration is needed.
 
@@ -17,7 +17,7 @@ No database migration is needed.
 
 No migration is required. Hosts need `flat_pack >= 0.3.14`. Hosts that replaced the list views keep those overrides. The list show view uses a trash button for item remove. On the full page, List opens `/lists/new`. The `new-list` dialog, `/lists/new`, and `X-Lists-Menu: 1` stay available.
 
-See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-unreleased).
+See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0250).
 
 ## Upgrading To 0.24.1
 

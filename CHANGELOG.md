@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-22
+
 ### Changed
 
 * Index rows are list names. List is a registered page action. On the full page it opens `/lists/new`. Inside a modal it pushes `/lists/new` in that modal.
@@ -20,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hosts need `flat_pack >= 0.3.14`. Modal screens use `page_nav: true` so registered actions render in the header. The default layout draws the same registered actions on the full page.
 - Hosts that replaced the list views keep those overrides. The gem views are the ones that register List, Edit, and Delete. The list show view uses a trash button for item remove.
 - On the full page, List opens `/lists/new`. The `new-list` dialog, `/lists/new` on its own, and `X-Lists-Menu: 1` stay available.
-- See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-unreleased).
+- See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0250).
 
 ## [0.24.1] - 2026-12-21
 
@@ -920,7 +922,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.24.1...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.25.0...HEAD
+[0.25.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.24.1...v0.25.0
 [0.24.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.24.0...v0.24.1
 [0.24.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.22.0...v0.23.0
