@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.24.2] - 2026-12-22
+## [0.25.1] - 2026-12-22
 
 ### Added
 
@@ -24,13 +24,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Upgrade notes
 
-- Pin `v0.24.2`. No database migration is required.
+- Pin `v0.25.1`. No database migration is required.
 - Web callers of `recording_studio_add_to_list` stay on `presentation: :dropdown` unless they pass `presentation: :modal`.
 - Hosts that save published records from another workspace should set `config.target_readable`.
 - `GET /lists/add_to_list_modal` is new. Hosts that copied `_add_to_list.html.erb` are unchanged for dropdown mode.
-- See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0242).
+- See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0251).
+
+## [0.25.0] - 2026-12-22
+
+### Changed
+
+* Index rows are list names. List is a registered page action. On the full page it opens `/lists/new`. Inside a modal it pushes `/lists/new` in that modal.
+* Edit and Delete are registered page actions on the list page, on the full page and in a modal header. Delete sits under More and sends `DELETE`. A view-only actor can still open the list and does not see those controls. Delete in a modal header stays in that modal and returns to the lists index.
+* Item remove on the list page is a trash button. The first click shows Confirm and Cancel. Confirm removes the item.
+* The gemspec requires `flat_pack >= 0.3.14`. Development and dummy apps pin Flatpack `v0.5.26`.
+
+### Upgrade notes
+
+- No database migration is required.
+- Hosts need `flat_pack >= 0.3.14`. Modal screens use `page_nav: true` so registered actions render in the header. The default layout draws the same registered actions on the full page.
+- Hosts that replaced the list views keep those overrides. The gem views are the ones that register List, Edit, and Delete. The list show view uses a trash button for item remove.
+- On the full page, List opens `/lists/new`. The `new-list` dialog, `/lists/new` on its own, and `X-Lists-Menu: 1` stay available.
+- See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0250).
 
 ## [0.24.1] - 2026-12-21
+
 
 ### Changed
 
@@ -927,8 +945,9 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.24.2...HEAD
-[0.24.2]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.24.1...v0.24.2
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.25.1...HEAD
+[0.25.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.25.0...v0.25.1
+[0.25.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.24.1...v0.25.0
 [0.24.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.24.0...v0.24.1
 [0.24.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.22.0...v0.23.0

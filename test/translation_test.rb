@@ -11,7 +11,7 @@ class TranslationTest < ActiveSupport::TestCase
   GEM_KEYS = {
     "recording_studio.lists.index.title" => "Lists",
     "recording_studio.lists.index.empty" => "No lists yet.",
-    "recording_studio.lists.index.edit" => "Edit list",
+    "recording_studio.lists.index.edit" => "Edit",
     "recording_studio.lists.new.title" => "New list",
     "recording_studio.lists.edit.title" => "Edit list",
     "recording_studio.lists.edit.save" => "Save",

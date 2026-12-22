@@ -234,7 +234,9 @@ module RecordingStudioLists
       params.fetch(:list, ActionController::Parameters.new).permit(:name, :description)
     end
 
-    def current_actor = (Current.actor if defined?(Current))
+    def current_actor
+      Current.actor if defined?(Current)
+    end
 
     def assign_add_context
       @recording_id = params[:recording_id].presence

@@ -1,6 +1,6 @@
 # Migration Notes
 
-## Upgrading To 0.24.2
+## Upgrading To 0.25.1
 
 No database migration is needed.
 
@@ -16,9 +16,25 @@ No database migration is needed.
 
 ### Upgrade Steps
 
-Pin `v0.24.2`. No migration is required. Dropdown callers stay the same. For a cached or embedded heart, pass `presentation: :modal` and a sign-in URL. If guests should save published records, set `config.target_readable`.
+Pin `v0.25.1`. No migration is required. Dropdown callers stay the same. For a cached or embedded heart, pass `presentation: :modal` and a sign-in URL. If guests should save published records, set `config.target_readable`.
+
+## Upgrading To 0.25.0
+
+No database migration is needed.
+
+### What Changed
+
+- Index rows are list names. List is a registered page action. On the full page it opens `/lists/new`. Inside a modal it pushes the new-list form in that modal.
+- Edit and Delete are registered page actions on the list page. Delete sits under More. A view-only actor can open the list and does not see those controls. Delete in a modal stays in that modal and returns to the lists index.
+- Item remove on the list page is a trash button. The first click shows Confirm and Cancel. Confirm removes the item. Hosts that replaced the list show view keep that override.
+- The gem requires Flatpack `>= 0.3.14`. Development and dummy apps pin tag `v0.5.26`.
+
+### Upgrade Steps
+
+No migration is required. Hosts need Flatpack `>= 0.3.14`. Hosts that replaced the list views keep those overrides. The list show view uses a trash button for item remove. On the full page, List opens `/lists/new`. The `new-list` dialog, `/lists/new`, and `X-Lists-Menu: 1` stay available.
 
 ## Upgrading To 0.24.1
+
 
 No database migration is needed.
 

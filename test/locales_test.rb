@@ -12,7 +12,7 @@ class LocalesTest < ActiveSupport::TestCase
     "new_button" => "List",
     "empty" => "No lists yet.",
     "menu" => "Actions",
-    "edit" => "Edit list"
+    "edit" => "Edit"
   }.freeze
 
   NEW_KEYS = {
@@ -36,7 +36,7 @@ class LocalesTest < ActiveSupport::TestCase
     "empty" => "Nothing here yet.",
     "missing" => "Missing",
     "remove" => "Remove",
-    "delete" => "Delete list",
+    "delete" => "Delete",
     "delete_confirm" => "Delete this list?"
   }.freeze
 
