@@ -12,13 +12,15 @@ export default class extends Controller {
   static values = {
     mcp: { type: Boolean, default: false },
     recordingId: { type: String, default: "" },
-    menuId: { type: String, default: "" }
+    menuId: { type: String, default: "" },
+    frameId: { type: String, default: "" }
   }
 
   connect() {
     this.bindMenu()
+    this.watchDropdown()
+    this.watchFrame()
     if (this.mcpValue) {
-      this.watchDropdown()
       this.watchFormError()
       this.preloadLists()
     }
@@ -26,7 +28,6 @@ export default class extends Controller {
 
   bindMenu() {
     const found = this.menuIdValue ? document.getElementById(this.menuIdValue) : null
-    if (found === this.menu && this.menu) return
     this.menu?.removeEventListener("click", this.boundMenuClick, true)
     this.revealButton?.removeEventListener("click", this.boundReveal)
     this.createForm?.removeEventListener("submit", this.boundCreate)
@@ -58,6 +59,7 @@ export default class extends Controller {
     this.menu?.removeEventListener("click", this.boundMenuClick, true)
     this.openObserver?.disconnect()
     this.unwatchFormError()
+    this.unwatchFrame()
   }
 
   blankNameMessage() {
@@ -288,9 +290,41 @@ export default class extends Controller {
   }
 
   onMenuOpen() {
-    if (!this.mcpValue) return
     this.bindMenu()
-    this.prepareCard()
+    if (this.mcpValue) {
+      this.prepareCard()
+      return
+    }
+    this.loadMenuFrame()
+  }
+
+  watchFrame() {
+    if (!this.frameIdValue) return
+
+    this.boundFrameLoad = (event) => this.onFrameLoad(event)
+    document.addEventListener("turbo:frame-load", this.boundFrameLoad)
+  }
+
+  unwatchFrame() {
+    if (!this.boundFrameLoad) return
+    document.removeEventListener("turbo:frame-load", this.boundFrameLoad)
+  }
+
+  onFrameLoad(event) {
+    if (event.target?.id !== this.frameIdValue) return
+    this.bindMenu()
+  }
+
+  loadMenuFrame() {
+    const frame = this.menuFrame()
+    if (!frame) return
+    if (!frame.getAttribute("src") && frame.dataset.src) frame.setAttribute("src", frame.dataset.src)
+    if (typeof frame.reload === "function" && frame.hasAttribute("complete")) frame.reload()
+  }
+
+  menuFrame() {
+    if (!this.frameIdValue) return null
+    return document.getElementById(this.frameIdValue)
   }
 
   preloadLists() {

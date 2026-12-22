@@ -57,18 +57,26 @@ module RecordingStudio
 
     def self.create(parent:, name:, description: nil, idempotency_key: nil, actor: nil)
       Services::Create.call(parent:, name:, description:, idempotency_key:, actor:).value!
+    ensure
+      RecordingStudioLists::RequestCache.clear!
     end
 
     def self.update(list, name:, description: nil, actor: nil)
       Services::Update.call(list:, name:, description:, actor:).value!
+    ensure
+      RecordingStudioLists::RequestCache.clear!
     end
 
     def self.add(list, target, actor: nil)
       Services::Add.call(list:, target:, actor:).value!
+    ensure
+      RecordingStudioLists::RequestCache.clear!
     end
 
     def self.remove(list, target)
       Services::Remove.call(list:, target:).value!
+    ensure
+      RecordingStudioLists::RequestCache.clear!
     end
 
     def self.items(list)
@@ -87,16 +95,27 @@ module RecordingStudio
       Services::Membership.list_ids(lists:, recording:)
     end
 
+    def self.member_list_ids_by_recording(lists:, recordings:)
+      Services::Membership.list_ids_by_recording(lists:, recordings:)
+    end
+
+    def self.preload_memberships(lists:, recordings:)
+      Services::Membership.preload(lists:, recordings:)
+    end
+
     def self.addable(list)
       Services::Addable.call(list:).value!
     end
 
     def self.delete(list)
       Services::Delete.call(list:).value!
+    ensure
+      RecordingStudioLists::RequestCache.clear!
     end
   end
 end
 
+require "recording_studio_lists/request_cache"
 require "recording_studio/lists/internal_path"
 require "recording_studio/lists/services"
 

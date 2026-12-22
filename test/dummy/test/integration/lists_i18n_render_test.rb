@@ -39,6 +39,12 @@ class ListsI18nRenderTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "button", text: "Add to list"
+    refute_includes response.body, 'data-blank-name="Name can&#39;t be blank."'
+
+    frame = css_select("turbo-frame[id^='add-to-list-menu-frame-']").first
+    get frame["src"], headers: { "Turbo-Frame" => frame["id"] }
+
+    assert_response :success
     assert_includes response.body, 'data-blank-name="Name can&#39;t be blank."'
     assert_includes response.body, 'data-save-failed="That didn&#39;t save. Try again."'
   end

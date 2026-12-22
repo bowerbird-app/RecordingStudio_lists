@@ -599,7 +599,7 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     membership_queries = queries.count { |sql| sql.include?("recording_studio_list_items") }
-    assert_equal 1, membership_queries
+    assert_equal 0, membership_queries
     assert_select "button", text: "Add to list" do |buttons|
       assert_heroicon(buttons.first, "chevron-down")
       refute_includes buttons.first["class"], "fp-hit-target"
@@ -613,19 +613,29 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
       assert_includes button["class"], "w-[var(--button-round-size-md)]"
       assert_heroicon(button, "heart")
       assert_equal 1, css_select(button, "svg").size
+      assert_nil button["aria-pressed"]
       assert_select button, "span", count: 0
     end
     assert_includes response.body, "controllers/recording_studio_lists/add_to_list_controller"
-    assert_select "[role=separator]", count: 2
     assert_select "[data-controller='recording-studio-lists--add-to-list']"
     assert_select "[data-recording-studio-lists--add-to-list-recording-id-value=?]", @page.id
     assert_select "[data-recording-studio-lists--add-to-list-menu-id-value]"
     assert_select "[data-flat-pack--button-dropdown-target=menu][id^='add-to-list-menu-']"
-    assert_select "button[disabled]", text: "Alpha", count: 0
     assert_select "[role=dialog][aria-modal=false]"
     assert_select "button[aria-haspopup=dialog]", text: "Add to list"
     assert_select "[data-flat-pack--button-dropdown-target=menu][class*='min-w-[18rem]']"
     assert_select "[data-recording-studio-lists--add-to-list-target=menu]"
+    assert_select "turbo-frame[id^='add-to-list-menu-frame-'][loading=lazy]", count: 2
+    assert_empty first_paint_list_forms
+    refute_includes response.body, "Alpha"
+    refute_includes response.body, "Zebra"
+    assert_select "[role=separator]", count: 0
+
+    get_add_to_list_menu(@page, sequence: 1)
+
+    assert_response :success
+    assert_select "turbo-frame#add-to-list-menu-frame-1-#{@page.id}"
+    assert_select "[role=separator]", count: 1
     assert_select ".fp-button-dropdown__form[hidden][data-recording-studio-lists--add-to-list-target=create-panel]"
     assert_select "button[type=button][form=?]", "add-to-list-1-#{alpha.id}", text: "Alpha" do |buttons|
       refute_includes buttons.first["class"], "[&>svg]:order-last"
@@ -659,8 +669,7 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     assert_heroicon(new_list, "plus")
     refute_includes response.body, "flat-pack--icon"
     refute_includes response.body, "icon-name-value"
-    assert_select ".fp-button-dropdown__form[hidden][data-recording-studio-lists--add-to-list-target=create-panel]",
-                  count: 2 do
+    assert_select ".fp-button-dropdown__form[hidden][data-recording-studio-lists--add-to-list-target=create-panel]" do
       assert_select "form[data-recording-studio-lists--add-to-list-target=create]" do
         assert_select "input[name='list[name]']"
         assert_select "input[name=recording_id][value=?]", @page.id
@@ -676,7 +685,7 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "add to list popover stretches the name field and still offers save" do
-    get "/"
+    get_add_to_list_menu(@page, sequence: 1)
 
     assert_response :success
     panel = ".fp-button-dropdown__form[data-recording-studio-lists--add-to-list-target=create-panel]"
@@ -702,7 +711,8 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
       node.at_css("button.fp-hit-target")
     end
     assert heart.at_css("[role=dialog]")
-    form = heart.at_css("form[action='/lists/#{list.id}/items']")
+    get_add_to_list_menu(@page, sequence: 2)
+    form = css_select("form[action='/lists/#{list.id}/items']").first
     view = @controller.view_context
 
     I18n.backend.store_translations(
@@ -739,6 +749,93 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     assert_includes RecordingStudio::Lists.items(list).map(&:id), @page.id
   ensure
     I18n.reload!
+  end
+
+  test "rendering many hearts does not repeat accessible list queries or stamp list forms" do
+    lists = 3.times.map { |index| create_list("Shelf #{index}") }
+    pages = 6.times.map do |index|
+      RecordingStudio.record!(
+        action: "created",
+        recordable: Page.new(title: "Heart #{index} #{SecureRandom.hex(3)}"),
+        root_recording: @root,
+        parent_recording: @root,
+        actor: @user
+      ).recording
+    end
+    RecordingStudio::Lists.add(lists.first, pages.first, actor: @user)
+
+    queries = sql_during { get "/hearts" }
+
+    assert_response :success
+    heart_count = pages.size + 1
+    assert_select "[data-controller='recording-studio-lists--add-to-list']", count: heart_count
+    assert_select "turbo-frame[loading=lazy]", count: heart_count
+    assert_select "form[id^='add-to-list-'][id*='-#{lists.first.id}']", count: 0
+    lists.each { |list| refute_includes response.body, list.name }
+
+    list_child_queries = queries.count do |sql|
+      sql.include?("recording_studio_recordings") && sql.include?("RecordingStudio::Lists::List")
+    end
+    membership_queries = queries.count { |sql| sql.include?("recording_studio_list_items") }
+    access_queries = queries.count { |sql| sql.include?("recording_studio_access") }
+
+    assert_operator list_child_queries, :<=, 2
+    assert_equal 1, membership_queries
+    assert_operator access_queries, :<=, 4
+  end
+
+  test "lazy add to list menu toggles membership and the heart stays the same" do
+    list = create_list("Heart Shelf")
+
+    get "/"
+    heart = css_select("button.fp-hit-target[aria-label='Add to list']").first
+    assert_equal 1, css_select(heart, "svg").size
+    assert_nil heart["aria-pressed"]
+
+    get_add_to_list_menu(@page, sequence: 2)
+    assert_select "form#add-to-list-2-#{list.id}[action=?]", "/lists/#{list.id}/items"
+
+    post "/lists/#{list.id}/items",
+         params: { recording_id: @page.id, return_to: "/" },
+         headers: { "X-Lists-Menu" => "1", "Accept" => "text/html" }
+    assert_response :no_content
+    assert_includes RecordingStudio::Lists.items(list).map(&:id), @page.id
+
+    get "/"
+    heart = css_select("button.fp-hit-target[aria-label='Add to list']").first
+    assert_equal 1, css_select(heart, "svg").size
+    assert_nil heart["aria-pressed"]
+
+    get_add_to_list_menu(@page, sequence: 2)
+    assert_select "form#add-to-list-2-#{list.id}[action=?]", "/lists/#{list.id}/items/#{@page.id}"
+    check = css_select("button[form='add-to-list-2-#{list.id}'] svg").first
+    assert_nil check["hidden"]
+
+    delete "/lists/#{list.id}/items/#{@page.id}",
+           params: { recording_id: @page.id, return_to: "/" },
+           headers: { "X-Lists-Menu" => "1", "Accept" => "text/html" }
+    assert_response :no_content
+
+    get "/"
+    heart = css_select("button.fp-hit-target[aria-label='Add to list']").first
+    assert_equal 1, css_select(heart, "svg").size
+    assert_nil heart["aria-pressed"]
+  end
+
+  test "web add to list menu hides the empty copy when there are no lists" do
+    get_add_to_list_menu(@page, sequence: 1)
+
+    assert_response :success
+    empty = css_select("[data-recording-studio-lists--add-to-list-target=empty]").first
+    refute_nil empty
+    refute_nil empty["hidden"]
+    assert_select "[data-recording-studio-lists--add-to-list-target=reveal]", text: "List"
+  end
+
+  test "add to list menu rejects a missing recording" do
+    get "/lists/add_to_list_menu", params: { recording_id: SecureRandom.uuid, sequence: 1 }
+
+    assert_response :not_found
   end
 
   test "adding from the menu stays on the return path" do
@@ -1181,11 +1278,19 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     refute_includes response.body, "Visible Shelf"
     refute_includes response.body, "Hidden Shelf"
+    get_add_to_list_menu(@page, sequence: 1)
+    assert_response :success
+    refute_includes response.body, "Visible Shelf"
+    refute_includes response.body, "Hidden Shelf"
 
     sign_in editor
     select_root(@root)
     get "/"
 
+    assert_response :success
+    refute_includes response.body, "Visible Shelf"
+    refute_includes response.body, hidden.name
+    get_add_to_list_menu(@page, sequence: 1)
     assert_response :success
     assert_includes response.body, "Visible Shelf"
     assert_includes response.body, hidden.name
@@ -1251,6 +1356,22 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
 
   def create_list(name)
     RecordingStudio::Lists.create(parent: @root, name: name, actor: @user)
+  end
+
+  def first_paint_list_forms
+    css_select("form[id^='add-to-list-']").reject { |form| form.ancestors("template").any? }
+  end
+
+  def get_add_to_list_menu(recording, sequence:, return_to: "/")
+    frame = "add-to-list-menu-frame-#{sequence}-#{recording.id}"
+    get "/lists/add_to_list_menu",
+        params: {
+          recording_id: recording.id,
+          sequence: sequence,
+          parent_id: @root.id,
+          return_to: return_to
+        },
+        headers: { "Turbo-Frame" => frame }
   end
 
   def list_in_another_root

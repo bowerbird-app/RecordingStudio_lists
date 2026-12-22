@@ -357,27 +357,81 @@ module RecordingStudio
 
         def self.list_ids(lists:, recording:)
           ids = parent_ids(lists)
-          recording_id = recording.respond_to?(:id) ? recording.id : recording
+          recording_id = recording_id_for(recording)
           return Set.new if ids.empty? || recording_id.blank?
 
-          member_parent_ids(ids, recording_id)
+          key = membership_key(ids, recording_id)
+          RecordingStudioLists::RequestCache.membership_ids(key) { member_parent_ids(ids, recording_id) }
+        end
+
+        def self.list_ids_by_recording(lists:, recordings:)
+          ids = parent_ids(lists)
+          recording_ids = recording_ids_for(recordings)
+          grouped = recording_ids.to_h { |recording_id| [recording_id.to_s, Set.new] }
+          return grouped if ids.empty? || recording_ids.empty?
+
+          preload_missing(ids, recording_ids)
+          recording_ids.each_with_object(grouped) do |recording_id, result|
+            result[recording_id.to_s] = list_ids(lists: ids, recording: recording_id)
+          end
+        end
+
+        def self.preload_missing(list_ids, recording_ids)
+          missing = recording_ids.reject do |recording_id|
+            RecordingStudioLists::RequestCache.membership_cached?(membership_key(list_ids, recording_id))
+          end
+          store_memberships(list_ids, missing) if missing.any?
+        end
+
+        def self.preload(lists:, recordings:)
+          list_ids_by_recording(lists:, recordings:)
+          nil
         end
 
         def self.parent_ids(lists)
           Array(lists).filter_map { |list| list.respond_to?(:id) ? list.id : list }
         end
 
+        def self.recording_id_for(recording)
+          recording.respond_to?(:id) ? recording.id : recording
+        end
+
+        def self.recording_ids_for(recordings)
+          Array(recordings).filter_map { |recording| recording_id_for(recording) }.uniq
+        end
+
+        def self.membership_key(list_ids, recording_id)
+          [list_ids.map(&:to_s).sort, recording_id.to_s]
+        end
+
+        def self.store_memberships(list_ids, recording_ids)
+          grouped = Hash.new { |hash, key| hash[key] = Set.new }
+          member_rows(list_ids, recording_ids).each do |list_id, recording_id|
+            grouped[recording_id.to_s] << list_id.to_s
+          end
+          recording_ids.each do |recording_id|
+            RecordingStudioLists::RequestCache.store_membership(
+              membership_key(list_ids, recording_id),
+              grouped[recording_id.to_s]
+            )
+          end
+        end
+
         def self.member_parent_ids(ids, recording_id)
+          member_rows(ids, [recording_id]).map(&:first).to_set(&:to_s)
+        end
+
+        def self.member_rows(ids, recording_ids)
           RecordingStudio::Recording
             .kept
             .joins(JOIN)
             .where(parent_recording_id: ids, recordable_type: ITEM_TYPE)
-            .where(recording_studio_list_items: { item_recording_id: recording_id })
+            .where(recording_studio_list_items: { item_recording_id: recording_ids })
             .distinct
-            .pluck(:parent_recording_id)
-            .to_set(&:to_s)
+            .pluck(:parent_recording_id, "recording_studio_list_items.item_recording_id")
         end
-        private_class_method :parent_ids, :member_parent_ids
+        private_class_method :parent_ids, :recording_id_for, :recording_ids_for, :membership_key,
+                             :preload_missing, :store_memberships, :member_parent_ids, :member_rows
       end
 
       class Delete < RecordingStudio::Services::BaseService

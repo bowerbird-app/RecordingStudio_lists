@@ -48,6 +48,7 @@ class ListMembershipSurfacesTest < ActionDispatch::IntegrationTest
     rows = list_rows(@page.id)
     assert_equal true, rows.fetch(@holding.id).fetch("contains")
     assert_equal true, rows.fetch(@shelf.id).fetch("contains")
+    RecordingStudioLists::RequestCache.reset
     assert_equal(
       RecordingStudio::Lists.member_list_ids(lists: [@holding, @shelf], recording: @page),
       rows.select { |_id, row| row.fetch("contains") }.keys.to_set
@@ -63,8 +64,9 @@ class ListMembershipSurfacesTest < ActionDispatch::IntegrationTest
 
     get "/"
     assert_response :success
+    RecordingStudioLists::RequestCache.reset
     member_ids = RecordingStudio::Lists.member_list_ids(lists: [@holding, @shelf], recording: @page)
-    html = Nokogiri::HTML(response.body)
+    html = Nokogiri::HTML(menu_html(@page))
     [@holding, @shelf].each do |list|
       button = html.css("button").find { |node| node.text.include?(list.name) }
       assert button, "web menu missing #{list.name}"
@@ -142,6 +144,7 @@ class ListMembershipSurfacesTest < ActionDispatch::IntegrationTest
     rows = list_rows(recording_id)
     assert_equal holding, rows.fetch(@holding.id).fetch("contains")
     assert_equal shelf, rows.fetch(@shelf.id).fetch("contains")
+    RecordingStudioLists::RequestCache.reset
     assert_equal(
       RecordingStudio::Lists.member_list_ids(lists: [@holding, @shelf], recording: recording_id),
       rows.select { |_id, row| row.fetch("contains") }.keys.to_set
@@ -150,7 +153,7 @@ class ListMembershipSurfacesTest < ActionDispatch::IntegrationTest
     get "/"
     assert_response :success
     assert_includes response.body, @page.name
-    html = Nokogiri::HTML(response.body)
+    html = Nokogiri::HTML(menu_html(@page))
     expected = { @holding => holding, @shelf => shelf }
     expected.each do |list, on_list|
       button = html.css("button").find { |node| node.text.include?(list.name) }
@@ -162,6 +165,14 @@ class ListMembershipSurfacesTest < ActionDispatch::IntegrationTest
         assert check["hidden"], "#{list.name} should be unchecked on the web menu"
       end
     end
+  end
+
+  def menu_html(recording)
+    get "/"
+    frame = css_select("turbo-frame[id^='add-to-list-menu-frame-']").first
+    get frame["src"], headers: { "Turbo-Frame" => frame["id"] }
+    assert_response :success
+    response.body
   end
 
   def grant_owner_access!(actor:, recording:)

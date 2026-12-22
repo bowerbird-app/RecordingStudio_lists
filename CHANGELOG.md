@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.1] - 2026-12-21
+
+### Changed
+
+* Add to list looks up accessible lists and membership once per request, then reuses that result for every heart on the page. Creating, renaming, adding, removing, or deleting a list clears that request state.
+* Hosts that render several hearts can call `recording_studio_preload_add_to_list` so membership for those recordings loads in one query.
+* The web add-to-list menu loads in a lazy Turbo Frame when the dropdown opens. The first paint is the same trigger as before.
+
+### Upgrade notes
+
+- Pin `v0.24.1`. No database migration is required.
+- Web callers of `recording_studio_add_to_list` stay the same. The menu body now arrives from `GET /lists/add_to_list_menu`.
+- Hosts that copied `_add_to_list.html.erb` should keep the trigger on the page and load the list rows through that frame.
+- Hosts that render a grid of hearts can call `recording_studio_preload_add_to_list(recordings)` before the loop.
+- See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0241).
+
 ## [0.24.0] - 2026-12-19
 
 ### Added
@@ -888,7 +904,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.24.0...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.24.1...HEAD
+[0.24.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.24.0...v0.24.1
 [0.24.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.21.2...v0.22.0

@@ -23,7 +23,8 @@ module RecordingStudioLists
         recording_id: KIT_RECORDING_ID,
         return_to: nil,
         sequence: @sequence,
-        mcp: true
+        mcp: true,
+        lazy: false
       }
     end
 

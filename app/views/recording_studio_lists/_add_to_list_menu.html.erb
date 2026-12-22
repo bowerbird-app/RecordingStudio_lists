@@ -1,0 +1,73 @@
+<% rows.each do |row| %>
+  <% next if row[:disabled] %>
+  <%= form_with url: (row[:member] ? row[:remove_url] : row[:add_url]), method: (row[:member] ? :delete : :post), html: { id: row[:form_id], class: "hidden", data: { add_url: row[:add_url], remove_url: row[:remove_url] } } do %>
+    <%= hidden_field_tag :recording_id, recording_id %>
+    <%= hidden_field_tag :return_to, return_to if return_to.present? %>
+  <% end %>
+<% end %>
+
+<% rows.each do |row| %>
+  <%= add_to_list_choice(row) %>
+<% end %>
+<div class="px-[var(--dropdown-item-padding-x)] py-[var(--dropdown-item-padding-y)]"
+     data-recording-studio-lists--add-to-list-target="loading"
+     hidden>
+  <%= render FlatPack::Text::Component.new(
+        text: RecordingStudio.t("recording_studio.lists.add_to_list.loading"),
+        size: :sm,
+        style: :muted
+      ) %>
+</div>
+<div class="px-[var(--dropdown-item-padding-x)] py-[var(--dropdown-item-padding-y)]"
+     data-recording-studio-lists--add-to-list-target="empty"
+     hidden>
+  <%= render FlatPack::Text::Component.new(
+        text: RecordingStudio.t("recording_studio.lists.index.empty"),
+        size: :sm,
+        style: :muted
+      ) %>
+</div>
+<%= render FlatPack::Button::DropdownDivider::Component.new(
+      **{
+        class: ("hidden" if rows.empty?),
+        data: { recording_studio_lists__add_to_list_target: "divider" }
+      }.compact
+    ) %>
+<% new_list_item = FlatPack::Button::DropdownItem::Component.new(
+     text: RecordingStudio.t("recording_studio.lists.add_to_list.new_list"),
+     icon: "plus",
+     keep_open: true,
+     href: new_list_href,
+     data: { recording_studio_lists__add_to_list_target: "reveal" }
+   ) %>
+<% new_list_item.plain_actions = true %>
+<%= render new_list_item %>
+<%= render FlatPack::Button::Dropdown::FormPanel.new(
+      hidden: true,
+      data: { recording_studio_lists__add_to_list_target: "create-panel" }
+    ) do %>
+  <%= form_with url: recording_studio_lists.lists_path, method: :post, html: {
+        data: {
+          recording_studio_lists__add_to_list_target: "create",
+          blank_name: RecordingStudio.t("recording_studio.lists.js.blank_name"),
+          save_failed: RecordingStudio.t("recording_studio.lists.js.save_failed"),
+          turbo: false
+        }
+      } do %>
+    <%= hidden_field_tag :idempotency_key, SecureRandom.uuid %>
+    <%= hidden_field_tag :recording_id, recording_id %>
+    <%= hidden_field_tag :return_to, return_to if return_to.present? %>
+    <%= render FlatPack::Stack::Component.new(gap: :sm, align: :stretch) do %>
+      <%= render FlatPack::TextInput::Component.new(
+        name: "list[name]",
+        label: RecordingStudio.t("recording_studio.lists.add_to_list.name"),
+        autocomplete: "off",
+        data: { recording_studio_lists__add_to_list_target: "name" }
+      ) %>
+      <p class="text-sm text-[var(--color-error)]" role="alert" data-recording-studio-lists--add-to-list-target="error"></p>
+      <%= render FlatPack::Stack::Component.new(align: :start) do %>
+        <%= render FlatPack::Button::Component.new(text: RecordingStudio.t("recording_studio.lists.add_to_list.save"), type: "submit", style: :primary, size: :sm) %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>
