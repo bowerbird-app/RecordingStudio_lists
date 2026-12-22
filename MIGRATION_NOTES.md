@@ -1,6 +1,6 @@
 # Migration Notes
 
-## Upgrading To Unreleased
+## Upgrading To 0.25.0
 
 No database migration is needed.
 
