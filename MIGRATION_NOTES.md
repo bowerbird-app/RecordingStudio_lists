@@ -1,6 +1,21 @@
 # Migration Notes
 
+## Upgrading To Unreleased
+
+No database migration is needed.
+
+### What Changed
+
+- Index rows are list names. List sits in the page nav. On the full page it still opens the `new-list` dialog. Inside a modal it pushes the new-list form in that modal.
+- Edit list and Delete list sit in the page nav on the list page. A view-only actor can open the list and does not see those controls. Delete list in a modal stays in that modal and returns to the lists index.
+- The gem requires Flatpack `>= 0.3.14`. Development and dummy apps pin tag `v0.3.14`.
+
+### Upgrade Steps
+
+No migration is required. Hosts need Flatpack `>= 0.3.14`. Hosts that replaced the list views keep those overrides. `/lists/new`, the full-page `new-list` dialog, and `X-Lists-Menu: 1` stay the same.
+
 ## Upgrading To 0.24.1
+
 
 No database migration is needed.
 
