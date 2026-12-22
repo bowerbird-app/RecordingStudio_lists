@@ -64,7 +64,9 @@ class RecordingStudioTemplateTest < ActiveSupport::TestCase
 
     assert_nil Current.actor
     user = User.find_by!(email: "admin@admin.com")
+    assert_nil User.find_by(email: "lists-seeder@admin.com")
     refute RecordingStudioAccessible.authorized?(actor: user, recording: root_recording, role: :admin)
+    refute RecordingStudioAccessible.authorized?(actor: user, recording: root_recording, role: :edit)
     refute RecordingStudioAccessible.authorized?(actor: user, recording: accessible_root_recording, role: :admin)
     refute RecordingStudioAccessible.authorized?(actor: user, recording: private_root_recording, role: :admin)
     assert_equal root_recording, RecordingStudioAccessible.admin_root

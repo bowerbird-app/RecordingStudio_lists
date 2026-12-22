@@ -83,30 +83,18 @@ begin
   accessible_root_recording = RecordingStudio.create_root_recording!(accessible_workspace, actor: user)
   private_root_recording = RecordingStudio.create_root_recording!(private_workspace, actor: user)
 
-  unless RecordingStudioAccessible.authorized?(actor: user, recording: root_recording, role: :edit)
-    seeder = User.find_or_create_by!(email: "lists-seeder@admin.com") do |u|
-      u.password = "Password"
-      u.password_confirmation = "Password"
-    end
-    unless RecordingStudioAccessible.authorized?(actor: seeder, recording: root_recording, role: :admin)
-      result = RecordingStudioAccessible.bootstrap_owner_access!(recording: root_recording, actor: seeder)
-      raise result.error if result.failure?
-    end
-    result = RecordingStudioAccessible.grant_access(
-      recording: root_recording,
-      actor: user,
-      role: :edit,
-      manager_actor: seeder
-    )
-    raise result.error if result.failure?
-  end
-
   folder_recording = find_or_record_child.call(folder, root_recording, root_recording)
 
   page_recording = find_or_record_child.call(page, root_recording, folder_recording)
   notes = Page.find_or_create_by!(title: "Field Notes")
   notes_recording = find_or_record_child.call(notes, root_recording, folder_recording)
-  seed_recent_lists.call(root_recording, page_recording, notes_recording)
+  readable = RecordingStudioLists.configuration.target_readable
+  RecordingStudioLists.configuration.target_readable = ->(**) { true }
+  begin
+    seed_recent_lists.call(root_recording, page_recording, notes_recording)
+  ensure
+    RecordingStudioLists.configuration.target_readable = readable
+  end
 
   ["Dezeen", "ArchDaily", "Design Milk"].each do |title|
     already_on_client = Page.where(title: title).any? do |page|
