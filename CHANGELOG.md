@@ -9,16 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-* Index rows are list names. List sits in the page nav. On the full page it still opens the `new-list` dialog. Inside a modal it pushes `/lists/new` in that modal.
-* Edit list and Delete list sit in the page nav on the list page, on the full page and in a modal header. A view-only actor can still open the list and does not see those controls. Delete list in a modal header stays in that modal and returns to the lists index.
+* Index rows are list names. List is a registered page action. On the full page it opens `/lists/new`. Inside a modal it pushes `/lists/new` in that modal.
+* Edit list and Delete list are registered page actions on the list page, on the full page and in a modal header. Delete list sits under More and sends `DELETE`. A view-only actor can still open the list and does not see those controls. Delete list in a modal header stays in that modal and returns to the lists index.
 * The gemspec requires `flat_pack >= 0.3.14`. Development and dummy apps pin Flatpack `v0.3.14`.
 
 ### Upgrade notes
 
 - No database migration is required.
-- Hosts need `flat_pack >= 0.3.14`. Modal screens use `page_nav: true` so registered actions render in the header.
-- Hosts that replaced the list views keep those overrides. The gem views are the ones that move List, Edit list, and Delete list into page nav.
-- `/lists/new` on its own, the full-page `new-list` dialog, and `X-Lists-Menu: 1` behave as before.
+- Hosts need `flat_pack >= 0.3.14`. Modal screens use `page_nav: true` so registered actions render in the header. The default layout draws the same registered actions on the full page.
+- Hosts that replaced the list views keep those overrides. The gem views are the ones that register List, Edit list, and Delete list.
+- On the full page, List opens `/lists/new`. The `new-list` dialog, `/lists/new` on its own, and `X-Lists-Menu: 1` stay available.
 - See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-unreleased).
 
 ## [0.24.1] - 2026-12-21

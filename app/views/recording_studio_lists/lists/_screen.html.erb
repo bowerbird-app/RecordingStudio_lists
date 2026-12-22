@@ -1,7 +1,6 @@
 <% body = yield %>
 <% subtitle = local_assigns[:subtitle] %>
 <% page_nav = local_assigns[:page_nav] == true %>
-<% page_nav_actions = local_assigns[:page_nav_actions] %>
 <% if modal_screen? %>
   <%= flat_pack_modal_screen(modal_id: modal_screen_id, title: title, page_nav: page_nav) do %>
     <%= render FlatPack::Stack::Component.new(gap: :md) do %>
@@ -20,18 +19,11 @@
 <% else %>
   <% content_for :title, title %>
   <% content_for :subtitle, subtitle if subtitle.present? %>
-  <% if page_nav_actions %>
-    <% flat_pack_page_nav(round: true, style: :default) do |nav| %>
-      <% nav.with_back(href: back_href, tooltip: back_tooltip) %>
-      <% page_nav_actions.call(nav) %>
-    <% end %>
-  <% else %>
-    <% flat_pack_page_nav(
-         round: true,
-         style: :default,
-         back_href: back_href,
-         back_tooltip: back_tooltip
-       ) %>
-  <% end %>
+  <% flat_pack_page_nav(
+       round: true,
+       style: :default,
+       back_href: back_href,
+       back_tooltip: back_tooltip
+     ) %>
   <%= body %>
 <% end %>

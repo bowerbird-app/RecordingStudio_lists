@@ -52,13 +52,10 @@ class ListsModalTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-fp-screen-header-actions] a[href='/lists/#{@list.id}/edit'][data-fp-nav=push]",
                   text: "Edit list"
-    assert_select "[data-fp-screen-header-actions] form[action='/lists/#{@list.id}']" do
-      assert_select "input[name=_method][value=delete]"
-      assert_select "button[type=submit][data-fp-nav=reset]", text: "Delete list"
-    end
-    assert_select "[data-fp-screen-header-actions] .fp-button-group-menu__panel form[action='/lists/#{@list.id}']" do
-      assert_select "button.fp-menu-row[data-fp-nav=reset]", text: "Delete list"
-    end
+    assert_select "[data-fp-screen-header-actions] .fp-button-dropdown__menu a[href='/lists/#{@list.id}'][data-turbo-method=delete][data-fp-nav=reset]",
+                  text: "Delete list"
+    assert_select "[data-fp-screen-header-actions] .fp-button-group-menu__panel a.fp-menu-row[href='/lists/#{@list.id}'][data-turbo-method=delete][data-fp-nav=reset]",
+                  text: "Delete list"
   end
 
   test "modal show hides Edit list and Delete list for a view-only actor" do
@@ -83,15 +80,17 @@ class ListsModalTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-fp-screen][data-title='Shelf']"
     assert_select "a", text: "Edit list", count: 0
+    assert_select "a", text: "Delete list", count: 0
     assert_select "button", text: "Delete list", count: 0
     assert_select "[data-fp-screen-header-actions]", count: 0
   end
 
-  test "full-screen index and show keep list actions in page nav" do
+  test "full-screen index and show keep list actions beside the back row" do
     get "/lists"
 
     assert_response :success
-    assert_select "nav.flat-pack-page-nav button[type=button][data-modal-id=new-list]", text: "List"
+    assert_select "nav.flat-pack-page-nav a[href='/lists/new']", count: 0
+    assert_select ".fp-button-group-menu__row a[href='/lists/new']", text: "List"
     assert_select "#new-list[data-controller*='flat-pack--navigable']"
     assert_select "ul.flat-pack-list a", text: "Shelf"
     assert_select "ul.flat-pack-list a", text: "Edit list", count: 0
@@ -100,11 +99,26 @@ class ListsModalTest < ActionDispatch::IntegrationTest
     get "/lists/#{@list.id}"
 
     assert_response :success
-    assert_select "nav.flat-pack-page-nav a[href='/lists/#{@list.id}/edit']", text: "Edit list"
-    assert_select "nav.flat-pack-page-nav form[action='/lists/#{@list.id}']" do
-      assert_select "input[name=_method][value=delete]"
-      assert_select "button[type=submit]", text: "Delete list"
+    assert_select "nav.flat-pack-page-nav a[href='/lists/#{@list.id}/edit']", count: 0
+    assert_select ".fp-button-group-menu__row a[href='/lists/#{@list.id}/edit']", text: "Edit list"
+    assert_select ".fp-button-dropdown__menu a[href='/lists/#{@list.id}'][data-turbo-method=delete]",
+                  text: "Delete list"
+  end
+
+  test "deleting a list from the more menu sends delete and removes the list" do
+    get "/lists/#{@list.id}"
+
+    assert_response :success
+    delete_link = css_select(".fp-button-dropdown__menu a[href='/lists/#{@list.id}']").find do |link|
+      link.text.include?("Delete list")
     end
+    assert delete_link, "expected Delete list in the More menu"
+    assert_equal "delete", delete_link["data-turbo-method"]
+
+    delete delete_link["href"]
+
+    assert_redirected_to "/lists"
+    refute RecordingStudio::Recording.exists?(@list.id)
   end
 
   test "deleting a list from modal show returns to the modal index" do

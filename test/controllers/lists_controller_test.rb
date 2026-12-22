@@ -37,12 +37,10 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "Lists", count: 1
     assert_select "h3", text: "No lists yet."
     assert_includes response.body, "Home"
-    assert_select "a[href='/lists/new']", count: 0
-    assert_select "nav.flat-pack-page-nav" do
-      assert_select "button[type=button][data-modal-id=new-list]", text: "List", count: 1 do |buttons|
-        assert_equal "New list", buttons.first["data-modal-title"]
-        assert_heroicon(buttons.first, "plus")
-      end
+    assert_select "nav.flat-pack-page-nav a[href='/lists/new']", count: 0
+    assert_select "nav.flat-pack-page-nav button[data-modal-id=new-list]", count: 0
+    assert_select ".fp-button-group-menu__row a[href='/lists/new']", text: "List" do |links|
+      assert_heroicon(links.first, "plus")
     end
     assert_select "#new-list[data-controller*='flat-pack--navigable']" do
       assert_select "turbo-frame#new-list-screen[src='/lists/new'][loading=lazy]"
@@ -160,7 +158,8 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "Lists", count: 1
     assert_select "nav.flat-pack-page-nav", count: 1
     assert_select "#new-list[data-controller*='flat-pack--navigable']"
-    assert_select "a[href='/lists/new']", count: 0
+    assert_select "nav.flat-pack-page-nav a[href='/lists/new']", count: 0
+    assert_select ".fp-button-group-menu__row a[href='/lists/new']", text: "List"
     assert_includes response.body, "data-recording-studio-default-layout"
   end
 
@@ -199,10 +198,9 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
       assert_select "nav.flat-pack-page-nav", count: 0
       assert_select "[data-fp-screen-header-actions] a[href='/lists/#{list.id}/edit'][data-fp-nav=push]",
                     text: "Edit list"
-      assert_select "[data-fp-screen-header-actions] form[action='/lists/#{list.id}']" do
-        assert_select "input[name=_method][value=delete]"
-        assert_select "button[type=submit][data-fp-nav=reset]", text: "Delete list"
-      end
+      delete_selector = "[data-fp-screen-header-actions] .fp-button-dropdown__menu " \
+                        "a[href='/lists/#{list.id}'][data-turbo-method=delete][data-fp-nav=reset]"
+      assert_select delete_selector, text: "Delete list"
 
       get "/lists/#{list.id}/edit", headers: { "Turbo-Frame" => frame }
 
@@ -371,8 +369,9 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_modal_screen "team-lists-screen", title: "Reading"
     assert_select "[data-fp-screen-header-actions] a[href='/lists/#{list.id}/edit']", count: 0
-    assert_select "[data-fp-screen-header-actions] form[action='/lists/#{list.id}']", count: 0
+    assert_select "[data-fp-screen-header-actions] a[href='/lists/#{list.id}'][data-turbo-method=delete]", count: 0
     assert_select "a", text: "Edit list", count: 0
+    assert_select "a", text: "Delete list", count: 0
     assert_select "button", text: "Delete list", count: 0
 
     get "/lists/new", headers: frame
@@ -404,13 +403,34 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_select "div[class*='md:grid-cols-2']", count: 0
     assert_select "[data-controller='flat-pack--trash-button']", count: 0
-    assert_select "nav.flat-pack-page-nav" do
-      assert_select "a[href='/lists/#{list.id}/edit']", text: "Edit list"
-      assert_select "form[action='/lists/#{list.id}'] button[type=submit]", text: "Delete list"
-    end
+    assert_select "nav.flat-pack-page-nav a[href='/lists/#{list.id}/edit']", count: 0
+    assert_select "nav.flat-pack-page-nav a", text: "Delete list", count: 0
+    assert_select ".fp-button-group-menu__row a[href='/lists/#{list.id}/edit']", text: "Edit list"
+    assert_select ".fp-button-dropdown__menu a[href='/lists/#{list.id}'][data-turbo-method=delete]",
+                  text: "Delete list"
     assert_select "button", text: "Delete this list?", count: 0
     assert_select "form[data-turbo-confirm]", count: 0
     assert_includes response.body, "Lists"
+  end
+
+  test "delete list from the more menu sends delete and removes the list" do
+    list = create_list("Spare Shelf")
+
+    get "/lists/#{list.id}"
+
+    assert_response :success
+    delete_link = css_select(".fp-button-dropdown__menu a[href='/lists/#{list.id}']").find do |link|
+      link.text.include?("Delete list")
+    end
+    assert delete_link, "expected Delete list in the More menu"
+    assert_equal "delete", delete_link["data-turbo-method"]
+
+    delete delete_link["href"]
+
+    assert_redirected_to "/lists"
+    refute RecordingStudio::Recording.exists?(list.id)
+    follow_redirect!
+    assert_select "a", text: "Spare Shelf", count: 0
   end
 
   test "show links a member the host can route and leaves the rest as text" do
@@ -527,7 +547,7 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     assert_select "ul.flat-pack-list a", text: "Edit list", count: 0
     assert_select "ul.flat-pack-list button", text: "Delete list", count: 0
     assert_select "nav.flat-pack-page-nav a[href='/lists/new']", count: 0
-    assert_select "nav.flat-pack-page-nav button[type=button][data-modal-id=new-list]", text: "List"
+    assert_select ".fp-button-group-menu__row a[href='/lists/new']", text: "List"
     assert_select "[data-controller='flat-pack--trash-button']", count: 0
     refute_theme_border_width
     assert_select "nav.flat-pack-page-nav" do
@@ -570,17 +590,14 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
       assert_select "a", text: @page.name, count: 0
     end
     assert_select "[data-controller='flat-pack--trash-button']", count: 0
-    assert_select "nav.flat-pack-page-nav" do
-      assert_select "a[href='#{show_path}/edit']", text: "Edit list" do |links|
-        assert_heroicon(links.first, "pencil")
-      end
-      assert_select "form[action=?]", show_path do
-        assert_select "input[name=_method][value=delete]"
-        assert_select "button[type=submit]", text: "Delete list" do |buttons|
-          assert_heroicon(buttons.first, "trash")
-          refute_equal "reset", buttons.first["data-fp-nav"]
-        end
-      end
+    assert_select "nav.flat-pack-page-nav a[href='#{show_path}/edit']", count: 0
+    assert_select ".fp-button-group-menu__row a[href='#{show_path}/edit']", text: "Edit list" do |links|
+      assert_heroicon(links.first, "pencil")
+    end
+    delete_selector = ".fp-button-dropdown__menu a[href=?][data-turbo-method=delete]"
+    assert_select delete_selector, show_path, text: "Delete list" do |links|
+      assert_heroicon(links.first, "trash")
+      refute_equal "reset", links.first["data-fp-nav"]
     end
 
     delete "#{show_path}/items/#{@page.id}"
@@ -1213,6 +1230,7 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, "Reading"
     assert_select "a", text: "Edit list", count: 0
+    assert_select "a", text: "Delete list", count: 0
     assert_select "button", text: "Delete list", count: 0
     assert_select "form[action='/lists/#{list.id}']", count: 0
 
@@ -1265,8 +1283,9 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
 
     get "/lists/#{list.id}"
     assert_response :success
-    assert_select "nav.flat-pack-page-nav a[href='/lists/#{list.id}/edit']", text: "Edit list"
-    assert_select "nav.flat-pack-page-nav form[action='/lists/#{list.id}'] button", text: "Delete list"
+    assert_select ".fp-button-group-menu__row a[href='/lists/#{list.id}/edit']", text: "Edit list"
+    assert_select ".fp-button-dropdown__menu a[href='/lists/#{list.id}'][data-turbo-method=delete]",
+                  text: "Delete list"
 
     get "/lists/#{list.id}/edit"
     assert_response :success

@@ -8,8 +8,7 @@
       subtitle: subtitle,
       back_href: lists_path,
       back_tooltip: RecordingStudio.t("recording_studio.lists.show.back"),
-      page_nav: modal_screen?,
-      page_nav_actions: (show_page_nav_actions(@list) unless modal_screen?)
+      page_nav: modal_screen?
     } do %>
   <%= render FlatPack::Stack::Component.new(gap: :lg) do %>
     <% if @items.empty? %>

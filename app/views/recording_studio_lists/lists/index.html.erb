@@ -3,8 +3,7 @@
       title: RecordingStudio.t("recording_studio.lists.index.title"),
       back_href: main_app.root_path,
       back_tooltip: RecordingStudio.t("recording_studio.lists.index.home"),
-      page_nav: modal_screen?,
-      page_nav_actions: (index_page_nav_actions unless modal_screen?)
+      page_nav: modal_screen?
     } do %>
   <%= render FlatPack::Stack::Component.new(gap: :lg) do %>
     <% unless modal_screen? %>
