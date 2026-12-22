@@ -22,16 +22,13 @@
                 <% trailing = nil %>
                 <% if item %>
                   <% trailing = capture do %>
-                    <%= form_with url: item_list_path(@list, recording_id: item.id), method: :delete do %>
-                      <%= render FlatPack::Button::Component.new(
-                        text: RecordingStudio.t("recording_studio.lists.show.remove"),
-                        icon: "trash",
-                        icon_only: true,
-                        type: "submit",
-                        style: :ghost,
-                        size: :sm
-                      ) %>
-                    <% end %>
+                    <%= render FlatPack::TrashButton::Component.new(
+                      url: item_list_path(@list, recording_id: item.id),
+                      method: :delete,
+                      expand: :left,
+                      size: :sm,
+                      aria: { label: RecordingStudio.t("recording_studio.lists.show.remove") }
+                    ) %>
                   <% end %>
                 <% end %>
                 <% href = list_member_href(item) %>

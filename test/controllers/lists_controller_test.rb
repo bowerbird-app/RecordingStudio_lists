@@ -469,7 +469,7 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_includes response.body, "Missing"
-    assert_select "button[aria-label='Remove']", count: 0
+    assert_select "[data-controller='flat-pack--trash-button']", count: 0
   ensure
     RecordingStudio::Lists.define_singleton_method(:find, original_find)
     RecordingStudio::Lists.define_singleton_method(:items, original_items)
@@ -586,10 +586,14 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     assert_select "li", text: /#{Regexp.escape(@page.name)}/ do |items|
       assert_includes items.first["class"], "items-center"
       refute_includes items.first["class"], "!items-center"
-      assert_select "button[aria-label='Remove']"
+      assert_select "[data-controller='flat-pack--trash-button'][aria-label='Remove'][data-fp-expand=left]"
+      assert_select "form[action=?]", "#{show_path}/items/#{@page.id}" do
+        assert_select "input[name=_method][value=delete]"
+        assert_select "button", text: "Confirm"
+      end
       assert_select "a", text: @page.name, count: 0
     end
-    assert_select "[data-controller='flat-pack--trash-button']", count: 0
+    assert_select "[data-controller='flat-pack--trash-button']", count: 1
     assert_select "nav.flat-pack-page-nav a[href='#{show_path}/edit']", count: 0
     assert_select ".fp-button-group-menu__row a[href='#{show_path}/edit']", text: "Edit" do |links|
       assert_select links.first, "svg", count: 0

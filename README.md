@@ -140,7 +140,7 @@ A host can open the index, the new-list form, a list, or the edit form inside a 
 
 `src` can be `lists_path`, `new_list_path`, `list_path(list)`, or `edit_list_path(list)`. Links from one list screen to another stay in the frame. The modal back button returns to the previous screen. On the full page, List opens `/lists/new`. The index still includes the `new-list` dialog. Saving from that dialog closes it, shows "List created.", and puts the name on the index. Inside any other modal, List sits in the modal header and opens the new-list form in that same modal, and saving stays there.
 
-On the list page, Edit and Delete sit with the page actions on the full page and in the modal header. Delete sits under More. A view-only actor can open the list and does not see those two controls. Delete in a modal stays in that modal and returns to the lists index. Index rows stay names only.
+On the list page, Edit and Delete sit with the page actions on the full page and in the modal header. Delete sits under More. A view-only actor can open the list and does not see those two controls. Delete in a modal stays in that modal and returns to the lists index. Index rows stay names only. Each item row has a trash button. The first click shows Confirm and Cancel. Confirm removes that item.
 
 Use a modal id other than `new-list`. That id belongs to the dialog on the full-page index.
 
@@ -162,7 +162,7 @@ RecordingStudioLists.configure do |config|
 end
 ```
 
-The default layout draws the title and subtitle from `content_for`. List screens do not render a second page title. The back row is Back. List, Edit, and Delete register as page actions, and the default layout draws them beside that row. List opens `/lists/new`. The dialog loads `/lists/new` into a frame. A blank name stays in the dialog. A saved list closes the dialog, shows "List created.", and puts the name on the index. Opening `/lists/new` on its own still uses the page. A request whose `Turbo-Frame` header is `<modal id>-screen` skips this layout and renders that screen in the frame. See [Open a list screen in a modal](#open-a-list-screen-in-a-modal). Index rows are list names. Edit and Delete sit with the page actions on the list page when the actor can edit that list. Delete sits under More. Item remove stays on the row.
+The default layout draws the title and subtitle from `content_for`. List screens do not render a second page title. The back row is Back. List, Edit, and Delete register as page actions, and the default layout draws them beside that row. List opens `/lists/new`. The dialog loads `/lists/new` into a frame. A blank name stays in the dialog. A saved list closes the dialog, shows "List created.", and puts the name on the index. Opening `/lists/new` on its own still uses the page. A request whose `Turbo-Frame` header is `<modal id>-screen` skips this layout and renders that screen in the frame. See [Open a list screen in a modal](#open-a-list-screen-in-a-modal). Index rows are list names. Edit and Delete sit with the page actions on the list page when the actor can edit that list. Delete sits under More. Item remove stays on the row as a trash button. The first click shows Confirm and Cancel. Confirm removes the item.
 
 ## Add to a list
 

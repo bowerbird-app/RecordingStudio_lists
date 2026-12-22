@@ -11,13 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Index rows are list names. List is a registered page action. On the full page it opens `/lists/new`. Inside a modal it pushes `/lists/new` in that modal.
 * Edit and Delete are registered page actions on the list page, on the full page and in a modal header. Delete sits under More and sends `DELETE`. A view-only actor can still open the list and does not see those controls. Delete in a modal header stays in that modal and returns to the lists index.
+* Item remove on the list page is a trash button. The first click shows Confirm and Cancel. Confirm removes the item.
 * The gemspec requires `flat_pack >= 0.3.14`. Development and dummy apps pin Flatpack `v0.5.26`.
 
 ### Upgrade notes
 
 - No database migration is required.
 - Hosts need `flat_pack >= 0.3.14`. Modal screens use `page_nav: true` so registered actions render in the header. The default layout draws the same registered actions on the full page.
-- Hosts that replaced the list views keep those overrides. The gem views are the ones that register List, Edit, and Delete.
+- Hosts that replaced the list views keep those overrides. The gem views are the ones that register List, Edit, and Delete. The list show view uses a trash button for item remove.
 - On the full page, List opens `/lists/new`. The `new-list` dialog, `/lists/new` on its own, and `X-Lists-Menu: 1` stay available.
 - See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-unreleased).
 

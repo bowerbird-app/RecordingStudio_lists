@@ -47,6 +47,8 @@ class ListsModalTest < ActionDispatch::IntegrationTest
   end
 
   test "modal show puts Edit and Delete in the header for an editor" do
+    page = add_page_to_list
+
     get "/lists/#{@list.id}", headers: { "Turbo-Frame" => "lists-browser-screen" }
 
     assert_response :success
@@ -56,6 +58,11 @@ class ListsModalTest < ActionDispatch::IntegrationTest
                   text: "Delete"
     assert_select "[data-fp-screen-header-actions] .fp-button-group-menu__panel a.fp-menu-row[href='/lists/#{@list.id}'][data-turbo-method=delete][data-fp-nav=reset]",
                   text: "Delete"
+    assert_select "[data-controller='flat-pack--trash-button'][aria-label='Remove'][data-fp-expand=left]"
+    assert_select "form[action='/lists/#{@list.id}/items/#{page.id}']" do
+      assert_select "input[name=_method][value=delete]"
+      assert_select "button", text: "Confirm"
+    end
   end
 
   test "modal show hides Edit and Delete for a view-only actor" do
@@ -96,6 +103,8 @@ class ListsModalTest < ActionDispatch::IntegrationTest
     assert_select "ul.flat-pack-list a", text: "Edit", count: 0
     assert_select "button[aria-label='Actions']", count: 0
 
+    page = add_page_to_list
+
     get "/lists/#{@list.id}"
 
     assert_response :success
@@ -103,6 +112,11 @@ class ListsModalTest < ActionDispatch::IntegrationTest
     assert_select ".fp-button-group-menu__row a[href='/lists/#{@list.id}/edit']", text: "Edit"
     assert_select ".fp-button-dropdown__menu a[href='/lists/#{@list.id}'][data-turbo-method=delete]",
                   text: "Delete"
+    assert_select "[data-controller='flat-pack--trash-button'][aria-label='Remove'][data-fp-expand=left]"
+    assert_select "form[action='/lists/#{@list.id}/items/#{page.id}']" do
+      assert_select "input[name=_method][value=delete]"
+      assert_select "button", text: "Confirm"
+    end
   end
 
   test "deleting a list from the more menu sends delete and removes the list" do
@@ -133,6 +147,18 @@ class ListsModalTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def add_page_to_list
+    page = RecordingStudio.record!(
+      action: "created",
+      recordable: Page.new(title: "Modal page #{SecureRandom.hex(3)}"),
+      root_recording: @root,
+      parent_recording: @root,
+      actor: @user
+    ).recording
+    RecordingStudio::Lists.add(@list, page, actor: @user)
+    page
+  end
 
   def grant_owner_access!(actor:, recording:)
     result = RecordingStudioAccessible.bootstrap_owner_access!(recording: recording, actor: actor)
