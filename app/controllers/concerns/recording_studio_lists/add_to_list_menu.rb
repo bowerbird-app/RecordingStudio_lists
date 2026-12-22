@@ -18,7 +18,9 @@ module RecordingStudioLists
       recording_id = params[:recording_id].to_s
       return signed_out_modal_payload(sequence, return_path, sign_in_url, recording_id) if current_actor.blank?
 
-      ready_modal_payload(menu_target_recording, sequence, return_path, sign_in_url)
+      target = menu_target_recording
+      ensure_menu_target_readable!(target)
+      ready_modal_payload(target, sequence, return_path, sign_in_url)
     end
 
     def signed_out_modal_payload(sequence, return_path, sign_in_url, recording_id)
@@ -45,12 +47,9 @@ module RecordingStudioLists
       }
     end
 
-    def modal_state(target)
+    def modal_state(_target)
       return :signed_out if current_actor.blank?
       return :no_workspace if editable_workspace.blank?
-      return :unreadable unless RecordingStudioLists::TargetReadable.allowed?(
-        recording: target, actor: current_actor
-      )
 
       :ready
     end

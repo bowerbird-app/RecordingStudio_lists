@@ -55,6 +55,8 @@ module RecordingStudioLists
       yield load_list!(role: :edit)
     rescue RecordingStudio::Lists::InvalidList
       head :not_found
+    rescue RecordingStudio::Lists::UnreadableTarget
+      respond_membership_error(RecordingStudio::Lists::MissingTarget.new)
     rescue RecordingStudio::Lists::Error => e
       respond_membership_error(e)
     end

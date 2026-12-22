@@ -95,7 +95,7 @@ class ConfigurationTest < Minitest::Test
 
     assert_respond_to callable, :call
     assert_equal false, callable.call(recording: nil, actor: Object.new)
-    assert_equal true, callable.call(recording: Object.new, actor: nil)
+    assert_equal false, callable.call(recording: Object.new, actor: nil)
 
     replacement = ->(recording:, actor:, **) { recording.present? && actor.present? }
     @configuration.target_readable = replacement

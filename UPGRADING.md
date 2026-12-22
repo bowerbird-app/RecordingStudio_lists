@@ -8,12 +8,12 @@ No database migration is needed.
 
 ### What Changed
 
-- List items may point at a recording in another workspace when `target_readable` allows it. The default is Accessible `:view` on that recording for a present actor.
+- List items may point at a recording in another workspace when `target_readable` allows it. The default is Accessible `:view` on that recording. Omit `actor:` and add and items use `Current.actor` when it is defined. With no actor, add rejects a different workspace and items return only same-workspace members.
 - Hosts set `RecordingStudioLists.configuration.target_readable` for published-visibility. Lists does not call Presskits, Publishable, or Users.
 - Add, remove, and create still need `:edit` on the list and on the current workspace. Lists are still created under `current_root_recording`.
 - `RecordingStudio::Lists.items(list, actor:)` omits items that actor cannot read. The list page passes `current_actor`.
 - `recording_studio_add_to_list(..., presentation: :modal, sign_in_url:)` paints a cache-safe heart. The first HTML has no auth check and no frame `src`. Click loads `GET /lists/add_to_list_modal`.
-- `sign_in_url` and `return_to` drop `javascript:` and other unsafe schemes. `return_to` stays a same-origin path. `sign_in_url` may be a path or a same-host `http`/`https` URL. Signed-out modal loads do not look up `recording_id`.
+- `sign_in_url` and `return_to` drop `javascript:` and other unsafe schemes. `return_to` stays a same-origin path. `sign_in_url` may be a path or a same-host `http`/`https` URL. Signed-out modal loads do not look up `recording_id`. Signed-in `GET /lists/add_to_list_modal` and `POST /lists/:id/items` treat an unreadable `recording_id` the same as a missing one.
 - If the host authenticates every engine request, skip that check for `GET /lists/add_to_list_modal` so a signed-out visitor still receives the prompt.
 
 ### Upgrade Steps

@@ -163,7 +163,7 @@ class ListsApiTest < ActionDispatch::IntegrationTest
          params: { recording_id: readable.id },
          as: :json
     assert_response :success
-    assert_includes RecordingStudio::Lists.items(@list).map(&:id), readable.id
+    assert_includes RecordingStudio::Lists.items(@list, actor: @edit_client).map(&:id), readable.id
     rows = list_rows(recording_id: readable.id)
     assert_equal true, rows.fetch(@list.id).fetch("contains")
 
@@ -175,7 +175,7 @@ class ListsApiTest < ActionDispatch::IntegrationTest
     ]
     statuses = threads.map(&:value)
     assert(statuses.all? { |status| status == 200 })
-    ids = RecordingStudio::Lists.items(@list).map(&:id)
+    ids = RecordingStudio::Lists.items(@list, actor: @edit_client).map(&:id)
     assert_includes ids, first.id
     assert_includes ids, second.id
     assert_includes ids, readable.id

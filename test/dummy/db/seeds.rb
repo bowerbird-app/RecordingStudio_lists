@@ -49,7 +49,7 @@ seed_recent_lists = lambda do |root_recording, page_recording, notes_recording|
     end
     next existing if existing
 
-    RecordingStudio::Lists.add(list, target)
+    RecordingStudio::Lists.add(list, target, actor: Current.actor)
     child = list.child_recordings.reload.includes(:recordable).find do |candidate|
       candidate.recordable.item_recording_id == target.id
     end
@@ -82,6 +82,24 @@ begin
   root_recording = RecordingStudio.create_root_recording!(workspace, actor: user)
   accessible_root_recording = RecordingStudio.create_root_recording!(accessible_workspace, actor: user)
   private_root_recording = RecordingStudio.create_root_recording!(private_workspace, actor: user)
+
+  unless RecordingStudioAccessible.authorized?(actor: user, recording: root_recording, role: :edit)
+    seeder = User.find_or_create_by!(email: "lists-seeder@admin.com") do |u|
+      u.password = "Password"
+      u.password_confirmation = "Password"
+    end
+    unless RecordingStudioAccessible.authorized?(actor: seeder, recording: root_recording, role: :admin)
+      result = RecordingStudioAccessible.bootstrap_owner_access!(recording: root_recording, actor: seeder)
+      raise result.error if result.failure?
+    end
+    result = RecordingStudioAccessible.grant_access(
+      recording: root_recording,
+      actor: user,
+      role: :edit,
+      manager_actor: seeder
+    )
+    raise result.error if result.failure?
+  end
 
   folder_recording = find_or_record_child.call(folder, root_recording, root_recording)
 

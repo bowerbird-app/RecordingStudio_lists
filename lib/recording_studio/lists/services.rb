@@ -142,31 +142,41 @@ module RecordingStudio
           target = require_target(@target)
           return target if target.is_a?(RESULT)
 
-          error = self.class.rejection_error(list, target, actor: @actor)
+          actor = RecordingStudioLists::TargetReadable.resolved_actor(@actor)
+          error = self.class.rejection_error(list, target, actor: actor)
           return halt(error) if error
 
-          append_membership(list, target)
+          append_membership(list, target, actor: actor)
           success(target)
         end
 
         def self.rejection_error(list, target, actor: nil)
           return SelfTarget.new if target.id == list.id
           return ListItemTarget.new if target.recordable_type == ITEM_TYPE
-          return UnreadableTarget.new unless RecordingStudioLists::TargetReadable.allowed?(
-            recording: target, actor: actor
-          )
 
-          nil
+          readability_error(list, target, actor)
+        end
+
+        def self.readability_error(list, target, actor)
+          actor = RecordingStudioLists::TargetReadable.resolved_actor(actor)
+          return different_root_without_actor(list, target) if actor.blank?
+          return if RecordingStudioLists::TargetReadable.allowed?(recording: target, actor: actor)
+
+          UnreadableTarget.new
+        end
+
+        def self.different_root_without_actor(list, target)
+          DifferentRoot.new if target.root_recording_id != list.root_recording_id
         end
 
         private
 
-        def append_membership(list, target)
+        def append_membership(list, target, actor: nil)
           RecordingStudio::Recording.transaction do
             lock_list!(list)
             next if member?(list, target)
 
-            child = list.record(RecordingStudio::Lists::ListItem, parent_recording: list, actor: @actor) do |item|
+            child = list.record(RecordingStudio::Lists::ListItem, parent_recording: list, actor: actor) do |item|
               item.item_recording = target
             end
             place_at_end!(list, child)
@@ -258,11 +268,17 @@ module RecordingStudio
         private
 
         def readable_targets(targets)
-          return targets if @actor.blank?
+          actor = RecordingStudioLists::TargetReadable.resolved_actor(@actor)
+          list = recording_for(@list)
+          return same_root_targets(targets, list) if actor.blank?
 
           targets.select do |recording|
-            RecordingStudioLists::TargetReadable.allowed?(recording: recording, actor: @actor)
+            RecordingStudioLists::TargetReadable.allowed?(recording: recording, actor: actor)
           end
+        end
+
+        def same_root_targets(targets, list)
+          targets.select { |recording| recording&.root_recording_id == list.root_recording_id }
         end
       end
 

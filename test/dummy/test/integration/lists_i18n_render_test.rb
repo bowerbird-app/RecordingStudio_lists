@@ -108,22 +108,8 @@ class ListsI18nRenderTest < ActionDispatch::IntegrationTest
     assert_select "h3", text: "No lists yet."
   end
 
-  test "unreadable target membership alert translates when message matches class default" do
+  test "missing target membership alert translates when message matches class default" do
     list = RecordingStudio::Lists.create(parent: @root, name: "Shelf", actor: @user)
-    stranger = User.create!(
-      email: "i18n-stranger-#{SecureRandom.hex(4)}@example.com",
-      password: "ListsTestPassword!2026",
-      password_confirmation: "ListsTestPassword!2026"
-    )
-    other = Workspace.create!(name: "Z I18n #{SecureRandom.hex(4)}")
-    other_root = RecordingStudio.create_root_recording!(other, actor: stranger)
-    other_page = RecordingStudio.record!(
-      action: "created",
-      recordable: Page.new(title: "Elsewhere #{SecureRandom.hex(4)}"),
-      root_recording: other_root,
-      parent_recording: other_root,
-      actor: stranger
-    ).recording
 
     with_restored_i18n_backend do
       I18n.backend.store_translations(
@@ -131,22 +117,22 @@ class ListsI18nRenderTest < ActionDispatch::IntegrationTest
         recording_studio: {
           lists: {
             errors: {
-              unreadable_target: "HOST You can't add that."
+              missing_target: "HOST Pick something to add."
             }
           }
         }
       )
 
-      post "/lists/#{list.id}/items", params: { recording_id: other_page.id, return_to: "/" }
+      post "/lists/#{list.id}/items", params: { recording_id: "missing-#{SecureRandom.hex(8)}", return_to: "/" }
 
       assert_redirected_to "/"
       follow_redirect!
-      assert_includes response.body, "HOST You can&#39;t add that."
+      assert_includes response.body, "HOST Pick something to add."
     end
 
     assert_equal(
-      "You can't add that.",
-      RecordingStudio::Lists::UnreadableTarget.new.message
+      "Pick something to add.",
+      RecordingStudio::Lists::MissingTarget.new.message
     )
   end
 

@@ -11,9 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-* `RecordingStudioLists.configuration.target_readable` decides whether a recording may be added to a list. The default is Accessible `:view` on that recording when an actor is present. Hosts can replace it with a published-visibility check. The gem does not depend on Presskits, Publishable, or Users.
+* `RecordingStudioLists.configuration.target_readable` decides whether a recording may be added to a list. The default is Accessible `:view` on that recording. When `actor:` is omitted, add and items use `Current.actor` if it is defined. With no actor, add rejects a different workspace (`DifferentRoot`) and items return only same-workspace members. Hosts can replace the hook with a published-visibility check. The gem does not depend on Presskits, Publishable, or Users.
 * `recording_studio_add_to_list` accepts `presentation: :modal` and `sign_in_url:`. Modal mode paints a heart and an empty Flatpack modal with no auth check and no Turbo Frame `src`, so cached pages and embeds emit the same HTML for anonymous and signed-in visitors. Opening the heart loads `GET /lists/add_to_list_modal`.
-* Signed-out modal visitors see a Sign in button when `sign_in_url` is a safe relative path or a same-host `http`/`https` URL. The button uses `target="_blank"` and `rel="noopener noreferrer"`. An absent or unsafe URL leaves the prompt without a button. Signed-out `GET /lists/add_to_list_modal` does not look up `recording_id`.
+* Signed-out modal visitors see a Sign in button when `sign_in_url` is a safe relative path or a same-host `http`/`https` URL. The button uses `target="_blank"` and `rel="noopener noreferrer"`. An absent or unsafe URL leaves the prompt without a button. Signed-out `GET /lists/add_to_list_modal` does not look up `recording_id`. Signed-in `GET /lists/add_to_list_modal` and `POST /lists/:id/items` treat an unreadable `recording_id` the same as a missing one.
 * `RecordingStudio::Lists.items(list, actor:)` hides items the viewer cannot read.
 
 ### Changed

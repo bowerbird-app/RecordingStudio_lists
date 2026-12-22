@@ -867,7 +867,7 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to "/docs/methods"
     follow_redirect!
-    assert_includes response.body, "You can&#39;t add that."
+    assert_includes response.body, "Pick something to add."
 
     post "/lists/#{list.id}/items", params: { recording_id: @page.id, return_to: "https://evil.test/phish" }
 
@@ -1278,7 +1278,7 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/"
     follow_redirect!
     assert_includes response.body, "Added."
-    assert_includes RecordingStudio::Lists.items(list).map(&:id), other_page.id
+    assert_includes RecordingStudio::Lists.items(list, actor: @user).map(&:id), other_page.id
   end
 
   test "list show hides items the viewer cannot read" do
@@ -1316,6 +1316,47 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
         headers: { "Turbo-Frame" => "add-to-list-menu-frame-1-#{other_page.id}" }
 
     assert_response :not_found
+  end
+
+  test "signed in add to list modal matches missing and unreadable recording ids" do
+    _other_list, other_page = list_in_another_root
+    missing_id = "missing-#{SecureRandom.hex(8)}"
+
+    get "/lists/add_to_list_modal",
+        params: { recording_id: missing_id, sequence: 1, sign_in_url: "/users/sign_in" },
+        headers: { "Turbo-Frame" => "add-to-list-modal-frame-1-#{missing_id}" }
+
+    assert_response :not_found
+    missing_body = response.body
+
+    get_add_to_list_modal(other_page, sequence: 1, sign_in_url: "/users/sign_in")
+
+    assert_response :not_found
+    assert_equal missing_body, response.body
+    refute_includes response.body, "You can't add that."
+  end
+
+  test "signed in add item matches missing and unreadable recording ids" do
+    list = create_list("Probe Shelf")
+    _other_list, other_page = list_in_another_root
+    missing_id = "missing-#{SecureRandom.hex(8)}"
+
+    post "/lists/#{list.id}/items", params: { recording_id: missing_id, return_to: "/" }
+
+    assert_redirected_to "/"
+    follow_redirect!
+    assert_includes response.body, "Pick something to add."
+    refute_includes response.body, "You can't add that."
+    missing_alert = flash[:alert]
+
+    post "/lists/#{list.id}/items", params: { recording_id: other_page.id, return_to: "/" }
+
+    assert_redirected_to "/"
+    assert_equal missing_alert, flash[:alert]
+    follow_redirect!
+    assert_includes response.body, "Pick something to add."
+    refute_includes response.body, "You can't add that."
+    refute_includes RecordingStudio::Lists.items(list).map(&:id), other_page.id
   end
 
   test "modal heart html is identical for anonymous and signed-in viewers" do

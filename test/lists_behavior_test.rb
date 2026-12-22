@@ -235,7 +235,12 @@ class ListsBehaviorTest < ActiveSupport::TestCase
       password: "ListsTestPassword!2026",
       password_confirmation: "ListsTestPassword!2026"
     )
-    result = RecordingStudioAccessible.bootstrap_owner_access!(recording: root, actor: editor)
+    result = RecordingStudioAccessible.grant_access(
+      recording: root,
+      actor: editor,
+      role: :edit,
+      manager_actor: user_for("lists-writer")
+    )
     raise result.error if result.failure?
 
     children = list.recording_studio_orderable_children.to_a
@@ -314,6 +319,33 @@ class ListsBehaviorTest < ActiveSupport::TestCase
     assert_equal [page], RecordingStudio::Lists.items(list)
   end
 
+  test "add without actor rejects a different workspace" do
+    root = workspace_root
+    elsewhere = workspace_root("Elsewhere")
+    page = page_under(root, "Local")
+    foreign = page_under(elsewhere, "Foreign")
+    list = RecordingStudio::Lists.create(parent: root, name: "No Actor")
+    Current.actor = nil
+
+    assert_raises(RecordingStudio::Lists::DifferentRoot) { RecordingStudio::Lists.add(list, foreign) }
+    assert_raises(RecordingStudio::ActorRequired) { RecordingStudio::Lists.add(list, page) }
+  end
+
+  test "add uses Current.actor when actor is omitted" do
+    root = workspace_root
+    elsewhere = workspace_root("Elsewhere")
+    foreign = page_under(elsewhere, "Foreign")
+    list = RecordingStudio::Lists.create(parent: root, name: "Current Actor")
+    writer = user_for("lists-writer")
+    grant_owner_access!(actor: writer, recording: root)
+    grant_owner_access!(actor: writer, recording: elsewhere)
+    Current.actor = writer
+
+    RecordingStudio::Lists.add(list, foreign)
+
+    assert_equal [foreign], RecordingStudio::Lists.items(list)
+  end
+
   test "add keeps a readable recording from another workspace" do
     root = workspace_root
     elsewhere = workspace_root("Elsewhere")
@@ -334,13 +366,53 @@ class ListsBehaviorTest < ActiveSupport::TestCase
     local = page_under(root, "Local")
     foreign = page_under(elsewhere, "Foreign")
     list = RecordingStudio::Lists.create(parent: root, name: "Mixed")
-    RecordingStudio::Lists.add(list, local)
-    RecordingStudio::Lists.add(list, foreign)
     writer = user_for("lists-writer")
+    owner = user_for("foreign-owner")
     grant_owner_access!(actor: writer, recording: root)
+    grant_owner_access!(actor: owner, recording: elsewhere)
+    RecordingStudio::Lists.add(list, local, actor: writer)
+    RecordingStudio::Lists.add(list, foreign, actor: owner)
 
-    assert_equal [local, foreign], RecordingStudio::Lists.items(list)
+    Current.actor = nil
+    assert_equal [local], RecordingStudio::Lists.items(list)
+    Current.actor = writer
+    assert_equal [local], RecordingStudio::Lists.items(list)
     assert_equal [local], RecordingStudio::Lists.items(list, actor: writer)
+    assert_equal [foreign], RecordingStudio::Lists.items(list, actor: owner)
+  end
+
+  test "items without actor omit members from another workspace" do
+    root = workspace_root
+    elsewhere = workspace_root("Elsewhere")
+    local = page_under(root, "Local")
+    foreign = page_under(elsewhere, "Foreign")
+    list = RecordingStudio::Lists.create(parent: root, name: "No Actor Items")
+    writer = user_for("lists-writer")
+    owner = user_for("foreign-owner")
+    grant_owner_access!(actor: writer, recording: root)
+    grant_owner_access!(actor: owner, recording: elsewhere)
+    RecordingStudio::Lists.add(list, local, actor: writer)
+    RecordingStudio::Lists.add(list, foreign, actor: owner)
+    Current.actor = nil
+
+    assert_equal [local], RecordingStudio::Lists.items(list)
+  end
+
+  test "items uses Current.actor when actor is omitted" do
+    root = workspace_root
+    elsewhere = workspace_root("Elsewhere")
+    local = page_under(root, "Local")
+    foreign = page_under(elsewhere, "Foreign")
+    list = RecordingStudio::Lists.create(parent: root, name: "Current Actor Items")
+    writer = user_for("lists-writer")
+    owner = user_for("foreign-owner")
+    grant_owner_access!(actor: writer, recording: root)
+    grant_owner_access!(actor: owner, recording: elsewhere)
+    RecordingStudio::Lists.add(list, local, actor: writer)
+    RecordingStudio::Lists.add(list, foreign, actor: owner)
+    Current.actor = writer
+
+    assert_equal [local], RecordingStudio::Lists.items(list)
   end
 
   test "member list ids are the given lists that hold the recording" do
@@ -496,7 +568,13 @@ class ListsBehaviorTest < ActiveSupport::TestCase
     other = page_under(root, "Other")
     list = RecordingStudio::Lists.create(parent: root, name: "Members")
     writer = user_for("add-actor")
-    grant_owner_access!(actor: writer, recording: root)
+    result = RecordingStudioAccessible.grant_access(
+      recording: root,
+      actor: writer,
+      role: :edit,
+      manager_actor: user_for("lists-writer")
+    )
+    raise result.error if result.failure?
     RecordingStudio::Lists.add(list, page, actor: writer)
 
     error = assert_raises(RecordingStudio::Lists::NotOnList) { RecordingStudio::Lists.remove(list, other) }
@@ -618,10 +696,12 @@ class ListsBehaviorTest < ActiveSupport::TestCase
   end
 
   def workspace_root(prefix = "Lists Workspace")
-    RecordingStudio.create_root_recording!(
+    root = RecordingStudio.create_root_recording!(
       Workspace.create!(name: unique_name(prefix)),
       actor: user_for("lists-writer")
     )
+    grant_owner_access!(actor: user_for("lists-writer"), recording: root) if prefix == "Lists Workspace"
+    root
   end
 
   def page_under(root, title)
@@ -651,6 +731,8 @@ class ListsBehaviorTest < ActiveSupport::TestCase
   end
 
   def grant_owner_access!(actor:, recording:)
+    return if RecordingStudioAccessible.authorized?(actor: actor, recording: recording, role: :admin)
+
     result = RecordingStudioAccessible.bootstrap_owner_access!(recording: recording, actor: actor)
     raise result.error if result.failure?
   end

@@ -26,11 +26,6 @@
         text: RecordingStudio.t("recording_studio.lists.add_to_list.no_workspace"),
         size: :sm
       ) %>
-<% when :unreadable %>
-  <%= render FlatPack::Text::Component.new(
-        text: RecordingStudio.t("recording_studio.lists.errors.unreadable_target"),
-        size: :sm
-      ) %>
 <% else %>
   <div id="<%= menu_id %>">
     <%= render "recording_studio_lists/add_to_list_menu",
