@@ -13,7 +13,7 @@ No database migration is needed.
 - Add, remove, and create still need `:edit` on the list and on the current workspace. Lists are still created under `current_root_recording`.
 - `RecordingStudio::Lists.items(list, actor:)` omits items that actor cannot read. The list page passes `current_actor`.
 - `recording_studio_add_to_list(..., presentation: :modal, sign_in_url:)` paints a cache-safe heart. The first HTML has no auth check and no frame `src`. Click loads `GET /lists/add_to_list_modal`.
-- `sign_in_url` and `return_to` drop `javascript:` and other unsafe schemes. `return_to` stays a same-origin path. `sign_in_url` may be a path or an `http`/`https` URL.
+- `sign_in_url` and `return_to` drop `javascript:` and other unsafe schemes. `return_to` stays a same-origin path. `sign_in_url` may be a path or a same-host `http`/`https` URL. Signed-out modal loads do not look up `recording_id`.
 - If the host authenticates every engine request, skip that check for `GET /lists/add_to_list_modal` so a signed-out visitor still receives the prompt.
 
 ### Upgrade Steps

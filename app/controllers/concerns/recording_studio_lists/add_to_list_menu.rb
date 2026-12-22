@@ -1,16 +1,7 @@
 # frozen_string_literal: true
 
 module RecordingStudioLists
-  module AddToListMenu
-    extend ActiveSupport::Concern
-
-    def add_to_list_menu
-      @menu = add_to_list_menu_assigns
-      render :add_to_list_menu, layout: false
-    rescue RecordingStudio::Lists::ParentNotAllowed, RecordingStudio::Lists::MissingTarget
-      head :not_found
-    end
-
+  module AddToListModal
     def add_to_list_modal
       @modal = add_to_list_modal_assigns
       render :add_to_list_modal, layout: false
@@ -20,32 +11,36 @@ module RecordingStudioLists
 
     private
 
-    def add_to_list_menu_assigns
-      target = menu_target_recording
-      place = menu_parent_recording
-      ensure_menu_target_readable!(target)
-      sequence = menu_sequence
-      return_path = safe_return_path
-      menu_payload(target, place, sequence, return_path)
-    end
-
     def add_to_list_modal_assigns
-      target = menu_target_recording
       sequence = menu_sequence
       return_path = safe_return_path
       sign_in_url = safe_sign_in_url
-      modal_payload(target, sequence, return_path, sign_in_url)
+      recording_id = params[:recording_id].to_s
+      return signed_out_modal_payload(sequence, return_path, sign_in_url, recording_id) if current_actor.blank?
+
+      ready_modal_payload(menu_target_recording, sequence, return_path, sign_in_url)
     end
 
-    def modal_payload(target, sequence, return_path, sign_in_url)
+    def signed_out_modal_payload(sequence, return_path, sign_in_url, recording_id)
       {
-        state: modal_state(target),
+        state: :signed_out,
         sign_in_url: sign_in_url,
-        rows: modal_rows(target, sequence),
-        new_list_href: helpers.add_to_list_menu_new_href(target, return_path),
-        recording_id: target.id,
+        rows: [],
+        new_list_href: nil,
+        recording_id: recording_id,
         return_to: return_path,
         sequence:,
+        frame_id: helpers.add_to_list_modal_frame_id(sequence, recording_id)
+      }
+    end
+
+    def ready_modal_payload(target, sequence, return_path, sign_in_url)
+      state = modal_state(target)
+      rows = state == :ready ? modal_rows(target, sequence) : []
+      {
+        state:, sign_in_url:, rows:,
+        new_list_href: helpers.add_to_list_menu_new_href(target, return_path),
+        recording_id: target.id, return_to: return_path, sequence:,
         frame_id: helpers.add_to_list_modal_frame_id(sequence, target.id)
       }
     end
@@ -76,7 +71,30 @@ module RecordingStudioLists
     end
 
     def safe_sign_in_url
-      RecordingStudio::Lists::SafeUrl.sanitize(params[:sign_in_url])
+      RecordingStudio::Lists::SafeUrl.sanitize(params[:sign_in_url], allowed_host: request.host)
+    end
+  end
+
+  module AddToListMenu
+    extend ActiveSupport::Concern
+    include AddToListModal
+
+    def add_to_list_menu
+      @menu = add_to_list_menu_assigns
+      render :add_to_list_menu, layout: false
+    rescue RecordingStudio::Lists::ParentNotAllowed, RecordingStudio::Lists::MissingTarget
+      head :not_found
+    end
+
+    private
+
+    def add_to_list_menu_assigns
+      target = menu_target_recording
+      place = menu_parent_recording
+      ensure_menu_target_readable!(target)
+      sequence = menu_sequence
+      return_path = safe_return_path
+      menu_payload(target, place, sequence, return_path)
     end
 
     def menu_payload(target, place, sequence, return_path)

@@ -578,6 +578,17 @@ class ListsBehaviorTest < ActiveSupport::TestCase
     assert_nil RecordingStudio::Lists::SafeUrl.sanitize("https://user:pass@example.test/sign-in")
   end
 
+  test "safe urls with an allowed host keep relative paths and same-host http urls" do
+    host = "www.example.com"
+
+    assert_equal "/sign-in", RecordingStudio::Lists::SafeUrl.sanitize("/sign-in", allowed_host: host)
+    assert_equal "https://www.example.com/sign-in",
+                 RecordingStudio::Lists::SafeUrl.sanitize("https://www.example.com/sign-in", allowed_host: host)
+    assert_equal "https://WWW.EXAMPLE.COM/sign-in",
+                 RecordingStudio::Lists::SafeUrl.sanitize("https://WWW.EXAMPLE.COM/sign-in", allowed_host: host)
+    assert_nil RecordingStudio::Lists::SafeUrl.sanitize("https://evil.example/phish", allowed_host: host)
+  end
+
   test "target_readable host hook can allow a recording Accessible would deny" do
     root = workspace_root
     elsewhere = workspace_root("Elsewhere")

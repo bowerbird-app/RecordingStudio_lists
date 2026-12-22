@@ -181,7 +181,7 @@ The default layout draws the title and subtitle from `content_for`. List screens
 ) %>
 ```
 
-`presentation:` defaults to `:dropdown`. `:modal` paints the same heart with a Flatpack modal. The first HTML does not check sign-in and does not set a Turbo Frame `src`, so a cached page can reuse it. Clicking the heart opens the modal and loads `GET /lists/add_to_list_modal`. Signed-in visitors with an editable current workspace see their own lists. Signed-out visitors see Sign in when `sign_in_url` is a safe path or `http`/`https` URL. If the host authenticates every engine request, skip that check for `add_to_list_modal` so a signed-out visitor still receives the prompt.
+`presentation:` defaults to `:dropdown`. `:modal` paints the same heart with a Flatpack modal. The first HTML does not check sign-in and does not set a Turbo Frame `src`, so a cached page can reuse it. Clicking the heart opens the modal and loads `GET /lists/add_to_list_modal`. Signed-in visitors with an editable current workspace see their own lists. Signed-out visitors see Sign in when `sign_in_url` is a safe path or a same-host `http`/`https` URL. A signed-out modal load does not look up `recording_id`. If the host authenticates every engine request, skip that check for `add_to_list_modal` so a signed-out visitor still receives the prompt.
 
 Set `config.target_readable` when a host should treat published records as readable without Accessible `:view`. The callable receives `recording:` and `actor:`. The default is Accessible `:view` when `actor` is present.
 

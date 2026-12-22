@@ -1397,6 +1397,50 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a", text: "List", count: 0
   end
 
+  test "modal signed out keeps a same-host sign in url and drops an external host" do
+    sign_out @user
+    Current.actor = nil
+    host = "www.example.com"
+
+    get_add_to_list_modal(@page, sequence: 1, sign_in_url: "/sign-in", host: host)
+
+    assert_response :success
+    assert_select "a[href='/sign-in'][target=_blank][rel='noopener noreferrer']", text: "Sign in"
+
+    get_add_to_list_modal(@page, sequence: 1, sign_in_url: "https://#{host}/sign-in", host: host)
+
+    assert_response :success
+    assert_select "a[href=?][target=_blank][rel='noopener noreferrer']", "https://#{host}/sign-in", text: "Sign in"
+
+    get_add_to_list_modal(@page, sequence: 1, sign_in_url: "https://evil.example/phish", host: host)
+
+    assert_response :success
+    assert_includes response.body, "Sign in from your workspace, then try again."
+    assert_select "a", text: "Sign in", count: 0
+  end
+
+  test "modal signed out does not probe recording ids" do
+    sign_out @user
+    Current.actor = nil
+    missing_id = "missing-#{SecureRandom.hex(8)}"
+
+    get "/lists/add_to_list_modal",
+        params: { recording_id: missing_id, sequence: 1, sign_in_url: "/sign-in" },
+        headers: { "Turbo-Frame" => "add-to-list-modal-frame-1-#{missing_id}" }
+
+    assert_response :success
+    assert_includes response.body, "Sign in to save this."
+    assert_select "turbo-frame#add-to-list-modal-frame-1-#{missing_id}"
+    assert_select "a", text: "List", count: 0
+
+    get_add_to_list_modal(@page, sequence: 1, sign_in_url: "/sign-in")
+
+    assert_response :success
+    assert_includes response.body, "Sign in to save this."
+    assert_select "turbo-frame#add-to-list-modal-frame-1-#{@page.id}"
+    assert_select "a", text: "List", count: 0
+  end
+
   test "modal signed in without workspace edit does not offer a new list" do
     viewer = create_user("modal-viewer")
     grant_access!(actor: viewer, recording: @root, role: :view, manager: @user)
@@ -1521,7 +1565,7 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
         headers: { "Turbo-Frame" => frame }
   end
 
-  def get_add_to_list_modal(recording, sequence:, return_to: "/", sign_in_url: nil)
+  def get_add_to_list_modal(recording, sequence:, return_to: "/", sign_in_url: nil, host: nil)
     frame = "add-to-list-modal-frame-#{sequence}-#{recording.id}"
     params = {
       recording_id: recording.id,
@@ -1529,7 +1573,9 @@ class ListsControllerTest < ActionDispatch::IntegrationTest
       return_to: return_to
     }
     params[:sign_in_url] = sign_in_url if sign_in_url
-    get "/lists/add_to_list_modal", params: params, headers: { "Turbo-Frame" => frame }
+    headers = { "Turbo-Frame" => frame }
+    headers["Host"] = host if host
+    get "/lists/add_to_list_modal", params: params, headers: headers
   end
 
   def list_in_another_root
