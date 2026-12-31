@@ -2,6 +2,23 @@
 
 This gem records upgrade notes in [MIGRATION_NOTES.md](MIGRATION_NOTES.md). Each version section lists what changed and the pin to use.
 
+## Upgrading To 0.26.0
+
+No database migration is needed.
+
+### What Changed
+
+- Development and dummy Gemfiles pin the current Recording Studio GitHub tags: Recording Studio `v7.17.0`, Flatpack `v0.5.42`, Orderable `v0.13.0`, Accessible `v0.71.0`, Trashable `v1.4.0`, Metrics `v0.12.0`, MCP UI `v0.16.0`, Admin `v2.34.1`, API `v1.33.0`, Icons `v0.6.0`, Logs `v0.10.0`, and Moveable `v6.2.0`. The dummy also pins Root Switchable `v0.23.0` and Cache `v0.11.0`.
+- Gemspec runtime floors are unchanged. Hosts that install this gem from RubyGems keep the same dependency ranges.
+- Hosts on API `>= 1.26` still need `config.root_type` (the dummy uses `"Workspace"`).
+- Hosts that render `recording_studio/default_layout` without calling `recording_studio_layout` need `helper RecordingStudio::LayoutHelper`. The dummy ApplicationController now includes that helper.
+
+### Upgrade Steps
+
+Pin `v0.26.0`. No migration is required. Hosts that copy the dummy or development pins should move those GitHub tags with this release.
+
+See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0260).
+
 ## Upgrading To 0.25.1
 
 No database migration is needed.

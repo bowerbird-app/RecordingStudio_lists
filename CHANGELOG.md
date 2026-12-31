@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-31
+
+### Changed
+
+* Development and dummy Gemfiles pin Recording Studio `v7.17.0`, Flatpack `v0.5.42`, Orderable `v0.13.0`, Accessible `v0.71.0` (`~> 0.71`), Trashable `v1.4.0`, Metrics `v0.12.0`, MCP UI `v0.16.0`, Admin `v2.34.1` (`~> 2.34`), API `v1.33.0` (`~> 1.33`), Icons `v0.6.0` (`~> 0.6`), Logs `v0.10.0` (`~> 0.10`), and Moveable `v6.2.0`. The dummy also pins Root Switchable `v0.23.0` (`~> 0.23`) and Cache `v0.11.0` (`~> 0.11`).
+* Gemspec runtime floors are unchanged. Hosts that install this gem keep the same dependency ranges. Development and dummy apps resolve the new GitHub tags.
+* Dummy `simplecov` moves from `~> 0.22` to `~> 1.3` so the patched 1.3.3 release can resolve.
+* Dummy `ApplicationController` includes `RecordingStudio::LayoutHelper` so the default layout can read slots with `recording_studio_layout_content`.
+* Security: lockfile-only dependency updates (nokogiri 1.19.7 → 1.20.0, puma 8.1.2 → 8.2.1, rdoc 8.1.0 → 8.2.0, simplecov 0.22.0 → 1.3.3; dummy also bootsnap 1.19.0 → 1.27.1 and kamal 2.9.0 → 2.13.0).
+
+### Upgrade notes
+
+- Pin `v0.26.0`. No database migration is required.
+- Hosts that copy the dummy or development GitHub tags should move those pins with this release.
+- Hosts on API `>= 1.26` still need `config.root_type`. The dummy public API `root_type` stays `Workspace`.
+- Hosts that render `recording_studio/default_layout` without calling `recording_studio_layout` need `helper RecordingStudio::LayoutHelper`.
+- See [MIGRATION_NOTES.md](MIGRATION_NOTES.md#upgrading-to-0260).
+
 ## [0.25.1] - 2026-12-22
 
 ### Added
@@ -945,7 +963,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.25.1...HEAD
+[Unreleased]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.26.0...HEAD
+[0.26.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.25.1...v0.26.0
 [0.25.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.25.0...v0.25.1
 [0.25.0]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.24.1...v0.25.0
 [0.24.1]: https://github.com/bowerbird-app/RecordingStudio_lists/compare/v0.24.0...v0.24.1

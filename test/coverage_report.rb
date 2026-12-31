@@ -37,7 +37,7 @@ SimpleCov.collate([RESULTSET]) do
       CoverageSummary::Formatter
     ]
   )
-  add_filter do |source|
+  skip do |source|
     relative = source.filename.to_s.delete_prefix("#{ROOT}/")
     !(relative.start_with?("app/") || relative.start_with?("lib/"))
   end
