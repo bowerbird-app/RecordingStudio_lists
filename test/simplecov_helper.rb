@@ -8,7 +8,7 @@ rescue LoadError
   return
 end
 
-return if SimpleCov.running
+return if SimpleCov.coverage_running?
 
 module RecordingStudioListsCoverage
   ROOT = File.expand_path("..", __dir__)
@@ -27,8 +27,8 @@ SimpleCov.start do
   root RecordingStudioListsCoverage::ROOT
   coverage_dir File.join(RecordingStudioListsCoverage::ROOT, "coverage")
   command_name "recording-studio-lists-#{Process.pid}"
-  track_files "{app,lib}/**/*.rb"
-  add_filter do |source|
+  cover "{app,lib}/**/*.rb"
+  skip do |source|
     !RecordingStudioListsCoverage.app_or_lib?(source.filename)
   end
 end
